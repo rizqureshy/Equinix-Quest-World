@@ -41,14 +41,17 @@ Rules worth keeping:
 - `src/world/Skyline.ts` generates the city from a fixed seed. A new district should start as a
   distinct cluster and a direction, as the Interconnection District does, before it is walkable.
 
-## Give Quinn a recorded voice
+## Change or add to Quinn's voice
 
-`ScriptedQuinn` receives a `Voice` (currently `AudioEngine.chirp`). To use recorded clips:
+Quinn's lines are recorded. `public/assets/voice/quinn.mp3` holds every line end to end, and
+`quinn.json` lists each line's exact text with its start and duration. `AudioEngine.speak(text)`
+plays the matching slice and returns its length, which `ScriptedQuinn` uses to time the caption.
+A line with no take falls back to the tonal chirp and a reading-time caption.
 
-1. Generate one clip per line in the manifest's `lines`, record each in
-   `public/assets/manifest.json` with its source, licence and approval.
-2. Implement `Voice` so it plays the clip for a line and falls back to `chirp` when none exists.
-3. Derive caption timing from the clip length instead of `lineDuration`.
+To change a line: edit it in the quest manifest, record it, append or replace the audio, and
+update the index. `npm test` fails if any line or hint in the manifest has no take. Record every
+change in `public/assets/manifest.json`. Use a library or designed voice, never a clone of a real
+person without their permission.
 
 Captions stay. Voice must never be the only channel.
 
@@ -67,9 +70,23 @@ completable with the scripted Quinn alone. Quinn's `listening` visual state alre
 
 ## Add generated or modelled assets
 
-Everything is procedural today. To bring in a GLB: add it under `public/assets/`, record it in
-the asset manifest, load it with Three.js's `GLTFLoader`, and swap it in where the procedural
-mesh is created. Keep the procedural version as the fallback so the experience always runs.
+The Keystone (`models/keystone.glb`) and the paving (`textures/plaza-floor.webp`) show the
+pattern, both in `src/world/NexusPlaza.ts`: build the procedural version first, start loading the
+file, and swap it in when it arrives. If it never arrives, nothing is missing. Add the file under
+`public/assets/`, record it in the asset manifest, and reach it with `assetUrl()`.
+
+Keep models small (the Keystone is about 640 KB after `gltf-transform` resize, WebP and
+quantize). Some hosts will not serve `.glb`; the Keystone loader also tries a glTF JSON copy.
+
+## Reflections and the Threshold
+
+- `src/world/PlanarReflection.ts` renders a mirror image of the scene in the floor plane each
+  frame. `NexusPlaza` adds it to the floor's standard material. Anything standing on the plaza is
+  reflected without further work. `World.setReflectionScale(0)` turns it off.
+- `src/world/Threshold.ts` is the white floor and the miniature city. The single value
+  `World.blank` (1 in the white, 0 in the city) drives fog, sky, Quinn's dark "ink" look, bloom
+  and room tone, so the loading transition is retimed in one place: `GenesisQuest`'s loading
+  timeline.
 
 ## VR later
 

@@ -38,6 +38,11 @@ export const FIN_ANGLES = [30, 150, 270].map((d) => (d * Math.PI) / 180);
 export const RING_HEIGHT = 21;
 /** Height of the crystal that floats above the Keystone, where its thread begins. */
 const KEYSTONE_TOP = 2.55;
+/**
+ * Where the sculpted Keystone may be found, in order of preference. The second is the same
+ * model as glTF JSON, for hosts that will not serve binary .glb files.
+ */
+const KEYSTONE_SOURCES = ['models/keystone.glb', 'models/keystone.gltf.json'];
 
 const finWidth = (t: number): number => lerp(5.4, 0.6, Math.pow(t, 0.85));
 const finDepth = (t: number): number => lerp(2.6, 0.45, t);
@@ -406,9 +411,11 @@ export class NexusPlaza {
    * The sculpted Keystone: a generated model (see public/assets/manifest.json). If it cannot
    * be loaded the procedural stand-in simply stays.
    */
-  private loadKeystone(parent: THREE.Group, standIn: THREE.Object3D): void {
+  private loadKeystone(parent: THREE.Group, standIn: THREE.Object3D, sources = KEYSTONE_SOURCES): void {
+    const [source, ...others] = sources;
+    if (!source) return; // Offline or missing everywhere: the stand-in stays.
     new GLTFLoader().load(
-      assetUrl('models/keystone.glb'),
+      assetUrl(source),
       (gltf) => {
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model);
@@ -426,9 +433,7 @@ export class NexusPlaza {
         parent.add(model);
       },
       undefined,
-      () => {
-        // Offline or missing: keep the stand-in.
-      },
+      () => this.loadKeystone(parent, standIn, others),
     );
   }
 
