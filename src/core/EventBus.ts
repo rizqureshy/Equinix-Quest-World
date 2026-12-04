@@ -31,13 +31,24 @@ export type WorldEvents = {
    * The quest asks the companion to deliver scripted lines, optionally from a fixed spot.
    * `station: null` releases the companion back to the player's side.
    */
-  'companion:cue': { key: string; station?: { x: number; y: number; z: number } | null };
+  'companion:cue': {
+    key: string;
+    station?: { x: number; y: number; z: number } | null;
+    /** Cut off whatever Quinn is saying. */
+    interrupt?: boolean;
+    /** Seconds to wait before speaking. */
+    delay?: number;
+    /** The player asked for this, so it is said even when Quinn has been told to stay quiet. */
+    prompted?: boolean;
+  };
   /** A line of dialogue started (text) or the speaker fell silent (null). */
   'caption': { speaker: string; text: string } | null;
   /** The interaction focus changed. */
   'focus': { id: string; label: string } | null;
-  /** A named, one-shot moment in the world, for audio and other observers. */
-  'moment': { id: string };
-  /** The player entered a named zone. */
-  'zone': { id: string };
+  /** A named, one-shot moment in the world, for audio and other observers. `at` places its sound. */
+  'moment': { id: string; at?: { x: number; y: number; z: number } };
+  /** Something is being loaded into, or unloaded from, the Canvas. */
+  'program': { id: string; phase: 'loading' | 'ready' | 'unloading' | 'gone' };
+  /** The player asked Quinn for something, in words. */
+  'request': { text: string; via: 'typed' | 'spoken' | 'chosen' };
 };

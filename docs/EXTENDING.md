@@ -1,102 +1,147 @@
 # Extending QuestWorld
 
-The city is the shell; Quests are modules. Only the seams the first Quest needs exist.
-Resist adding a general engine until a second Quest asks for one.
+The Canvas is the shell; programs are what gets loaded into it; a Quest gives a program a
+purpose. Only the seams the first slice needs exist. Resist adding a general engine until a
+second program or Quest asks for one.
 
 ## The frame, in one paragraph
 
 `src/main.ts` wires everything. Each frame it updates the player, asks the `InteractionSystem`
-what the player is attending to, lets the active Quest advance its rules and tell the `World`
-what to draw, then updates Quinn and the audio. Systems talk through the typed `EventBus`
-(`src/core/EventBus.ts`); they do not reach into each other.
+what the player is attending to, advances the `ProgramHost` (whatever is arriving, present or
+leaving), lets the Quest advance its rules, then updates Quinn, the Canvas and the audio.
+Systems talk through the typed `EventBus` (`src/core/EventBus.ts`); they do not reach into each
+other. A request to Quinn is an event (`request`), a loading or unloading is an event
+(`program`), and anything worth hearing is an event (`moment`, with a position).
+
+## Add a program
+
+A program is anything Quinn can load: a place, a simulation, an exercise.
+
+1. **Implement `Program`** (`src/programs/Program.ts`). `src/programs/Colonnade.ts` is the
+   smallest example (about a hundred lines, no behaviour); `src/programs/city/CityProgram.ts`
+   is an interactive one. A program has an `id`, a `title`, a one-sentence `description`, a
+   `group` of objects, a `reveal`, a `reach`, its `obstacles`, and `place`, `update` and
+   optional `onReady` / `onUnload`.
+2. **Make it materialize.** Create one `Reveal` with `createReveal(...)` and build every
+   material through `materializable(material, reveal)` (or wrap meshes with `revealMesh`) from
+   `src/world/materialize.ts`. The host then moves the one front and the whole program arrives
+   and leaves on it. Pass `true` as the last argument (`grow`) for things that should rise out of
+   the floor; their geometry must stand on its own base. Do not
+   write a second arrival effect; the shared one is the world's signature.
+3. **Register it** in `src/main.ts`, in the list given to `new ProgramHost(...)`.
+4. **Teach Quinn its name.** Add the words people might use for it to `PROGRAM_WORDS` in
+   `src/operator/intents.ts`, and a case to `tests/operator.test.ts`.
+5. **Give Quinn something to say** while loading it, if the generic line will not do (see voice,
+   below).
+
+Rules worth keeping:
+
+- One program at a time. The host swaps; a program never loads another.
+- A program leaves no trace. `onUnload` must put it back exactly as it would first arrive.
+- Design in white. Shape from shadow and proportion; steel sparingly; red only where it means
+  energy or connection, and never as the only signal.
+- Honour `reducedMotion`: it is passed into every `update`.
+- Things the player must not walk through go in `obstacles` (circles, world coordinates).
 
 ## Add a Quest
+
+A Quest is the purpose laid over a program: what can be done, what counts as progress, what
+Quinn may say.
 
 1. **Write the manifest** (data). Copy `src/quests/000-genesis/manifest.ts`. It declares the
    role, learning outcome, entry point, entities, states with their transitions, the interactions
    and destinations each state allows, the hint ladder per state, completion states and every
    line Quinn may say. `validateManifest` fails at load if it is inconsistent.
 2. **Write the behaviour** (code). Copy `GenesisQuest.ts`. A Quest registers interactables,
-   exposes `perform(id)` as the single way progress changes, lists non-spatial `actions()`, and
-   each frame hands the world a description of what to show.
+   exposes `perform(id)` as the single way progress changes, lists non-spatial `actions()` and
+   the `suggestions()` shown in the ask box, and reacts to its program arriving and leaving.
 3. **Wire it** in `src/main.ts` where `genesisManifest` and `GenesisQuest` are constructed.
-   Choosing between Quests (the Nexus as a spatial menu) is not built yet; that is the next seam.
+   Choosing between Quests is not built yet. In this world the natural form is asking Quinn.
 
 Rules worth keeping:
 
 - Progress changes only through `QuestRuntime.dispatch`, and only for events the current state
   lists. Timing and proximity checks belong in the Quest's `perform`.
 - Every required action needs a non-spatial equivalent in `actions()`.
-- Never signal with colour alone. Pair it with shape, text or sound.
-- Honour `reducedMotion`: it is passed into every update.
+- No scores, timers, quizzes or wrong answers. Let the player change things and see what follows.
 
-## Change or grow the world
+## Change the Canvas
 
-- `src/world/NexusPlaza.ts` builds the plaza. Its appearance each frame is a pure function of
-  `PlazaFrame`, so new beats are added by adding a value and using it.
-- `src/world/World.ts` maps the awakening timeline (seconds) to those values with `smoothstep`
-  ranges. Retiming the transformation means editing that one block.
-- `src/world/energy.ts` is the shared glowing-pathway material. Any ribbon or tube whose vertices
-  carry `aReveal` (0..1) can be swept with light by one `uProgress` number.
-- `src/world/Skyline.ts` generates the city from a fixed seed. A new district should start as a
-  distinct cluster and a direction, as the Interconnection District does, before it is walkable.
+- `src/world/Canvas.ts` is the floor, the sky, the light and the shadow. The floor's look
+  (joints, reflection, the red rings that pulse outward on a load) is a shader patch inside it.
+- `src/world/PlanarReflection.ts` renders a mirror image of the scene in the floor plane.
+  Anything standing on the floor is reflected without further work. `Canvas.setQuality` scales
+  it down and switches it off at the low tier.
+- `src/world/palette.ts` holds every colour. Change the working red there and nowhere else.
+- The floor must stay a plane with no vertex directly under the player. (A triangle fan centred
+  on the origin once blanked the lower half of the view at a level gaze.)
 
 ## Change or add to Quinn's voice
 
 Quinn's lines are recorded. `public/assets/voice/quinn.mp3` holds every line end to end, and
 `quinn.json` lists each line's exact text with its start and duration. `AudioEngine.speak(text)`
-plays the matching slice and returns its length, which `ScriptedQuinn` uses to time the caption.
-A line with no take falls back to the tonal chirp and a reading-time caption.
+plays the matching slice from Quinn's position and returns its length, which `ScriptedQuinn`
+uses to time the caption. A line with no take falls back to a tonal chirp and a reading-time
+caption.
 
 To change a line: edit it in the quest manifest, record it, append or replace the audio, and
-update the index. `npm test` fails if any line or hint in the manifest has no take. Record every
-change in `public/assets/manifest.json`. Use a library or designed voice, never a clone of a real
-person without their permission.
+update the index. `npm test` fails if any line or hint in the manifest has no take, and if the
+index holds a take nothing uses. Record every change in `public/assets/manifest.json`. Use a
+library or designed voice, never a clone of a real person without their permission.
 
 Captions stay. Voice must never be the only channel.
+
+## Change what Quinn understands
+
+`src/operator/intents.ts` turns the player's words into one of a few intents with plain phrase
+lists. `src/operator/Operator.ts` acts on the intent through the gateway and chooses Quinn's
+reply from the result. To teach Quinn a new phrasing, add it to a list and add a test. To teach
+Quinn a new kind of request, add an intent, a gateway method if the engine must do something
+new, and the lines Quinn needs.
+
+`src/operator/SpeechInput.ts` wraps the browser's speech recognition. It only produces text; the
+text goes down exactly the same path as typing. Replacing it with an approved speech service
+means replacing that file.
 
 ## Add a live companion
 
 `CompanionGateway` (`src/companion/CompanionGateway.ts`) is the only door a companion has:
-`getPlayerContext`, `getQuestStatus`, `highlightObject`, `showPath`, `leadToward`, `offerHint`,
-`replayMoment`, `dismissCompanion`. The engine validates every call against the manifest and the
-current state and returns `{ ok, data | reason }`. A companion cannot change progress.
 
-A live voice agent would be an adapter that exposes those methods as the agent's client tools.
-Before building it, the Bible requires: explicit microphone activation with a visible state and a
-stop control, a server-side endpoint that issues short-lived session credentials (no keys in the
-browser), verified provider retention settings, and company approval. The experience must remain
-completable with the scripted Quinn alone. Quinn's `listening` visual state already exists for it.
+- Knowing: `getPlayerContext`, `getQuestStatus`, `listPrograms`
+- Guiding: `highlightObject`, `showPath`, `leadToward`, `offerHint`, `replayMoment`,
+  `dismissCompanion`, `recallCompanion`
+- Operating: `loadProgram`, `unloadProgram`, `resetProgram`
+
+The engine validates every call against its own lists and the current state and returns
+`{ ok, data | reason }`. A companion cannot change quest progress, cannot load anything that is
+not registered, and must wait for the result before saying something happened.
+
+A live voice agent would be an adapter that exposes those methods as the agent's client tools
+and replaces `intents.ts` and `SpeechInput.ts`. Before building it, the Bible requires: explicit
+microphone activation with a visible state and a stop control (already in the interface), a
+server-side endpoint that issues short-lived session credentials (no keys in the browser),
+verified provider retention settings, and company approval. The experience must remain
+completable with the scripted Quinn alone.
 
 ## Add generated or modelled assets
 
-The Keystone (`models/keystone.glb`) and the paving (`textures/plaza-floor.webp`) show the
-pattern, both in `src/world/NexusPlaza.ts`: build the procedural version first, start loading the
-file, and swap it in when it arrives. If it never arrives, nothing is missing. Add the file under
-`public/assets/`, record it in the asset manifest, and reach it with `assetUrl()`.
-
-Keep models small (the Keystone is about 640 KB after `gltf-transform` resize, WebP and
-quantize). Some hosts will not serve `.glb`; the Keystone loader also tries a glTF JSON copy.
-
-## Reflections and the Threshold
-
-- `src/world/PlanarReflection.ts` renders a mirror image of the scene in the floor plane each
-  frame. `NexusPlaza` adds it to the floor's standard material. Anything standing on the plaza is
-  reflected without further work. `World.setReflectionScale(0)` turns it off.
-- `src/world/Threshold.ts` is the white floor and the miniature city. The single value
-  `World.blank` (1 in the white, 0 in the city) drives fog, sky, Quinn's dark "ink" look, bloom
-  and room tone, so the loading transition is retimed in one place: `GenesisQuest`'s loading
-  timeline.
+Genesis draws everything in code, which suits a world of planes, posts and spheres. If a program
+needs a sculpted object or a texture: build a plain procedural version first, start loading the
+file, and swap it in when it arrives, so nothing is missing if it never does. Put the file under
+`public/assets/`, record its source in the asset manifest, reach it with `assetUrl()`, and pass
+its materials through `materializable` so it arrives like everything else. Keep models small.
+Some hosts will not serve `.glb`.
 
 ## VR later
 
-The renderer is standard Three.js, so WebXR can be enabled on it, but the experience is not VR
-ready: movement, interaction prompts, captions and the menu are desktop designs, and comfort and
-performance on a headset are untested. Treat VR as its own milestone.
+The renderer is standard Three.js, so WebXR can be enabled on it, and a white room that loads
+things around you is a natural fit for a headset. But the experience is not VR ready: movement,
+the ask box, captions and the menu are desktop designs, and comfort and performance on a headset
+are untested. Treat VR as its own milestone.
 
 ## Hosting later
 
 `npm run build` produces a static `dist/` folder with relative paths that any static host can
-serve, including Replit's static deployment. For owner review only, a workflow publishes it with
-GitHub Pages (public, no access control). Access control, data handling and corporate approval
-come before any pilot.
+serve, including Replit's static deployment. For owner review only, a workflow can publish it
+with GitHub Pages (public, no access control). Access control, data handling and corporate
+approval come before any pilot.

@@ -7,6 +7,8 @@ export interface SettingsData {
   largeCaptions: boolean;
   /** Quinn stays back and offers nothing unprompted. */
   quinnQuiet: boolean;
+  /** The player has agreed to spoken requests through the browser's speech recognition. */
+  voiceInput: boolean;
 }
 
 export interface StorageLike {
@@ -22,6 +24,7 @@ export const defaultSettings = (prefersReducedMotion = false): SettingsData => (
   reducedMotion: prefersReducedMotion,
   largeCaptions: false,
   quinnQuiet: false,
+  voiceInput: false,
 });
 
 /**

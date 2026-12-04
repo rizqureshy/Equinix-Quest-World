@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="QuestWorld: Genesis prototype. A working concept." />
+    <meta name="theme-color" content="#f4f5f7" />
     <title>QuestWorld: Genesis</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a101c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e7ecf2' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23df4055'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23c3c9d1' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e5162b'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
   <body>
@@ -23,15 +24,45 @@
 
         <section id="actions-panel" hidden aria-labelledby="actions-heading">
           <h2 id="actions-heading">Things you can do</h2>
-          <p class="panel-note">Everything here can also be done by walking up to it.</p>
+          <p class="panel-note">Everything here can also be done by walking, or by asking Quinn.</p>
           <ul id="actions-list"></ul>
         </section>
 
         <p id="coach" role="status"></p>
         <p id="prompt" role="status"></p>
-        <div id="captions" role="status" aria-live="polite">
-          <span class="speaker"></span>
-          <span class="text"></span>
+
+        <div id="dock">
+          <p id="heard" aria-live="polite"></p>
+          <div id="captions" role="status" aria-live="polite">
+            <span class="speaker"></span>
+            <span class="text"></span>
+          </div>
+
+          <button id="btn-ask" type="button" aria-expanded="false" aria-controls="ask">
+            Ask Quinn <kbd>T</kbd>
+          </button>
+
+          <form id="ask" hidden autocomplete="off" aria-label="Ask Quinn for something">
+            <div id="ask-suggestions" role="group" aria-label="Things you might ask for"></div>
+            <div id="voice-consent" hidden role="group" aria-labelledby="voice-consent-text">
+              <p id="voice-consent-text">
+                Speaking uses your browser's own speech recognition. In most browsers your voice is sent to the
+                browser maker's service to be turned into text. QuestWorld keeps no audio and no transcript.
+              </p>
+              <div class="consent-buttons">
+                <button id="btn-voice-allow" type="button" class="primary">Allow speaking</button>
+                <button id="btn-voice-deny" type="button">Not now</button>
+              </div>
+            </div>
+            <div class="ask-row">
+              <label class="visually-hidden" for="ask-input">Ask Quinn for something</label>
+              <input id="ask-input" type="text" maxlength="160" placeholder="Ask Quinn for something" enterkeyhint="send" />
+              <button id="btn-mic" type="button" aria-pressed="false" hidden>
+                <span class="mic-dot" aria-hidden="true"></span><span class="mic-label">Speak</span>
+              </button>
+              <button id="btn-ask-send" type="submit" class="primary">Ask</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -39,7 +70,7 @@
         <div class="title-inner">
           <p class="eyebrow">Genesis &middot; first playable</p>
           <h1 id="title-heading">QUESTWORLD</h1>
-          <p class="tagline">An alternate reality.</p>
+          <p class="tagline">An infinite canvas.</p>
           <button id="btn-enter" type="button" class="primary">Enter</button>
           <div class="title-options">
             <label><input id="opt-sound" type="checkbox" checked /> Sound</label>
@@ -47,7 +78,7 @@
           </div>
           <p class="title-controls">
             Drag to look. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys to move.
-            <kbd>E</kbd> to interact. <kbd>Q</kbd> to call Quinn. <kbd>Esc</kbd> for the menu.
+            <kbd>T</kbd> to ask Quinn for something. <kbd>E</kbd> to interact. <kbd>Esc</kbd> for the menu.
           </p>
           <p class="fine">Working concept with synthetic content. Not an approved product or deployment.</p>
         </div>
@@ -65,6 +96,11 @@
             <label class="row"><input id="set-motion" type="checkbox" /> Reduce motion</label>
             <label class="row"><input id="set-captions" type="checkbox" /> Larger captions</label>
             <label class="row"><input id="set-quiet" type="checkbox" /> Quinn stays quiet unless called</label>
+            <label class="row" id="row-voice"><input id="set-voice" type="checkbox" /> Spoken requests</label>
+            <p class="row-note" id="voice-note">
+              Off unless you switch it on. Uses your browser's speech recognition, which in most browsers sends
+              your voice to the browser maker's service. Typing always works.
+            </p>
           </div>
 
           <div class="menu-section">
@@ -73,6 +109,8 @@
               <dt>Drag</dt><dd>Look around</dd>
               <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Walk</dd>
               <dt>Arrow keys</dt><dd>Walk and turn (keyboard only)</dd>
+              <dt><kbd>T</kbd> or <kbd>/</kbd></dt><dd>Ask Quinn for something, in words</dd>
+              <dt><kbd>V</kbd></dt><dd>Say it instead (if spoken requests are on)</dd>
               <dt><kbd>E</kbd> or <kbd>Enter</kbd></dt><dd>Interact with what is in front of you</dd>
               <dt><kbd>Q</kbd></dt><dd>Call Quinn; again for a stronger hint</dd>
               <dt><kbd>G</kbd></dt><dd>Walk me to the next place of interest</dd>

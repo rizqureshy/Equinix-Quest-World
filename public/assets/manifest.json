@@ -1,39 +1,39 @@
 {
-  "note": "Runtime asset manifest. Geometry, most textures and all sound effects are generated in code. Every file asset is recorded here before it is used. All three assets below are concept assets: generated with external AI services on the project owner's instruction, not yet through brand, legal or enterprise review. The game runs without any of them (procedural fallbacks).",
-  "fields": ["id", "path", "type", "source", "generator", "licence", "approvedBy", "approvedOn", "notes"],
+  "note": "Runtime asset manifest. All geometry, textures and sound effects are generated in code. Every file asset is recorded here before it is used. The one asset below is a concept asset: generated with an external AI service on the project owner's instruction, not yet through brand, legal or enterprise review. The game runs without it (captions and synthesised chirps).",
+  "fields": [
+    "id",
+    "path",
+    "type",
+    "source",
+    "generator",
+    "licence",
+    "approvedBy",
+    "approvedOn",
+    "notes"
+  ],
   "assets": [
     {
       "id": "voice-quinn",
       "path": "voice/quinn.mp3 (index: voice/quinn.json)",
-      "type": "audio/mpeg, one sprite of 34 lines, mono",
+      "type": "audio/mpeg, one sprite of 46 lines, mono",
       "source": "Generated speech. Text is the original, synthetic script in src/quests/000-genesis/manifest.ts.",
       "generator": "ElevenLabs, model eleven_v4, premade library voice \"Jessica - Playful, Bright, Warm\" (cgSgspJ2msm6clMCkdW9)",
       "licence": "Per the ElevenLabs terms of the account that generated it. Not independently reviewed.",
       "approvedBy": "Project owner (use of ElevenLabs credits authorised in session). Pending formal review.",
       "approvedOn": "2026-12-04",
-      "notes": "A stock library voice, not a clone of any real person. No internal or customer material was sent. Fallback: synthesised chirps with captions."
-    },
+      "notes": "A stock library voice, not a clone of any real person. No internal or customer material was sent. 38 lines were generated for the white-world script; 8 unchanged lines are kept from the first recording session the same day. Fallback: synthesised chirps with captions."
+    }
+  ],
+  "retired": [
     {
       "id": "model-keystone",
-      "path": "models/keystone.glb",
-      "type": "model/gltf-binary, about 20k triangles, WebP textures, quantised",
-      "source": "Generated from an original text description (a split basalt monolith with steel inlays on a round plinth). No reference to existing artwork.",
-      "generator": "Higgsfield: concept image with gpt_image_2_6, then image-to-3D with meshy_v7_image_to_3d. Compressed with gltf-transform.",
-      "licence": "Per the Higgsfield terms of the account that generated it. Not independently reviewed.",
-      "approvedBy": "Project owner (use of Higgsfield credits authorised in session). Pending formal review.",
-      "approvedOn": "2026-12-04",
-      "notes": "Fallback: two procedural blades."
+      "was": "models/keystone.glb",
+      "reason": "The Keystone belonged to the dark-city direction, which the creative refinement of 2026-12-04 replaced. Removed from the build."
     },
     {
       "id": "texture-plaza-floor",
-      "path": "textures/plaza-floor.webp",
-      "type": "image/webp, 2048 x 2048",
-      "source": "Generated from an original text description (top-down concentric basalt paving). No reference to existing artwork.",
-      "generator": "Higgsfield, gpt_image_2_6. Cropped to the circle and converted to WebP.",
-      "licence": "Per the Higgsfield terms of the account that generated it. Not independently reviewed.",
-      "approvedBy": "Project owner (use of Higgsfield credits authorised in session). Pending formal review.",
-      "approvedOn": "2026-12-04",
-      "notes": "Fallback: the paving drawn in code."
+      "was": "textures/plaza-floor.webp",
+      "reason": "The plaza floor belonged to the dark-city direction. Removed from the build."
     }
   ]
 }

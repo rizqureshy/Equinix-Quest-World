@@ -1,34 +1,26 @@
 import * as THREE from 'three';
 
 /**
- * Exploratory palette from the Design Bible. Not official brand standards.
- * Crimson means energy or connection in the world, never "right" or "wrong".
+ * The palette of the Canvas: white, soft shade, metal, and one red.
+ * The red is a working accent chosen to sit near the owner's brand red; it is not an
+ * official brand value and no logo or mark is used anywhere.
  */
 export const HEX = {
-  void: 0x0a101c,
-  graphite: 0x202b3c,
-  white: 0xe7ecf2,
-  crimson: 0xdf4055,
-  blue: 0x7dacc9,
-  // Derived atmosphere tones.
-  horizon: 0x22365a,
-  fog: 0x17253f,
+  white: 0xffffff,
+  /** Built surfaces: a white that still has somewhere to go when the sun hits it. */
+  paper: 0xf1f2f4,
+  /** The floor's faint joints, and etched plan lines. */
+  etch: 0xb9c0ca,
+  steel: 0xc3c9d1,
+  graphite: 0x1d2530,
+  red: 0xe5162b,
 } as const;
 
 export const color = (hex: number): THREE.Color => new THREE.Color(hex);
 
-export const FOG_DENSITY = 0.0030;
-
-/** The white of the Threshold, in linear light. Above 1 so it survives tone mapping as a clean white. */
-export const BLANK = new THREE.Color(1.62, 1.64, 1.67);
-/** How thick the air is in the Threshold: nothing beyond a few metres exists yet. */
-export const BLANK_FOG_DENSITY = 0.09;
-
-/**
- * Fog shared by every custom shader, so the whole world thickens and clears together.
- * World.update keeps these in step with the scene's own fog.
- */
-export const ATMOSPHERE = {
-  fogDensity: { value: FOG_DENSITY },
-  fogColor: { value: new THREE.Color(HEX.fog) },
-};
+/** The white at the horizon, where floor and sky become the same thing (linear). */
+export const HORIZON = new THREE.Color(0.985, 0.99, 1.0);
+/** The top of the sky: the palest cool grey, so the white has depth. */
+export const ZENITH = new THREE.Color(0.78, 0.84, 0.92);
+/** Fog density. Far things do not get darker here; they get whiter. */
+export const FOG_DENSITY = 0.0105;

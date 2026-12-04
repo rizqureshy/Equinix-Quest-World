@@ -1,4 +1,4 @@
-export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute';
+export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute' | 'ask' | 'voice';
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyE: 'interact',
@@ -9,6 +9,9 @@ const ACTION_KEYS: Record<string, InputAction> = {
   Escape: 'menu',
   KeyP: 'menu',
   KeyM: 'mute',
+  KeyT: 'ask',
+  Slash: 'ask',
+  KeyV: 'voice',
 };
 
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -75,6 +78,11 @@ export class Input {
   private onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const action = ACTION_KEYS[e.code];
+
+    // Words being typed (a request to Quinn) are words, not controls. Escape still gets out.
+    const field = document.activeElement;
+    const typing = (field instanceof HTMLInputElement && field.type === 'text') || field instanceof HTMLTextAreaElement;
+    if (typing && e.code !== 'Escape') return;
 
     // The menu key always works, so the player can always pause or leave.
     if (action === 'menu') {

@@ -29,9 +29,9 @@ const spokenTime = (text: string, recorded: number): number => {
 };
 
 /**
- * The scripted companion: decides when Quinn speaks, using only lines from the quest
- * manifest and only the actions the CompanionGateway allows. It is a director, not a brain.
- * A live voice agent could later sit beside it and use the same gateway.
+ * The scripted companion: speaks only lines from the quest manifest, when the quest or the
+ * operator cues them, and acts only through the CompanionGateway. It is a director, not a
+ * brain. A live voice agent could later sit beside it and use the same gateway.
  *
  * Quinn's manner, encoded here: brief, comfortable with silence, offers one gentle nudge
  * and otherwise waits to be asked, and stays out of the way entirely when told to.
@@ -46,8 +46,9 @@ export class ScriptedQuinn {
   private nudged = false;
   private delayed: { at: number; run: () => void }[] = [];
   private clock = 0;
-  private saidGateway = new Set<string>();
   private leadTimer = 0;
+  private working = false;
+  private listening = false;
 
   constructor(
     private bus: EventBus<WorldEvents>,
@@ -56,11 +57,13 @@ export class ScriptedQuinn {
     private body: Quinn,
     private voice: Voice,
   ) {
-    bus.on('quest:state', (e) => this.onQuestState(e.to, e.via));
+    bus.on('quest:state', () => this.onQuestState());
     bus.on('companion:call', () => this.onCalled());
-    bus.on('companion:cue', (cue) => this.onCue(cue.key, cue.station));
-    bus.on('zone', (z) => this.onZone(z.id));
+    bus.on('companion:cue', (cue) => this.onCue(cue));
   }
+
+  /** Whether Quinn may offer the one unprompted nudge. The quest switches this on once the player is on their own. */
+  nudges = false;
 
   /** True while Quinn is speaking or about to. */
   get busy(): boolean {
@@ -76,15 +79,34 @@ export class ScriptedQuinn {
     this.body.appear();
   }
 
-  /** The quest asks for scripted lines, optionally delivered from a fixed spot in the world. */
-  private onCue(key: string, station?: { x: number; y: number; z: number } | null): void {
-    if (station) {
+  /** The quest or the operator asks for scripted lines, optionally from a fixed spot in the world. */
+  private onCue(cue: WorldEvents['companion:cue']): void {
+    if (cue.station) {
       this.body.stayAt = this.body.stayAt ?? this.body.group.position.clone();
-      this.body.stayAt.set(station.x, station.y, station.z);
-    } else if (station === null) {
+      this.body.stayAt.set(cue.station.x, cue.station.y, cue.station.z);
+    } else if (cue.station === null) {
       this.body.stayAt = null;
     }
-    this.say(key);
+    if (cue.interrupt) {
+      this.silence();
+      this.delayed = [];
+    }
+    const speak = (): void => this.say(cue.key, { unprompted: !cue.prompted });
+    if (cue.delay) this.after(cue.delay, speak);
+    else speak();
+  }
+
+  /** Quinn is changing the world: the rings open and spin until it is done. */
+  setWorking(working: boolean): void {
+    this.working = working;
+    this.syncBodyState();
+  }
+
+  /** Quinn is waiting on the player's words. */
+  setListening(listening: boolean): void {
+    this.listening = listening;
+    if (listening) this.silence();
+    this.syncBodyState();
   }
 
   reset(): void {
@@ -92,7 +114,9 @@ export class ScriptedQuinn {
     this.delayed = [];
     this.idleTime = 0;
     this.nudged = false;
-    this.saidGateway.clear();
+    this.nudges = false;
+    this.working = false;
+    this.listening = false;
     this.body.leadTarget = null;
     this.body.stayAt = null;
     this.body.vanish();
@@ -149,47 +173,10 @@ export class ScriptedQuinn {
     this.delayed.push({ at: this.clock + seconds, run });
   }
 
-  private onQuestState(to: string, via: string): void {
+  private onQuestState(): void {
     this.idleTime = 0;
     this.nudged = false;
     this.lead(null);
-    switch (via) {
-      case 'enter-city':
-        // Say nothing while the world arrives, and come back to the player's side.
-        this.silence();
-        this.delayed = [];
-        this.body.stayAt = null;
-        break;
-      case 'loaded':
-        this.after(0.6, () => this.say('loaded'));
-        break;
-      case 'take-thread':
-        this.silence();
-        this.after(0.9, () => this.say('took'));
-        break;
-      case 'drop-thread':
-        this.silence();
-        this.say('dropped');
-        break;
-      case 'connect-thread':
-        // Say nothing. Let the city speak first.
-        this.silence();
-        this.delayed = [];
-        this.after(6.4, () => this.say('connected'));
-        break;
-      case 'awakened':
-        this.after(1.5, () => this.say('reflect'));
-        break;
-      case 'replay':
-      case 'release-thread':
-        this.silence();
-        this.delayed = [];
-        break;
-      case 'quieted':
-        this.after(1.2, () => this.say('released'));
-        break;
-    }
-    void to;
   }
 
   private onCalled(): void {
@@ -209,18 +196,11 @@ export class ScriptedQuinn {
     this.syncBodyState();
   }
 
-  private onZone(id: string): void {
-    if (id !== 'gateway') return;
-    const key = this.quest.state === 'awake' ? 'gateway-awake' : 'gateway-dormant';
-    if (this.saidGateway.has(key) || this.busy) return;
-    if (this.quest.state !== 'awake' && this.quest.state !== 'exploring') return;
-    this.saidGateway.add(key);
-    this.say(key);
-  }
-
   private syncBodyState(): void {
-    if (this.thinking > 0) this.body.state = 'thinking';
+    if (this.listening) this.body.state = 'listening';
+    else if (this.thinking > 0) this.body.state = 'thinking';
     else if (this.remaining > 0) this.body.state = 'speaking';
+    else if (this.working) this.body.state = 'working';
     else this.body.state = this.quiet ? 'quiet' : 'idle';
   }
 
@@ -265,7 +245,9 @@ export class ScriptedQuinn {
     }
 
     // One unprompted nudge if the player seems stuck; after that, Quinn waits to be asked.
-    const stuckState = this.quest.state === 'exploring' || this.quest.state === 'carrying';
+    // Time only counts while Quinn has been silent and nothing is being changed.
+    if (this.busy || this.working || this.listening) this.idleTime = 0;
+    const stuckState = this.nudges && this.quest.state !== 'awake';
     if (stuckState && !this.quiet && !this.busy) {
       this.idleTime += dt;
       if (!this.nudged && this.idleTime > NUDGE_AFTER && this.quest.hintsDelivered === 0) {

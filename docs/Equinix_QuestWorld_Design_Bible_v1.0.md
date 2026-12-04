@@ -4,6 +4,8 @@
 
 **An alternate reality. Real business value.**
 
+> **Amended on 4 December 2026 by [Refinement 1.1: The Canvas](QuestWorld_Design_Bible_Refinement_1.1.md).** This document is kept unchanged as the record of where the project started. Where the two differ (the world, the visual identity, Quinn's role as operator, how Quest 001 appears), the refinement takes precedence.
+
 Status: Creative foundation established; implementation proposals remain open to validation. Working concept, not an approved Equinix product or deployment.
 
 ---

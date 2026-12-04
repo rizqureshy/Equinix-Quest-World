@@ -8,6 +8,14 @@ export interface HudHandlers {
   onAction(id: string): void;
   /** Supplies the current action list whenever the panel is opened or refreshed. */
   listActions(): ({ id: string; label: string } | 'divider')[];
+  /** The player asked Quinn for something, by typing it or choosing a suggestion. */
+  onAsk(text: string, via: 'typed' | 'chosen'): void;
+  /** What the player might ask for right now. */
+  suggestions(): string[];
+  /** The player pressed the microphone control. */
+  onMic(): void;
+  /** The ask line was opened or closed. */
+  onAskOpen(open: boolean): void;
 }
 
 const el = <T extends HTMLElement>(id: string): T => {
@@ -17,8 +25,9 @@ const el = <T extends HTMLElement>(id: string): T => {
 };
 
 /**
- * The thin HTML layer over the world: title, captions, a contextual prompt, a non-spatial
- * action list and the pause menu. Ordinary accessible controls, deliberately few of them.
+ * The thin HTML layer over the world: title, captions, a contextual prompt, the line for
+ * asking Quinn, a non-spatial action list and the pause menu. Ordinary accessible controls,
+ * deliberately few of them, and nothing that stays on screen without a reason.
  */
 export class Hud {
   private veil = el<HTMLDivElement>('veil');
@@ -30,17 +39,28 @@ export class Hud {
   private captionText = this.captions.querySelector<HTMLElement>('.text')!;
   private prompt = el<HTMLParagraphElement>('prompt');
   private coach = el<HTMLParagraphElement>('coach');
+  private heard = el<HTMLParagraphElement>('heard');
   private actionsPanel = el<HTMLElement>('actions-panel');
   private actionsList = el<HTMLUListElement>('actions-list');
   private btnActions = el<HTMLButtonElement>('btn-actions');
   private btnSound = el<HTMLButtonElement>('btn-sound');
+  private btnAsk = el<HTMLButtonElement>('btn-ask');
+  private ask = el<HTMLFormElement>('ask');
+  private askInput = el<HTMLInputElement>('ask-input');
+  private askSuggestions = el<HTMLDivElement>('ask-suggestions');
+  private btnMic = el<HTMLButtonElement>('btn-mic');
+  private micLabel = this.btnMic.querySelector<HTMLElement>('.mic-label')!;
+  private consent = el<HTMLDivElement>('voice-consent');
   private promptText: string | null = null;
   private coachText: string | null = null;
+  private heardTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     settings: Settings,
     private handlers: HudHandlers,
     private focusWorld: () => void,
+    /** Whether this browser can take spoken requests at all. */
+    speechSupported: boolean,
   ) {
     // Title
     const optSound = el<HTMLInputElement>('opt-sound');
@@ -63,17 +83,49 @@ export class Hud {
       }
     });
 
+    // Asking Quinn
+    this.btnAsk.addEventListener('click', () => this.openAsk());
+    this.ask.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = this.askInput.value.trim();
+      if (!text) return;
+      this.closeAsk();
+      handlers.onAsk(text, 'typed');
+    });
+    this.ask.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.preventDefault();
+        this.closeAsk();
+      }
+    });
+    this.btnMic.hidden = !speechSupported;
+    this.btnMic.addEventListener('click', () => handlers.onMic());
+    el<HTMLButtonElement>('btn-voice-allow').addEventListener('click', () => {
+      settings.set('voiceInput', true);
+      this.showVoiceConsent(false);
+      handlers.onMic();
+    });
+    el<HTMLButtonElement>('btn-voice-deny').addEventListener('click', () => {
+      this.showVoiceConsent(false);
+      this.askInput.focus();
+    });
+
     // Menu
     const volume = el<HTMLInputElement>('set-volume');
     const sound = el<HTMLInputElement>('set-sound');
     const motion = el<HTMLInputElement>('set-motion');
     const large = el<HTMLInputElement>('set-captions');
     const quiet = el<HTMLInputElement>('set-quiet');
+    const voice = el<HTMLInputElement>('set-voice');
+    el<HTMLElement>('row-voice').hidden = !speechSupported;
+    el<HTMLElement>('voice-note').hidden = !speechSupported;
     volume.addEventListener('input', () => settings.set('volume', Number(volume.value) / 100));
     sound.addEventListener('change', () => settings.set('muted', !sound.checked));
     motion.addEventListener('change', () => settings.set('reducedMotion', motion.checked));
     large.addEventListener('change', () => settings.set('largeCaptions', large.checked));
     quiet.addEventListener('change', () => settings.set('quinnQuiet', quiet.checked));
+    voice.addEventListener('change', () => settings.set('voiceInput', voice.checked));
     el<HTMLButtonElement>('btn-resume').addEventListener('click', () => handlers.onResume());
     el<HTMLButtonElement>('btn-leave').addEventListener('click', () => handlers.onLeave());
 
@@ -86,6 +138,7 @@ export class Hud {
       volume.value = String(Math.round(settings.get('volume') * 100));
       large.checked = settings.get('largeCaptions');
       quiet.checked = settings.get('quinnQuiet');
+      voice.checked = settings.get('voiceInput');
       this.captions.classList.toggle('large', settings.get('largeCaptions'));
     };
     settings.onChange(sync);
@@ -94,15 +147,15 @@ export class Hud {
     this.setCaption(null);
     this.prompt.classList.add('is-empty');
     this.coach.classList.add('is-empty');
+    this.heard.classList.add('is-empty');
   }
 
-  /** Fades the whole view to or from a flat colour: dark for the city, light for the Threshold. */
-  fade(toBlack: boolean, ms: number, tone: 'dark' | 'light' = 'dark'): Promise<void> {
-    this.veil.classList.toggle('light', tone === 'light');
+  /** Fades the whole view to or from white. */
+  fade(toWhite: boolean, ms: number): Promise<void> {
     this.veil.style.transitionDuration = `${ms}ms`;
     // Force a style flush so the new duration applies to this change.
     void this.veil.offsetWidth;
-    this.veil.style.opacity = toBlack ? '1' : '0';
+    this.veil.style.opacity = toWhite ? '1' : '0';
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
@@ -111,6 +164,7 @@ export class Hud {
     this.title.classList.remove('leaving');
     this.hud.hidden = true;
     this.toggleActions(false);
+    this.closeAsk(false);
     el<HTMLButtonElement>('btn-enter').focus();
   }
 
@@ -155,6 +209,80 @@ export class Hud {
     if (text !== null) this.coach.textContent = text;
   }
 
+  /** Shows the player's own words back to them for a moment: what was asked, or what was heard. */
+  setHeard(text: string | null, holdMs = 2800): void {
+    if (this.heardTimer) clearTimeout(this.heardTimer);
+    this.heardTimer = null;
+    this.heard.classList.toggle('is-empty', !text);
+    if (!text) return;
+    this.heard.textContent = text;
+    if (holdMs > 0) this.heardTimer = setTimeout(() => this.setHeard(null), holdMs);
+  }
+
+  // --- Asking Quinn ---------------------------------------------------------------
+
+  get askOpen(): boolean {
+    return !this.ask.hidden;
+  }
+
+  openAsk(): void {
+    if (this.hud.hidden) return;
+    this.toggleActions(false);
+    this.ask.hidden = false;
+    this.btnAsk.hidden = true;
+    this.btnAsk.setAttribute('aria-expanded', 'true');
+    this.askInput.value = '';
+    this.refreshSuggestions();
+    this.askInput.focus();
+    this.handlers.onAskOpen(true);
+  }
+
+  closeAsk(returnFocus = true): void {
+    if (this.ask.hidden) return;
+    this.ask.hidden = true;
+    this.btnAsk.hidden = false;
+    this.btnAsk.setAttribute('aria-expanded', 'false');
+    this.showVoiceConsent(false);
+    if (returnFocus) this.focusWorld();
+    this.handlers.onAskOpen(false);
+  }
+
+  refreshSuggestions(): void {
+    if (this.ask.hidden) return;
+    this.askSuggestions.replaceChildren();
+    for (const text of this.handlers.suggestions()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.addEventListener('click', () => {
+        this.closeAsk();
+        this.handlers.onAsk(text, 'chosen');
+      });
+      this.askSuggestions.append(button);
+    }
+  }
+
+  /** The disclosure shown before the microphone is ever used. */
+  showVoiceConsent(show: boolean): void {
+    this.consent.hidden = !show;
+    if (show) el<HTMLButtonElement>('btn-voice-allow').focus();
+  }
+
+  /** The visible listening state, with the same control stopping it. */
+  setListening(listening: boolean): void {
+    this.btnMic.setAttribute('aria-pressed', String(listening));
+    this.micLabel.textContent = listening ? 'Listening. Stop' : 'Speak';
+    this.askInput.placeholder = listening ? 'Listening…' : 'Ask Quinn for something';
+    if (listening) this.askInput.value = '';
+  }
+
+  /** Words heard so far, shown where typed words would be. */
+  setPartial(text: string): void {
+    this.askInput.value = text;
+  }
+
+  // --- The action list ---------------------------------------------------------------
+
   get actionsOpen(): boolean {
     return !this.actionsPanel.hidden;
   }
@@ -163,6 +291,7 @@ export class Hud {
     this.actionsPanel.hidden = !open;
     this.btnActions.setAttribute('aria-expanded', String(open));
     if (open) {
+      this.closeAsk(false);
       this.refreshActions();
       this.actionsList.querySelector<HTMLButtonElement>('button')?.focus();
     }
@@ -170,6 +299,7 @@ export class Hud {
 
   /** Rebuilds the action list if it is showing (the available actions follow the quest state). */
   refreshActions(): void {
+    this.refreshSuggestions();
     if (this.actionsPanel.hidden) return;
     const hadFocus = this.actionsPanel.contains(document.activeElement);
     this.actionsList.replaceChildren();
@@ -195,6 +325,8 @@ export class Hud {
     if (hadFocus) this.actionsList.querySelector<HTMLButtonElement>('button')?.focus();
   }
 
+  // --- The menu -----------------------------------------------------------------------
+
   get menuOpen(): boolean {
     return !this.menu.hidden;
   }
@@ -202,6 +334,7 @@ export class Hud {
   openMenu(objective: string): void {
     el<HTMLParagraphElement>('menu-objective').textContent = objective;
     this.toggleActions(false);
+    this.closeAsk(false);
     this.menu.hidden = false;
     el<HTMLButtonElement>('btn-resume').focus();
   }

@@ -13,6 +13,10 @@ export interface PlayerContext {
   focusedObject: string | null;
   availableDestinations: { id: string; label: string; description: string }[];
   hintsDelivered: number;
+  /** What is loaded into the Canvas right now, if anything. */
+  loadedProgram: string | null;
+  /** Everything Quinn is able to load. */
+  availablePrograms: { id: string; title: string; description: string }[];
 }
 
 export interface QuestStatus {
@@ -30,15 +34,28 @@ export interface CompanionEffects {
   replay(momentId: string): boolean;
   setDismissed(dismissed: boolean): void;
   focusedEntity(): string | null;
+  /** Everything that can be loaded into the Canvas. */
+  programs(): { id: string; title: string; description: string }[];
+  /** The program that is present, arriving or leaving, if any. */
+  loadedProgram(): string | null;
+  /** True while something is arriving or leaving. */
+  programBusy(): boolean;
+  loadProgram(programId: string): void;
+  unloadProgram(): void;
+  /** Puts the loaded program back to how it arrived. False if it has nothing to reset. */
+  resetProgram(): boolean;
 }
 
 /**
  * The controlled door between any companion "brain" and the world.
  *
  * The scripted Quinn in this build and a future live voice agent call the same methods.
- * The engine validates every identifier against the quest manifest and current state,
- * performs the effect, and returns a result. A companion can read context and ask for
- * bounded presentation effects; it can never change quest progress.
+ * The engine validates every identifier against the quest manifest, the list of loadable
+ * programs and the current state, performs the effect, and returns a result.
+ *
+ * Quinn is the operator of this reality, so the gateway includes controlled transformations:
+ * loading a program, taking it away, putting it back to its start. Those are the only
+ * changes to the world a companion can make. It can never change quest progress.
  *
  * Method names follow the Design Bible's proposed interface. They are application
  * interfaces, not provider API names.
@@ -68,7 +85,45 @@ export class CompanionGateway {
         description: m.entities[id].description,
       })),
       hintsDelivered: this.quest.hintsDelivered,
+      loadedProgram: this.effects.loadedProgram(),
+      availablePrograms: this.effects.programs(),
     };
+  }
+
+  /** What Quinn is able to load, and whether each is present now. */
+  listPrograms(): { id: string; title: string; description: string; loaded: boolean }[] {
+    const loaded = this.effects.loadedProgram();
+    return this.effects.programs().map((p) => ({ ...p, loaded: p.id === loaded }));
+  }
+
+  /**
+   * Loads a program into the Canvas. Only programs on the engine's own list can be named;
+   * one thing changes at a time; if another program is present it is taken away first.
+   */
+  loadProgram(programId: string): ActionResult {
+    if (typeof programId !== 'string' || !this.effects.programs().some((p) => p.id === programId)) {
+      return { ok: false, reason: 'unknown_program' };
+    }
+    if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
+    if (this.effects.loadedProgram() === programId) return { ok: false, reason: 'already_loaded' };
+    this.effects.loadProgram(programId);
+    return { ok: true, data: undefined };
+  }
+
+  /** Takes away whatever is loaded, returning the world to white. */
+  unloadProgram(): ActionResult {
+    if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
+    if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
+    this.effects.unloadProgram();
+    return { ok: true, data: undefined };
+  }
+
+  /** Puts the loaded program back to how it arrived, without unloading it. */
+  resetProgram(): ActionResult {
+    if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
+    if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
+    if (!this.effects.resetProgram()) return { ok: false, reason: 'nothing_to_reset' };
+    return { ok: true, data: undefined };
   }
 
   getQuestStatus(): QuestStatus {

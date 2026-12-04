@@ -3,12 +3,33 @@ interface SpokenLine {
   duration: number;
 }
 
+export interface Point3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** What the sound follows each frame. */
+export interface SoundFrame {
+  /** 0..1: how much of the loaded simulation can reach something. */
+  life: number;
+  /** 0..1: everything can reach everything. */
+  whole: number;
+  /** 1 while a thread is carried. */
+  carrying: number;
+  /** 0..1: how close the carried thread is to somewhere it could land. */
+  nearness: number;
+  /** Where the simulation is, if one is loaded. Its sound comes from there. */
+  source: Point3 | null;
+}
+
 /**
- * The sound of QuestWorld. The world itself is synthesized entirely with Web Audio.
+ * The sound of QuestWorld, synthesized entirely with Web Audio, and placed in space.
  *
- * The dormant city is a low, nearly empty bed. As the city wakes, layers are added:
- * a warm chord, a high shimmer, a slow pulse and sparse bell notes. In the Threshold,
- * before anything is loaded, there is almost nothing: a faint room tone.
+ * The empty Canvas is almost silent: a faint, airy room tone, so that silence does not feel
+ * like a fault. Things that arrive are heard arriving, from where they arrive. A loaded
+ * simulation has its own sound, which comes from where it stands and grows as its parts
+ * reach each other. Quinn's voice comes from Quinn.
  *
  * Quinn's voice is one local recording (a generated voice, see public/assets/manifest.json)
  * indexed by the exact text of each line. If it is missing, or a line has no recording,
@@ -22,7 +43,6 @@ export class AudioEngine {
   private dry!: GainNode;
   private wet!: GainNode;
   private awakeGain!: GainNode;
-  private dormantGain!: GainNode;
   private carryGain!: GainNode;
   private carryOsc!: OscillatorNode;
   private padFilter!: BiquadFilterNode;
@@ -30,9 +50,12 @@ export class AudioEngine {
   private muted = false;
   private awake = 0;
   private nextBell = 0;
-  private nextCreak = 0;
   private bellIndex = 0;
   private blankGain!: GainNode;
+  private voicePanner!: PannerNode;
+  private sourcePanner!: PannerNode;
+  /** Where one-shot sounds are sent while a placed moment is being built. */
+  private placed: AudioNode | null = null;
   private voiceBytes: ArrayBuffer | null = null;
   private voiceBuffer: AudioBuffer | null = null;
   private voiceLines = new Map<string, SpokenLine>();
@@ -150,27 +173,81 @@ export class AudioEngine {
     reverb.buffer = this.impulse(ctx, 4.2);
     this.wet.connect(reverb).connect(this.master);
 
-    // Quinn's voice: close and clear, with only a little of the room.
+    // Quinn's voice comes from Quinn: close and clear, with only a little of the room.
     this.voiceGain = ctx.createGain();
+    this.voicePanner = this.panner(ctx, 2.6, 0.55);
     const voiceLevel = ctx.createGain();
-    voiceLevel.gain.value = 0.85;
+    voiceLevel.gain.value = 0.95;
     const voiceRoom = ctx.createGain();
     voiceRoom.gain.value = 0.1;
-    this.voiceGain.connect(voiceLevel).connect(this.master);
-    this.voiceGain.connect(voiceRoom).connect(this.wet);
+    this.voiceGain.connect(this.voicePanner);
+    this.voicePanner.connect(voiceLevel).connect(this.master);
+    this.voicePanner.connect(voiceRoom).connect(this.wet);
     this.decodeVoice();
 
-    // The Threshold has its own near-silent room tone; the city's beds fade out there.
+    // The Canvas itself: a near-silent room tone, always there.
     this.blankGain = ctx.createGain();
-    this.blankGain.gain.value = 0;
+    this.blankGain.gain.value = 1;
     this.blankGain.connect(this.dry);
     this.buildRoomTone(ctx);
 
-    this.buildDormantBed(ctx);
+    // Whatever is loaded sounds from where it stands.
+    this.sourcePanner = this.panner(ctx, 6, 0.8);
+    this.sourcePanner.connect(this.dry);
+    const sourceRoom = ctx.createGain();
+    sourceRoom.gain.value = 0.5;
+    this.sourcePanner.connect(sourceRoom).connect(this.wet);
     this.buildAwakeLayers(ctx);
     this.buildCarryTone(ctx);
     this.nextBell = ctx.currentTime + 4;
-    this.nextCreak = ctx.currentTime + 6;
+  }
+
+  private panner(ctx: AudioContext, refDistance: number, rolloff: number): PannerNode {
+    const p = ctx.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = refDistance;
+    p.rolloffFactor = rolloff;
+    p.maxDistance = 120;
+    return p;
+  }
+
+  private setPosition(p: PannerNode, at: Point3): void {
+    const now = this.ctx!.currentTime;
+    if (p.positionX) {
+      p.positionX.setTargetAtTime(at.x, now, 0.05);
+      p.positionY.setTargetAtTime(at.y, now, 0.05);
+      p.positionZ.setTargetAtTime(at.z, now, 0.05);
+    } else {
+      p.setPosition(at.x, at.y, at.z);
+    }
+  }
+
+  /** Where the player's ears are, and which way they face. Call every frame. */
+  setListener(at: Point3, forward: Point3): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const l = ctx.listener;
+    const now = ctx.currentTime;
+    if (l.positionX) {
+      l.positionX.setTargetAtTime(at.x, now, 0.03);
+      l.positionY.setTargetAtTime(at.y, now, 0.03);
+      l.positionZ.setTargetAtTime(at.z, now, 0.03);
+      l.forwardX.setTargetAtTime(forward.x, now, 0.03);
+      l.forwardY.setTargetAtTime(forward.y, now, 0.03);
+      l.forwardZ.setTargetAtTime(forward.z, now, 0.03);
+      l.upX.value = 0;
+      l.upY.value = 1;
+      l.upZ.value = 0;
+    } else {
+      l.setPosition(at.x, at.y, at.z);
+      l.setOrientation(forward.x, forward.y, forward.z, 0, 1, 0);
+    }
+  }
+
+  /** Where Quinn is, so that the voice comes from there. Call every frame. */
+  setVoicePosition(at: Point3): void {
+    if (this.ctx) this.setPosition(this.voicePanner, at);
   }
 
   get available(): boolean {
@@ -188,7 +265,7 @@ export class AudioEngine {
   }
 
   private out(node: AudioNode, reverbSend = 0.5): void {
-    node.connect(this.dry);
+    node.connect(this.placed ?? this.dry);
     if (reverbSend > 0) {
       const send = this.ctx!.createGain();
       send.gain.value = reverbSend;
@@ -196,7 +273,7 @@ export class AudioEngine {
     }
   }
 
-  /** A synthetic hall: decaying stereo noise. Gives the plaza its sense of scale. */
+  /** A synthetic room: decaying stereo noise. Gives the white its sense of endless size. */
   private impulse(ctx: AudioContext, seconds: number): AudioBuffer {
     const length = Math.floor(ctx.sampleRate * seconds);
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
@@ -226,7 +303,7 @@ export class AudioEngine {
     return src;
   }
 
-  /** The Threshold: a soft, airy nothing, so that silence does not feel like a fault. */
+  /** The Canvas: a soft, airy nothing, so that silence does not feel like a fault. */
   private buildRoomTone(ctx: AudioContext): void {
     const air = this.noise(ctx, 4);
     const band = ctx.createBiquadFilter();
@@ -246,47 +323,10 @@ export class AudioEngine {
     hum.start();
   }
 
-  private buildDormantBed(ctx: AudioContext): void {
-    this.dormantGain = ctx.createGain();
-    this.dormantGain.gain.value = 1;
-    this.out(this.dormantGain, 0.3);
-
-    // Air moving through a very large, very empty place.
-    const wind = this.noise(ctx, 4);
-    const windFilter = ctx.createBiquadFilter();
-    windFilter.type = 'lowpass';
-    windFilter.frequency.value = 260;
-    const windGain = ctx.createGain();
-    windGain.gain.value = 0.5;
-    wind.connect(windFilter).connect(windGain).connect(this.dormantGain);
-    wind.start();
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.07;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 90;
-    lfo.connect(lfoGain).connect(windFilter.frequency);
-    lfo.start();
-
-    // A sub-audible presence: two low tones beating slowly against each other.
-    for (const [freq, level] of [
-      [55, 0.1],
-      [55.4, 0.08],
-      [82.4, 0.035],
-    ]) {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const g = ctx.createGain();
-      g.gain.value = level;
-      osc.connect(g).connect(this.dormantGain);
-      osc.start();
-    }
-  }
-
   private buildAwakeLayers(ctx: AudioContext): void {
     this.awakeGain = ctx.createGain();
     this.awakeGain.gain.value = 0;
-    this.out(this.awakeGain, 0.6);
+    this.awakeGain.connect(this.sourcePanner);
 
     // A warm, open chord (A, E, B, C#, F#): hopeful without being triumphant.
     this.padFilter = ctx.createBiquadFilter();
@@ -383,55 +423,66 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
   }
 
-  /**
-   * Called every frame with how awake the city is (0..1), the carried thread's state, and
-   * how much of the world is still the unloaded white of the Threshold (0..1).
-   */
-  update(awake: number, carrying: number, nearness: number, blank = 0): void {
+  /** Called every frame with what the sound should follow. */
+  update(frame: SoundFrame): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
-    this.awake = awake;
-    this.blankGain.gain.setTargetAtTime(blank, now, 0.4);
-    this.awakeGain.gain.setTargetAtTime(awake, now, 0.3);
-    this.dormantGain.gain.setTargetAtTime((1 - awake * 0.55) * (1 - blank), now, 0.4);
-    this.padFilter.frequency.setTargetAtTime(500 + awake * 900, now, 0.5);
-    this.carryGain.gain.setTargetAtTime(carrying * 0.035, now, 0.15);
-    this.carryOsc.frequency.setTargetAtTime(220 + nearness * 220, now, 0.2);
+    const level = frame.source ? frame.life * 0.55 + frame.whole * 0.45 : 0;
+    this.awake = frame.whole;
+    if (frame.source) this.setPosition(this.sourcePanner, frame.source);
+    this.awakeGain.gain.setTargetAtTime(level, now, 0.4);
+    this.padFilter.frequency.setTargetAtTime(420 + frame.life * 500 + frame.whole * 700, now, 0.5);
+    this.carryGain.gain.setTargetAtTime(frame.carrying * 0.035, now, 0.15);
+    this.carryOsc.frequency.setTargetAtTime(220 + frame.nearness * 220, now, 0.2);
 
     if (now >= this.nextBell) {
-      if (awake > 0.6) this.bell(now);
+      if (frame.whole > 0.6 && frame.source) this.at(frame.source, () => this.bell(now));
       this.nextBell = now + 2.8 + Math.random() * 4.5;
-    }
-    if (now >= this.nextCreak) {
-      if (awake < 0.5 && blank < 0.2) this.creak(now);
-      this.nextCreak = now + 9 + Math.random() * 12;
     }
   }
 
-  /** Sparse bell notes over the awake chord: the restrained score. */
+  /** Runs `make` with its sounds placed at a point in the world. */
+  private at(point: Point3, make: () => void): void {
+    const ctx = this.ctx!;
+    const p = this.panner(ctx, 4, 0.7);
+    p.positionX ? ((p.positionX.value = point.x), (p.positionY.value = point.y), (p.positionZ.value = point.z)) : p.setPosition(point.x, point.y, point.z);
+    p.connect(this.dry);
+    this.placed = p;
+    try {
+      make();
+    } finally {
+      this.placed = null;
+    }
+    // One-shots are short; release the panner once they are certainly over.
+    setTimeout(() => p.disconnect(), 12000);
+  }
+
+  /** Sparse bell notes over the chord of a fully connected city: the restrained score. */
   private bell(at: number): void {
     const scale = [440, 554.37, 659.25, 739.99, 987.77, 659.25, 880];
     this.bellIndex = (this.bellIndex + 1 + Math.floor(Math.random() * 3)) % scale.length;
     this.tone(scale[this.bellIndex], at, 2.6, 0.045 * this.awake, 'sine', 0.9, 2.01);
   }
 
-  /** A distant structural resonance in the silent city. */
-  private creak(at: number): void {
+  /** A band of noise swept across the spectrum: matter arriving, or leaving. */
+  private shimmer(from: number, to: number, duration: number, level: number): void {
     const ctx = this.ctx!;
-    const src = this.noise(ctx, 1.5);
+    const at = ctx.currentTime;
+    const src = this.noise(ctx, 2);
     const band = ctx.createBiquadFilter();
     band.type = 'bandpass';
-    band.frequency.value = 70 + Math.random() * 60;
-    band.Q.value = 18;
+    band.Q.value = 5;
+    band.frequency.setValueAtTime(from, at);
+    band.frequency.exponentialRampToValueAtTime(to, at + duration);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.5, at + 0.4);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 3.2);
+    g.gain.linearRampToValueAtTime(level, at + duration * 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     src.connect(band).connect(g);
-    this.out(g, 0.9);
+    this.out(g, 0.8);
     src.start(at);
-    src.stop(at + 3.4);
+    src.stop(at + duration + 0.1);
   }
 
   private tone(
@@ -486,25 +537,38 @@ export class AudioEngine {
     osc.stop(at + duration + 0.05);
   }
 
-  /** One-shot sounds for named moments. Unknown names are ignored. */
-  play(moment: string): void {
+  /** One-shot sounds for named moments, heard from `at` when given. Unknown names are ignored. */
+  play(moment: string, at?: Point3): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
+    if (at) this.at(at, () => this.sound(moment));
+    else this.sound(moment);
+  }
+
+  private sound(moment: string): void {
+    const now = this.ctx!.currentTime;
     switch (moment) {
       case 'arrive':
-        this.sweepTone(90, 240, 2.4, 0.07);
+        this.sweepTone(90, 240, 2.4, 0.06);
         this.tone(659.25, now + 1.1, 3, 0.03, 'sine', 0.9, 2);
         break;
       case 'focus':
         this.tone(1320, now, 0.12, 0.012, 'sine', 0.3);
         break;
-      case 'load':
-        // The world arriving: a long breath in, a low swell, and one clear note when it lands.
-        this.sweepTone(60, 180, 5.5, 0.1);
-        this.sweepTone(1800, 420, 4.5, 0.012, 'triangle');
-        this.tone(329.63, now + 4.6, 5, 0.04, 'sine', 0.9, 2);
-        this.tone(493.88, now + 5.0, 5, 0.03, 'sine', 0.9, 2);
+      case 'materialize':
+        // Matter arriving: a rising breath of noise, a low swell, and small bright ticks as pieces land.
+        this.shimmer(240, 5200, 4.4, 0.5);
+        this.sweepTone(70, 196, 4.2, 0.11);
+        for (let i = 0; i < 14; i++) {
+          const t = now + 0.5 + i * 0.27 + Math.random() * 0.08;
+          this.tone(1318.5 * (1 + (i % 5) * 0.122), t, 0.22, 0.012, 'sine', 0.6);
+        }
+        this.tone(392, now + 4.3, 4, 0.045, 'sine', 0.9, 2);
+        this.tone(587.33, now + 4.5, 4, 0.03, 'sine', 0.9, 2);
+        break;
+      case 'dematerialize':
+        this.shimmer(4200, 200, 2.2, 0.4);
+        this.sweepTone(220, 60, 2.1, 0.08);
         break;
       case 'take':
         this.sweepTone(330, 660, 0.7, 0.05, 'triangle');
@@ -513,23 +577,29 @@ export class AudioEngine {
       case 'drop':
         this.sweepTone(520, 240, 0.6, 0.04, 'triangle');
         break;
-      case 'connect':
-        // A low bloom, then the chord arrives a note at a time.
+      case 'link':
+        // A thread landing: a short rise, then two notes that agree with each other.
+        this.sweepTone(196, 392, 0.8, 0.06, 'triangle');
+        this.tone(587.33, now + 0.55, 2.6, 0.05, 'sine', 0.9, 2);
+        this.tone(880, now + 0.75, 2.6, 0.035, 'sine', 0.9, 2);
+        break;
+      case 'unlink':
+        this.sweepTone(440, 130, 1.1, 0.06, 'triangle');
+        break;
+      case 'whole':
+        // Everything reaching everything: a low bloom, then the chord arrives a note at a time.
         this.sweepTone(48, 110, 3.2, 0.2);
         [220, 329.63, 493.88, 554.37, 739.99].forEach((f, i) => {
           this.tone(f, now + 0.5 + i * 0.42, 4.5, 0.05, 'sine', 0.9, 2);
         });
         break;
-      case 'ring':
-        this.tone(110, now, 5, 0.12, 'sine', 0.9, 1.5);
-        this.tone(1479.98, now + 0.2, 4, 0.02, 'sine', 0.9);
-        break;
-      case 'release':
-        this.sweepTone(440, 70, 2.8, 0.08);
-        break;
       case 'path':
         this.tone(880, now, 0.5, 0.02, 'sine', 0.7);
         this.tone(1174.66, now + 0.12, 0.6, 0.02, 'sine', 0.7);
+        break;
+      case 'listen':
+        this.tone(660, now, 0.14, 0.02, 'sine', 0.3);
+        this.tone(990, now + 0.1, 0.18, 0.02, 'sine', 0.3);
         break;
       case 'ui':
         this.tone(740, now, 0.08, 0.015, 'sine', 0.1);

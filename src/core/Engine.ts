@@ -3,24 +3,22 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 export type QualityTier = 'high' | 'medium' | 'low';
 export type QualitySetting = QualityTier | 'auto';
 
 const TIERS: QualityTier[] = ['high', 'medium', 'low'];
-const BLOOM_STRENGTH = 0.38;
 
 /**
- * The final grade, applied after tone mapping: a gentle vignette to hold the eye in the
- * frame, and a trace of film grain that also hides banding in the long dark gradients.
+ * The final grade, applied after tone mapping: the faintest vignette, and a trace of grain
+ * that hides banding in the long white gradients.
  */
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     uTime: { value: 0 },
-    uVignette: { value: 0.3 },
-    uGrain: { value: 0.022 },
+    uVignette: { value: 0.07 },
+    uGrain: { value: 0.012 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -69,10 +67,7 @@ export class Engine {
   stillGrain = false;
 
   private composer!: EffectComposer;
-  private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
-  private bloomScale = 1;
-  private vignette = 0.3;
   private preRenderers: ((renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => void)[] = [];
   private tierListeners: ((tier: QualityTier) => void)[] = [];
   private scene: THREE.Scene | null = null;
@@ -90,13 +85,18 @@ export class Engine {
     quality: QualitySetting = 'auto',
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    // Neutral tone mapping keeps white white and red red; filmic curves grey both.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Shadows are drawn once per frame, not once per view (the floor's mirror image is a second view).
+    this.renderer.shadowMap.autoUpdate = false;
     // Count draw calls across all post-processing passes, not just the last one.
     this.renderer.info.autoReset = false;
     this.canvas = this.renderer.domElement;
     this.canvas.tabIndex = 0;
-    this.canvas.setAttribute('aria-label', 'QuestWorld: a three-dimensional view of the Nexus plaza');
+    this.canvas.setAttribute('aria-label', 'QuestWorld: a three-dimensional view of an open white space');
     container.appendChild(this.canvas);
 
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
@@ -127,18 +127,6 @@ export class Engine {
     fn(this.tier);
   }
 
-  /** Strength of the vignette, 0..1. Lighter in the Threshold, where dark corners read as dirt. */
-  setVignette(amount: number): void {
-    this.vignette = amount;
-    if (this.grade) this.grade.uniforms.uVignette.value = amount;
-  }
-
-  /** 0..1 multiplier on bloom. The white of the Threshold must not glow. */
-  setBloomScale(scale: number): void {
-    this.bloomScale = scale;
-    if (this.bloom) this.bloom.strength = BLOOM_STRENGTH * scale;
-  }
-
   get time(): number {
     return this.elapsed;
   }
@@ -165,23 +153,16 @@ export class Engine {
     this.composer?.dispose();
     const target = new THREE.WebGLRenderTarget(w * ratio, h * ratio, {
       type: THREE.HalfFloatType,
-      samples: this.tier === 'low' ? 0 : 4,
+      samples: this.tier === 'low' ? 2 : 4,
     });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = null;
     this.grade = null;
-    if (this.tier !== 'low') {
-      // Modest bloom: only light brighter than the scene's white surfaces spreads.
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_STRENGTH * this.bloomScale, 0.6, 0.92);
-      this.composer.addPass(this.bloom);
-    }
     this.composer.addPass(new OutputPass());
     if (this.tier !== 'low') {
       this.grade = new ShaderPass(GradeShader);
-      this.grade.uniforms.uVignette.value = this.vignette;
       this.composer.addPass(this.grade);
     }
   }
@@ -214,6 +195,7 @@ export class Engine {
     for (const fn of this.updaters) fn(dt, this.elapsed);
     this.renderer.info.reset();
     if (this.grade && !this.stillGrain) this.grade.uniforms.uTime.value = this.elapsed;
+    this.renderer.shadowMap.needsUpdate = true;
     for (const fn of this.preRenderers) fn(this.renderer, this.camera);
     this.composer.render(dt);
     this.measure(rawDt);

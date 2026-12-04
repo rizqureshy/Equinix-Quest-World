@@ -7,7 +7,7 @@ import { Settings, type StorageLike } from '../src/core/Settings';
 describe('navigation', () => {
   const obstacle = { x: 0, z: 0, r: 5 };
 
-  it('keeps the player inside the plaza', () => {
+  it('keeps the player inside the walkable bounds', () => {
     const p = resolveCollisions({ x: 100, z: 0 }, [], 36.6, 0.45);
     expect(Math.hypot(p.x, p.z)).toBeCloseTo(36.15);
   });
@@ -138,7 +138,7 @@ describe('Settings', () => {
     expect(b.get('muted')).toBe(true);
     expect(b.get('volume')).toBe(0.4);
     expect(Object.keys(JSON.parse(Object.values(store.data)[0])).sort()).toEqual(
-      ['largeCaptions', 'muted', 'quinnQuiet', 'reducedMotion', 'volume'].sort(),
+      ['largeCaptions', 'muted', 'quinnQuiet', 'reducedMotion', 'voiceInput', 'volume'].sort(),
     );
   });
 
@@ -191,7 +191,7 @@ describe('math', () => {
   it('angleDelta takes the short way round', () => {
     expect(angleDelta(3, -3)).toBeCloseTo(Math.PI * 2 - 6);
   });
-  it('the city generator is deterministic', () => {
+  it('the seeded generator is deterministic', () => {
     const a = mulberry32(1);
     const b = mulberry32(1);
     expect([a(), a(), a()]).toEqual([b(), b(), b()]);

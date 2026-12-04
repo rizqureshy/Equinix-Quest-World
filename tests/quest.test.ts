@@ -12,9 +12,8 @@ const make = () => {
   return { quest: new QuestRuntime(genesisManifest, bus), events };
 };
 
-/** Through the Threshold and the loading of the city, to the plaza. */
-const ARRIVE = ['enter-city', 'loaded'];
-const arrive = (quest: QuestRuntime) => ARRIVE.forEach((e) => quest.dispatch(e));
+/** Ask for the simulation, take a thread, and land the last one that joins everything. */
+const TO_AWAKE = ['simulation-loaded', 'take-thread', 'all-connected'];
 
 describe('Genesis manifest', () => {
   it('is internally consistent', () => {
@@ -24,7 +23,7 @@ describe('Genesis manifest', () => {
   it('rejects a transition to an undefined state', () => {
     const broken: QuestManifest = {
       ...genesisManifest,
-      states: { ...genesisManifest.states, loading: { ...genesisManifest.states.loading, on: { loaded: 'nowhere' } } },
+      states: { ...genesisManifest.states, canvas: { ...genesisManifest.states.canvas, on: { 'simulation-loaded': 'nowhere' } } },
     };
     expect(() => validateManifest(broken)).toThrow(/undefined state "nowhere"/);
   });
@@ -34,25 +33,29 @@ describe('Genesis manifest', () => {
       ...genesisManifest,
       states: {
         ...genesisManifest.states,
-        loading: { ...genesisManifest.states.loading, hints: [{ text: 'x', action: { type: 'highlight', target: 'anchor' } }] },
+        canvas: { ...genesisManifest.states.canvas, hints: [{ text: 'x', action: { type: 'highlight', target: 'exchange' } }] },
       },
     };
     expect(() => validateManifest(broken)).toThrow(/not a destination/);
   });
 
-  it('gives every state that can stall the player a hint ladder', () => {
-    expect(genesisManifest.states.exploring.hints.length).toBe(3);
-    expect(genesisManifest.states.carrying.hints.length).toBe(3);
-    expect(genesisManifest.states.threshold.hints.length).toBe(2);
+  it('gives every state a hint ladder, so the player can never be left stuck', () => {
+    for (const [id, state] of Object.entries(genesisManifest.states)) {
+      expect(state.hints.length, id).toBeGreaterThanOrEqual(2);
+    }
   });
 
-  it('begins in the Threshold, where only the miniature city can be reached', () => {
-    expect(genesisManifest.initialState).toBe('threshold');
-    expect(genesisManifest.states.threshold.destinations).toEqual(['model']);
-    expect(genesisManifest.states.threshold.interactions).toEqual(['enter-city']);
-    // Nothing can be done, and nothing pointed at, while the city loads.
-    expect(genesisManifest.states.loading.interactions).toEqual([]);
-    expect(genesisManifest.states.loading.destinations).toEqual([]);
+  it('begins in the empty Canvas, where there is nothing to point at or use', () => {
+    expect(genesisManifest.initialState).toBe('canvas');
+    expect(genesisManifest.states.canvas.destinations).toEqual([]);
+    expect(genesisManifest.states.canvas.interactions).toEqual([]);
+    expect(genesisManifest.returnDestination).toBe('canvas');
+  });
+
+  it('lets the simulation be taken away from every state it can be in', () => {
+    for (const id of ['quiet', 'carrying', 'awake']) {
+      expect(genesisManifest.states[id].on['simulation-unloaded'], id).toBe('canvas');
+    }
   });
 
   it('has a recorded take for every line and hint Quinn can say', () => {
@@ -63,47 +66,41 @@ describe('Genesis manifest', () => {
       ...Object.values(genesisManifest.states).flatMap((s) => s.hints.map((h) => h.text)),
     ];
     expect(spoken.filter((text) => !recorded.has(text))).toEqual([]);
+    // And nothing left over from an earlier script.
+    expect(index.lines.map((l) => l.text).filter((text) => !spoken.includes(text))).toEqual([]);
     for (const clip of index.lines) {
       expect(clip.start).toBeGreaterThanOrEqual(0);
       expect(clip.duration).toBeGreaterThan(0.2);
     }
+  });
+
+  it('has a line for every answer the operator can give', () => {
+    const needed = [
+      'load-city', 'load-colonnade', 'city-ready', 'colonnade-ready', 'clearing', 'cleared', 'threads-cleared',
+      'op-busy', 'op-already', 'op-nothing', 'op-nothing-to-reset', 'op-unknown', 'op-list', 'op-unheard',
+      'dismissed', 'recalled', 'nothing-to-add',
+    ];
+    expect(needed.filter((key) => !genesisManifest.lines[key]?.length)).toEqual([]);
   });
 });
 
 describe('QuestRuntime', () => {
   it('follows the intended path to completion', () => {
     const { quest, events } = make();
-    expect(quest.state).toBe('threshold');
-    for (const e of [...ARRIVE, 'take-thread', 'connect-thread', 'awakened']) expect(quest.dispatch(e)).toBe(true);
+    expect(quest.state).toBe('canvas');
+    for (const e of TO_AWAKE) expect(quest.dispatch(e)).toBe(true);
     expect(quest.state).toBe('awake');
     expect(quest.isComplete).toBe(true);
-    expect(events).toEqual([
-      'threshold>loading',
-      'loading>exploring',
-      'exploring>carrying',
-      'carrying>awakening',
-      'awakening>awake',
-      'complete',
-    ]);
+    expect(events).toEqual(['canvas>quiet', 'quiet>carrying', 'carrying>awake', 'complete']);
   });
 
   it('refuses events the current state does not allow', () => {
     const { quest, events } = make();
-    expect(quest.dispatch('connect-thread')).toBe(false);
-    expect(quest.dispatch('awakened')).toBe(false);
-    expect(quest.dispatch('take-thread')).toBe(false);
-    expect(quest.dispatch('loaded')).toBe(false);
-    expect(quest.state).toBe('threshold');
+    for (const e of ['take-thread', 'all-connected', 'settle', 'threads-cleared', 'simulation-unloaded']) {
+      expect(quest.dispatch(e)).toBe(false);
+    }
+    expect(quest.state).toBe('canvas');
     expect(events).toEqual([]);
-  });
-
-  it('cannot be interrupted while the city loads', () => {
-    const { quest } = make();
-    quest.dispatch('enter-city');
-    expect(quest.state).toBe('loading');
-    for (const e of ['enter-city', 'take-thread', 'connect-thread']) expect(quest.dispatch(e)).toBe(false);
-    expect(quest.dispatch('loaded')).toBe(true);
-    expect(quest.state).toBe('exploring');
   });
 
   it('treats inherited object property names as unknown events', () => {
@@ -112,50 +109,60 @@ describe('QuestRuntime', () => {
       expect(quest.can(name)).toBe(false);
       expect(quest.dispatch(name)).toBe(false);
     }
-    expect(quest.state).toBe('threshold');
+    expect(quest.state).toBe('canvas');
   });
 
-  it('cannot skip from exploring straight to awake', () => {
+  it('cannot reach completion without carrying a thread', () => {
     const { quest } = make();
-    arrive(quest);
-    expect(quest.dispatch('connect-thread')).toBe(false);
-    expect(quest.dispatch('awakened')).toBe(false);
-    expect(quest.state).toBe('exploring');
+    quest.dispatch('simulation-loaded');
+    expect(quest.dispatch('all-connected')).toBe(false);
+    expect(quest.state).toBe('quiet');
   });
 
-  it('lets the player put the thread back and try again', () => {
+  it('settles back to quiet while places are still out of reach', () => {
     const { quest } = make();
-    arrive(quest);
+    quest.dispatch('simulation-loaded');
     quest.dispatch('take-thread');
+    expect(quest.allows('connect-thread')).toBe(true);
     expect(quest.allows('drop-thread')).toBe(true);
-    quest.dispatch('drop-thread');
-    expect(quest.state).toBe('exploring');
+    quest.dispatch('settle');
+    expect(quest.state).toBe('quiet');
     expect(quest.allows('take-thread')).toBe(true);
   });
 
   it('is reversible after completion and remembers that it was completed', () => {
     const { quest, events } = make();
-    for (const e of [...ARRIVE, 'take-thread', 'connect-thread', 'awakened', 'release-thread', 'quieted']) quest.dispatch(e);
-    expect(quest.state).toBe('exploring');
+    for (const e of [...TO_AWAKE, 'take-thread', 'settle']) quest.dispatch(e);
+    expect(quest.state).toBe('quiet');
     expect(quest.isComplete).toBe(false);
     expect(quest.hasCompleted).toBe(true);
     // Completing a second time does not announce completion again.
-    for (const e of ['take-thread', 'connect-thread', 'awakened']) quest.dispatch(e);
+    for (const e of ['take-thread', 'all-connected']) quest.dispatch(e);
     expect(events.filter((e) => e === 'complete').length).toBe(1);
   });
 
-  it('can replay the awakening without losing completion', () => {
+  it('returns to the empty Canvas when the simulation is taken away, from anywhere', () => {
+    for (const path of [['simulation-loaded'], ['simulation-loaded', 'take-thread'], TO_AWAKE]) {
+      const { quest } = make();
+      for (const e of path) quest.dispatch(e);
+      expect(quest.dispatch('simulation-unloaded')).toBe(true);
+      expect(quest.state).toBe('canvas');
+      // And it can be asked for again.
+      expect(quest.dispatch('simulation-loaded')).toBe(true);
+    }
+  });
+
+  it('clearing the threads puts the city back to quiet without unloading it', () => {
     const { quest } = make();
-    for (const e of [...ARRIVE, 'take-thread', 'connect-thread', 'awakened']) quest.dispatch(e);
-    expect(quest.dispatch('replay')).toBe(true);
-    expect(quest.state).toBe('awakening');
-    expect(quest.hasCompleted).toBe(true);
+    for (const e of TO_AWAKE) quest.dispatch(e);
+    expect(quest.dispatch('threads-cleared')).toBe(true);
+    expect(quest.state).toBe('quiet');
   });
 
   it('hands out hints in order and never skips ahead', () => {
     const { quest } = make();
-    arrive(quest);
-    const hints = genesisManifest.states.exploring.hints;
+    quest.dispatch('simulation-loaded');
+    const hints = genesisManifest.states.quiet.hints;
     // Asking for the strongest hint first still yields the gentlest.
     expect(quest.takeHint(3)).toEqual({ level: 1, hint: hints[0] });
     expect(quest.takeHint()).toEqual({ level: 2, hint: hints[1] });
@@ -168,12 +175,10 @@ describe('QuestRuntime', () => {
     expect(quest.hintsDelivered).toBe(3);
   });
 
-  it('tracks hints per state and offers none where none are written', () => {
+  it('tracks hints per state', () => {
     const { quest } = make();
     expect(quest.takeHint()?.level).toBe(1);
-    quest.dispatch('enter-city');
-    expect(quest.takeHint()).toBeNull();
-    quest.dispatch('loaded');
+    quest.dispatch('simulation-loaded');
     expect(quest.hintsDelivered).toBe(0);
     quest.takeHint();
     quest.dispatch('take-thread');
@@ -182,9 +187,9 @@ describe('QuestRuntime', () => {
 
   it('reset returns to a clean first visit', () => {
     const { quest } = make();
-    for (const e of [...ARRIVE, 'take-thread', 'connect-thread', 'awakened']) quest.dispatch(e);
+    for (const e of TO_AWAKE) quest.dispatch(e);
     quest.reset();
-    expect(quest.state).toBe('threshold');
+    expect(quest.state).toBe('canvas');
     expect(quest.hasCompleted).toBe(false);
   });
 });
