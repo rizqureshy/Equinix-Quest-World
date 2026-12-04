@@ -1,0 +1,158 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+export type QualityTier = 'high' | 'medium' | 'low';
+export type QualitySetting = QualityTier | 'auto';
+
+const TIERS: QualityTier[] = ['high', 'medium', 'low'];
+
+/**
+ * Renderer, camera, frame loop and adaptive quality.
+ * Quality steps down (never up) when measured frame times are poor, so ordinary laptops
+ * settle on something smooth without a settings screen.
+ */
+export class Engine {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly camera: THREE.PerspectiveCamera;
+  readonly canvas: HTMLCanvasElement;
+  tier: QualityTier;
+  /** Smoothed frames per second, for diagnostics. */
+  fps = 60;
+
+  private composer!: EffectComposer;
+  private scene: THREE.Scene | null = null;
+  private running = false;
+  private last = 0;
+  private elapsed = 0;
+  private sampleTime = 0;
+  private sampleFrames = 0;
+  private warmup = 3;
+  private readonly adaptive: boolean;
+  private updaters: ((dt: number, time: number) => void)[] = [];
+
+  constructor(
+    private container: HTMLElement,
+    quality: QualitySetting = 'auto',
+  ) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    // Count draw calls across all post-processing passes, not just the last one.
+    this.renderer.info.autoReset = false;
+    this.canvas = this.renderer.domElement;
+    this.canvas.tabIndex = 0;
+    this.canvas.setAttribute('aria-label', 'QuestWorld: a three-dimensional view of the Nexus plaza');
+    container.appendChild(this.canvas);
+
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
+    this.camera.rotation.order = 'YXZ';
+
+    this.adaptive = quality === 'auto';
+    this.tier = quality === 'auto' ? 'high' : quality;
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  setScene(scene: THREE.Scene): void {
+    this.scene = scene;
+    this.buildComposer();
+  }
+
+  onUpdate(fn: (dt: number, time: number) => void): void {
+    this.updaters.push(fn);
+  }
+
+  get time(): number {
+    return this.elapsed;
+  }
+
+  get viewportHeight(): number {
+    return this.container.clientHeight * this.renderer.getPixelRatio();
+  }
+
+  private pixelRatioFor(tier: QualityTier): number {
+    const device = window.devicePixelRatio || 1;
+    return tier === 'high' ? Math.min(device, 2) : tier === 'medium' ? Math.min(device, 1.25) : 1;
+  }
+
+  private buildComposer(): void {
+    if (!this.scene) return;
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const ratio = this.pixelRatioFor(this.tier);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+
+    this.composer?.dispose();
+    const target = new THREE.WebGLRenderTarget(w * ratio, h * ratio, {
+      type: THREE.HalfFloatType,
+      samples: this.tier === 'low' ? 0 : 4,
+    });
+    this.composer = new EffectComposer(this.renderer, target);
+    this.composer.setPixelRatio(ratio);
+    this.composer.setSize(w, h);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (this.tier !== 'low') {
+      // Modest bloom: only light brighter than the scene's white surfaces spreads.
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.38, 0.6, 0.92));
+    }
+    this.composer.addPass(new OutputPass());
+  }
+
+  private resize(): void {
+    this.buildComposer();
+  }
+
+  setQuality(tier: QualityTier): void {
+    if (tier === this.tier) return;
+    this.tier = tier;
+    this.buildComposer();
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.last = performance.now();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  private frame(): void {
+    const now = performance.now();
+    const rawDt = (now - this.last) / 1000;
+    this.last = now;
+    // Clamp so a background tab or a hitch never becomes a giant simulation step.
+    const dt = Math.min(rawDt, 0.05);
+    this.elapsed += dt;
+    for (const fn of this.updaters) fn(dt, this.elapsed);
+    this.renderer.info.reset();
+    this.composer.render(dt);
+    this.measure(rawDt);
+  }
+
+  private measure(rawDt: number): void {
+    // A hidden tab or a one-off hitch says nothing about what this device can render.
+    if (rawDt > 0.25) return;
+    if (this.warmup > 0) {
+      this.warmup -= rawDt;
+      return;
+    }
+    this.sampleTime += rawDt;
+    this.sampleFrames++;
+    if (this.sampleTime < 2) return;
+    const avg = this.sampleTime / this.sampleFrames;
+    this.fps = 1 / avg;
+    this.sampleTime = 0;
+    this.sampleFrames = 0;
+    if (this.adaptive && avg > 1 / 32) {
+      const next = TIERS[TIERS.indexOf(this.tier) + 1];
+      if (next) {
+        this.setQuality(next);
+        this.warmup = 2;
+      }
+    }
+  }
+}

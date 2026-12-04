@@ -1,0 +1,5 @@
+{
+  "note": "Runtime asset manifest. Genesis ships with no asset files: all geometry, textures and sound are generated in code. Record every asset added here before it is used.",
+  "fields": ["id", "path", "type", "source", "generator", "licence", "approvedBy", "approvedOn", "notes"],
+  "assets": []
+}

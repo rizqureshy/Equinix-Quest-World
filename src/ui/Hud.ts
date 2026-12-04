@@ -1,0 +1,211 @@
+import type { Settings } from '../core/Settings';
+
+export interface HudHandlers {
+  onEnter(): void;
+  onResume(): void;
+  onLeave(): void;
+  onMenu(): void;
+  onAction(id: string): void;
+  /** Supplies the current action list whenever the panel is opened or refreshed. */
+  listActions(): ({ id: string; label: string } | 'divider')[];
+}
+
+const el = <T extends HTMLElement>(id: string): T => {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing interface element #${id}`);
+  return node as T;
+};
+
+/**
+ * The thin HTML layer over the world: title, captions, a contextual prompt, a non-spatial
+ * action list and the pause menu. Ordinary accessible controls, deliberately few of them.
+ */
+export class Hud {
+  private veil = el<HTMLDivElement>('veil');
+  private hud = el<HTMLDivElement>('hud');
+  private title = el<HTMLDivElement>('title');
+  private menu = el<HTMLDivElement>('menu');
+  private captions = el<HTMLDivElement>('captions');
+  private captionSpeaker = this.captions.querySelector<HTMLElement>('.speaker')!;
+  private captionText = this.captions.querySelector<HTMLElement>('.text')!;
+  private prompt = el<HTMLParagraphElement>('prompt');
+  private coach = el<HTMLParagraphElement>('coach');
+  private actionsPanel = el<HTMLElement>('actions-panel');
+  private actionsList = el<HTMLUListElement>('actions-list');
+  private btnActions = el<HTMLButtonElement>('btn-actions');
+  private btnSound = el<HTMLButtonElement>('btn-sound');
+  private promptText: string | null = null;
+  private coachText: string | null = null;
+
+  constructor(
+    settings: Settings,
+    private handlers: HudHandlers,
+    private focusWorld: () => void,
+  ) {
+    // Title
+    const optSound = el<HTMLInputElement>('opt-sound');
+    const optMotion = el<HTMLInputElement>('opt-motion');
+    optSound.checked = !settings.get('muted');
+    optMotion.checked = settings.get('reducedMotion');
+    optSound.addEventListener('change', () => settings.set('muted', !optSound.checked));
+    optMotion.addEventListener('change', () => settings.set('reducedMotion', optMotion.checked));
+    el<HTMLButtonElement>('btn-enter').addEventListener('click', () => handlers.onEnter());
+
+    // Top bar
+    this.btnSound.addEventListener('click', () => settings.set('muted', !settings.get('muted')));
+    this.btnActions.addEventListener('click', () => this.toggleActions());
+    el<HTMLButtonElement>('btn-menu').addEventListener('click', () => handlers.onMenu());
+    this.actionsPanel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this.toggleActions(false);
+        this.btnActions.focus();
+      }
+    });
+
+    // Menu
+    const volume = el<HTMLInputElement>('set-volume');
+    const sound = el<HTMLInputElement>('set-sound');
+    const motion = el<HTMLInputElement>('set-motion');
+    const large = el<HTMLInputElement>('set-captions');
+    const quiet = el<HTMLInputElement>('set-quiet');
+    volume.addEventListener('input', () => settings.set('volume', Number(volume.value) / 100));
+    sound.addEventListener('change', () => settings.set('muted', !sound.checked));
+    motion.addEventListener('change', () => settings.set('reducedMotion', motion.checked));
+    large.addEventListener('change', () => settings.set('largeCaptions', large.checked));
+    quiet.addEventListener('change', () => settings.set('quinnQuiet', quiet.checked));
+    el<HTMLButtonElement>('btn-resume').addEventListener('click', () => handlers.onResume());
+    el<HTMLButtonElement>('btn-leave').addEventListener('click', () => handlers.onLeave());
+
+    const sync = (): void => {
+      const muted = settings.get('muted');
+      this.btnSound.textContent = muted ? 'Sound off' : 'Sound on';
+      this.btnSound.setAttribute('aria-pressed', String(!muted));
+      optSound.checked = sound.checked = !muted;
+      optMotion.checked = motion.checked = settings.get('reducedMotion');
+      volume.value = String(Math.round(settings.get('volume') * 100));
+      large.checked = settings.get('largeCaptions');
+      quiet.checked = settings.get('quinnQuiet');
+      this.captions.classList.toggle('large', settings.get('largeCaptions'));
+    };
+    settings.onChange(sync);
+    sync();
+
+    this.setCaption(null);
+    this.prompt.classList.add('is-empty');
+    this.coach.classList.add('is-empty');
+  }
+
+  /** Fades the whole view to or from black. */
+  fade(toBlack: boolean, ms: number): Promise<void> {
+    this.veil.style.transitionDuration = `${ms}ms`;
+    // Force a style flush so the new duration applies to this change.
+    void this.veil.offsetWidth;
+    this.veil.style.opacity = toBlack ? '1' : '0';
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  showTitle(): void {
+    this.title.hidden = false;
+    this.title.classList.remove('leaving');
+    this.hud.hidden = true;
+    this.toggleActions(false);
+    el<HTMLButtonElement>('btn-enter').focus();
+  }
+
+  hideTitle(): void {
+    this.title.classList.add('leaving');
+    setTimeout(() => (this.title.hidden = true), 500);
+    this.hud.hidden = false;
+  }
+
+  setCaption(caption: { speaker: string; text: string } | null): void {
+    this.captions.classList.toggle('is-empty', caption === null);
+    if (caption) {
+      this.captionSpeaker.textContent = caption.speaker;
+      this.captionText.textContent = caption.text;
+    }
+  }
+
+  /** The contextual interaction prompt for whatever the player is attending to. */
+  setPrompt(text: string | null): void {
+    if (text === this.promptText) return;
+    this.promptText = text;
+    this.prompt.classList.toggle('is-empty', text === null);
+    if (text !== null) {
+      this.prompt.replaceChildren();
+      const glyph = document.createElement('span');
+      glyph.className = 'glyph';
+      glyph.setAttribute('aria-hidden', 'true');
+      const key = document.createElement('kbd');
+      key.textContent = 'E';
+      const alt = document.createElement('span');
+      alt.className = 'alt';
+      alt.textContent = 'or click';
+      this.prompt.append(glyph, key, ` ${text} `, alt);
+    }
+  }
+
+  /** A short, temporary control tip. */
+  setCoach(text: string | null): void {
+    if (text === this.coachText) return;
+    this.coachText = text;
+    this.coach.classList.toggle('is-empty', text === null);
+    if (text !== null) this.coach.textContent = text;
+  }
+
+  get actionsOpen(): boolean {
+    return !this.actionsPanel.hidden;
+  }
+
+  toggleActions(open = this.actionsPanel.hidden): void {
+    this.actionsPanel.hidden = !open;
+    this.btnActions.setAttribute('aria-expanded', String(open));
+    if (open) {
+      this.refreshActions();
+      this.actionsList.querySelector<HTMLButtonElement>('button')?.focus();
+    }
+  }
+
+  /** Rebuilds the action list if it is showing (the available actions follow the quest state). */
+  refreshActions(): void {
+    if (this.actionsPanel.hidden) return;
+    const hadFocus = this.actionsPanel.contains(document.activeElement);
+    this.actionsList.replaceChildren();
+    for (const item of this.handlers.listActions()) {
+      const li = document.createElement('li');
+      if (item === 'divider') {
+        li.className = 'divider';
+        li.setAttribute('role', 'separator');
+      } else {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = item.label;
+        button.dataset.action = item.id;
+        button.addEventListener('click', () => {
+          this.toggleActions(false);
+          this.focusWorld();
+          this.handlers.onAction(item.id);
+        });
+        li.append(button);
+      }
+      this.actionsList.append(li);
+    }
+    if (hadFocus) this.actionsList.querySelector<HTMLButtonElement>('button')?.focus();
+  }
+
+  get menuOpen(): boolean {
+    return !this.menu.hidden;
+  }
+
+  openMenu(objective: string): void {
+    el<HTMLParagraphElement>('menu-objective').textContent = objective;
+    this.toggleActions(false);
+    this.menu.hidden = false;
+    el<HTMLButtonElement>('btn-resume').focus();
+  }
+
+  closeMenu(): void {
+    this.menu.hidden = true;
+  }
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="QuestWorld: Genesis prototype. A working concept." />
+    <title>QuestWorld: Genesis</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a101c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e7ecf2' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23df4055'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/ui/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+      <div id="veil" aria-hidden="true"></div>
+
+      <div id="hud" hidden>
+        <div class="topbar" role="toolbar" aria-label="Controls">
+          <button id="btn-sound" type="button" aria-pressed="true">Sound on</button>
+          <button id="btn-actions" type="button" aria-expanded="false" aria-controls="actions-panel">Actions</button>
+          <button id="btn-menu" type="button">Menu</button>
+        </div>
+
+        <section id="actions-panel" hidden aria-labelledby="actions-heading">
+          <h2 id="actions-heading">Things you can do</h2>
+          <p class="panel-note">Everything here can also be done by walking up to it.</p>
+          <ul id="actions-list"></ul>
+        </section>
+
+        <p id="coach" role="status"></p>
+        <p id="prompt" role="status"></p>
+        <div id="captions" role="status" aria-live="polite">
+          <span class="speaker"></span>
+          <span class="text"></span>
+        </div>
+      </div>
+
+      <div id="title" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+        <div class="title-inner">
+          <p class="eyebrow">Genesis &middot; first playable</p>
+          <h1 id="title-heading">QUESTWORLD</h1>
+          <p class="tagline">An alternate reality.</p>
+          <button id="btn-enter" type="button" class="primary">Enter</button>
+          <div class="title-options">
+            <label><input id="opt-sound" type="checkbox" checked /> Sound</label>
+            <label><input id="opt-motion" type="checkbox" /> Reduce motion</label>
+          </div>
+          <p class="title-controls">
+            Drag to look. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys to move.
+            <kbd>E</kbd> to interact. <kbd>Q</kbd> to call Quinn. <kbd>Esc</kbd> for the menu.
+          </p>
+          <p class="fine">Working concept with synthetic content. Not an approved product or deployment.</p>
+        </div>
+      </div>
+
+      <div id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-heading" hidden>
+        <div class="menu-inner">
+          <h2 id="menu-heading">Paused</h2>
+          <p id="menu-objective"></p>
+
+          <div class="menu-section">
+            <h3>Sound and comfort</h3>
+            <label class="row">Volume <input id="set-volume" type="range" min="0" max="100" step="5" /></label>
+            <label class="row"><input id="set-sound" type="checkbox" /> Sound on</label>
+            <label class="row"><input id="set-motion" type="checkbox" /> Reduce motion</label>
+            <label class="row"><input id="set-captions" type="checkbox" /> Larger captions</label>
+            <label class="row"><input id="set-quiet" type="checkbox" /> Quinn stays quiet unless called</label>
+          </div>
+
+          <div class="menu-section">
+            <h3>Controls</h3>
+            <dl class="controls">
+              <dt>Drag</dt><dd>Look around</dd>
+              <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Walk</dd>
+              <dt>Arrow keys</dt><dd>Walk and turn (keyboard only)</dd>
+              <dt><kbd>E</kbd> or <kbd>Enter</kbd></dt><dd>Interact with what is in front of you</dd>
+              <dt><kbd>Q</kbd></dt><dd>Call Quinn; again for a stronger hint</dd>
+              <dt><kbd>G</kbd></dt><dd>Walk me to the next place of interest</dd>
+              <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
+              <dt><kbd>Esc</kbd></dt><dd>This menu</dd>
+            </dl>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-resume" type="button" class="primary">Resume</button>
+            <button id="btn-leave" type="button">Leave QuestWorld</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <noscript>QuestWorld needs JavaScript and WebGL to run.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

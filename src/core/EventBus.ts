@@ -1,0 +1,38 @@
+/** Minimal typed publish/subscribe. The only channel between engine, quest, companion, audio and UI. */
+export class EventBus<E extends Record<string, unknown>> {
+  private handlers = new Map<keyof E, Set<(payload: never) => void>>();
+
+  on<K extends keyof E>(type: K, handler: (payload: E[K]) => void): () => void {
+    let set = this.handlers.get(type);
+    if (!set) {
+      set = new Set();
+      this.handlers.set(type, set);
+    }
+    set.add(handler as (payload: never) => void);
+    return () => set.delete(handler as (payload: never) => void);
+  }
+
+  emit<K extends keyof E>(type: K, payload: E[K]): void {
+    const set = this.handlers.get(type);
+    if (!set) return;
+    for (const handler of [...set]) (handler as (payload: E[K]) => void)(payload);
+  }
+}
+
+/** Events shared across the shell. Quests may emit these; they never reach into other systems directly. */
+export type WorldEvents = {
+  /** The authoritative quest state changed. */
+  'quest:state': { from: string; to: string; via: string };
+  /** The quest's completion condition was met. */
+  'quest:complete': { questId: string };
+  /** The player asked for Quinn. */
+  'companion:call': Record<string, never>;
+  /** A line of dialogue started (text) or the speaker fell silent (null). */
+  'caption': { speaker: string; text: string } | null;
+  /** The interaction focus changed. */
+  'focus': { id: string; label: string } | null;
+  /** A named, one-shot moment in the world, for audio and other observers. */
+  'moment': { id: string };
+  /** The player entered a named zone. */
+  'zone': { id: string };
+};
