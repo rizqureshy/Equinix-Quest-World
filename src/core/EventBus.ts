@@ -27,6 +27,11 @@ export type WorldEvents = {
   'quest:complete': { questId: string };
   /** The player asked for Quinn. */
   'companion:call': Record<string, never>;
+  /**
+   * The quest asks the companion to deliver scripted lines, optionally from a fixed spot.
+   * `station: null` releases the companion back to the player's side.
+   */
+  'companion:cue': { key: string; station?: { x: number; y: number; z: number } | null };
   /** A line of dialogue started (text) or the speaker fell silent (null). */
   'caption': { speaker: string; text: string } | null;
   /** The interaction focus changed. */

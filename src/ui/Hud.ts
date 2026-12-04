@@ -96,8 +96,9 @@ export class Hud {
     this.coach.classList.add('is-empty');
   }
 
-  /** Fades the whole view to or from black. */
-  fade(toBlack: boolean, ms: number): Promise<void> {
+  /** Fades the whole view to or from a flat colour: dark for the city, light for the Threshold. */
+  fade(toBlack: boolean, ms: number, tone: 'dark' | 'light' = 'dark'): Promise<void> {
+    this.veil.classList.toggle('light', tone === 'light');
     this.veil.style.transitionDuration = `${ms}ms`;
     // Force a style flush so the new duration applies to this change.
     void this.veil.offsetWidth;

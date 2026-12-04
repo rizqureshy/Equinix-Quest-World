@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { lerp } from '../core/math';
 import type { Circle, Vec2 } from '../core/navigation';
 import { createEnergyMaterial, groundRibbon, groundRing, ribbonGeometry, type EnergyMaterial } from './energy';
+import { assetUrl } from './assets';
 import { HEX, color } from './palette';
 
 export interface PlazaLayout {
@@ -30,17 +32,19 @@ export interface PlazaFrame {
   keystoneCharge: number;
 }
 
-const FIN_HEIGHT = 52;
-const FIN_RADIUS = 13;
-const FIN_ANGLES = [30, 150, 270].map((d) => (d * Math.PI) / 180);
-const RING_HEIGHT = 21;
+export const FIN_HEIGHT = 52;
+export const FIN_RADIUS = 13;
+export const FIN_ANGLES = [30, 150, 270].map((d) => (d * Math.PI) / 180);
+export const RING_HEIGHT = 21;
+/** Height of the crystal that floats above the Keystone, where its thread begins. */
+const KEYSTONE_TOP = 2.55;
 
 const finWidth = (t: number): number => lerp(5.4, 0.6, Math.pow(t, 0.85));
 const finDepth = (t: number): number => lerp(2.6, 0.45, t);
 const finLean = (t: number): number => Math.pow(t, 1.5) * 8.2;
 
 /** A tall blade that tapers and leans inward: three of these almost meet above the plaza. */
-function finGeometry(): THREE.BufferGeometry {
+export function finGeometry(): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(1, 1, 1, 1, 28, 1);
   g.translate(0, 0.5, 0);
   const pos = g.getAttribute('position') as THREE.BufferAttribute;
@@ -153,6 +157,14 @@ export class NexusPlaza {
 
   private readonly crimson = color(HEX.crimson);
   private readonly cool = color(HEX.blue);
+  /** The floor mesh: hidden while its own reflection is being rendered. */
+  readonly floor: THREE.Mesh;
+  private floorMat: THREE.MeshStandardMaterial;
+  private floorUniforms = {
+    tReflection: { value: null as THREE.Texture | null },
+    uReflMatrix: { value: new THREE.Matrix4() },
+    uReflStrength: { value: 0 },
+  };
 
   constructor(layout: PlazaLayout) {
     const graphite = new THREE.MeshStandardMaterial({ color: HEX.graphite, roughness: 0.55, metalness: 0.5 });
@@ -160,12 +172,12 @@ export class NexusPlaza {
     const R = layout.plazaRadius;
 
     // --- Floor ---------------------------------------------------------------
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(R, 96),
-      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.6, metalness: 0.45 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    this.group.add(floor);
+    this.floorMat = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.6, metalness: 0.45 });
+    this.installFloorReflection(this.floorMat);
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(R, 96), this.floorMat);
+    this.floor.rotation.x = -Math.PI / 2;
+    this.group.add(this.floor);
+    this.loadPaving();
 
     const slab = new THREE.Mesh(new THREE.CylinderGeometry(R, R - 6, 5, 96, 1, true), graphite);
     slab.position.y = -2.5;
@@ -222,6 +234,7 @@ export class NexusPlaza {
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      fog: false,
       side: THREE.DoubleSide,
     });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.1, RING_HEIGHT - 0.9, 24, 1, true), this.beamMat);
@@ -277,6 +290,7 @@ export class NexusPlaza {
         transparent: true,
         opacity: 0,
         depthWrite: false,
+        fog: false,
       }),
     );
     this.heart.position.copy(this.ringCenter);
@@ -309,11 +323,15 @@ export class NexusPlaza {
     const keystone = new THREE.Group();
     keystone.position.set(kx, 0, kz);
     keystone.rotation.y = Math.atan2(-kx, -kz);
+    // Procedural stand-in: two blades with a gap between. Replaced by the sculpted model once it loads.
+    const standIn = new THREE.Group();
     for (const side of [-1, 1]) {
-      const half = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.15, 1.2), side < 0 ? graphite : pale);
-      half.position.set(side * 0.46, 0.575, 0);
-      keystone.add(half);
+      const half = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.0, 0.6), side < 0 ? graphite : pale);
+      half.position.set(side * 0.34, 1.0, 0);
+      standIn.add(half);
     }
+    keystone.add(standIn);
+    this.loadKeystone(keystone, standIn);
     this.crystalMat = new THREE.MeshStandardMaterial({
       color: HEX.white,
       roughness: 0.25,
@@ -322,12 +340,12 @@ export class NexusPlaza {
       emissiveIntensity: 0.4,
       flatShading: true,
     });
-    this.crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), this.crystalMat);
-    this.crystal.position.y = 1.78;
+    this.crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), this.crystalMat);
+    this.crystal.position.y = KEYSTONE_TOP;
     this.crystal.scale.y = 1.35;
     keystone.add(this.crystal);
     this.keystoneLight = new THREE.PointLight(HEX.crimson, 1, 12, 2);
-    this.keystoneLight.position.y = 1.8;
+    this.keystoneLight.position.set(0, KEYSTONE_TOP, 0.5);
     keystone.add(this.keystoneLight);
     this.keystoneBeamMat = new THREE.MeshBasicMaterial({
       color: this.crimson,
@@ -335,12 +353,13 @@ export class NexusPlaza {
       opacity: 0.1,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      fog: false,
     });
     const kBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.02, 16, 8, 1, true), this.keystoneBeamMat);
-    kBeam.position.y = 10;
+    kBeam.position.y = KEYSTONE_TOP + 8.2;
     keystone.add(kBeam);
     this.group.add(keystone);
-    this.keystoneTop = new THREE.Vector3(kx, 1.78, kz);
+    this.keystoneTop = new THREE.Vector3(kx, KEYSTONE_TOP, kz);
     this.obstacles.push({ x: kx, z: kz, r: 0.95 });
 
     // --- Gateway and the unfinished bridge to the district -------------------
@@ -378,9 +397,117 @@ export class NexusPlaza {
 
     // --- Markers: shape-based beacons for anything Quinn points out ----------
     this.pathMat = createEnergyMaterial({ color: HEX.blue, intensity: 1.4, feather: 0.08 });
-    this.addMarker('keystone', kx, 2.9, kz);
+    this.addMarker('keystone', kx, KEYSTONE_TOP + 1.0, kz);
     this.addMarker('anchor', ax, 2.5, az);
     this.addMarker('gateway', layout.gateway.x + 1.2, 3.2, layout.gateway.z);
+  }
+
+  /**
+   * The sculpted Keystone: a generated model (see public/assets/manifest.json). If it cannot
+   * be loaded the procedural stand-in simply stays.
+   */
+  private loadKeystone(parent: THREE.Group, standIn: THREE.Object3D): void {
+    new GLTFLoader().load(
+      assetUrl('models/keystone.glb'),
+      (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const scale = 2.25 / (box.max.y - box.min.y);
+        model.scale.setScalar(scale);
+        model.position.y = -box.min.y * scale - 0.02;
+        model.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const mat = mesh.material as THREE.MeshStandardMaterial;
+          mat.side = THREE.FrontSide;
+          mat.envMapIntensity = 0.9;
+        });
+        parent.remove(standIn);
+        parent.add(model);
+      },
+      undefined,
+      () => {
+        // Offline or missing: keep the stand-in.
+      },
+    );
+  }
+
+  /** The generated paving texture: tone, joints and wear for the floor. Falls back to the drawn one. */
+  private loadPaving(): void {
+    new THREE.TextureLoader().load(
+      assetUrl('textures/plaza-floor.webp'),
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        this.floorMat.map?.dispose();
+        this.floorMat.map = tex;
+        this.floorMat.bumpMap = tex;
+        this.floorMat.bumpScale = 1.4;
+        // The image is neutral grey; tint it to the graphite-blue of the palette.
+        this.floorMat.color.setRGB(0.46, 0.7, 1.25);
+        this.floorMat.needsUpdate = true;
+      },
+      undefined,
+      () => {
+        // Keep the drawn texture.
+      },
+    );
+  }
+
+  /** Adds a planar reflection to the standard floor material: fresnel-weighted, blurred by roughness. */
+  private installFloorReflection(mat: THREE.MeshStandardMaterial): void {
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.floorUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 uReflMatrix;\nvarying vec4 vReflUv;\nvarying vec3 vFloorWorld;')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvec4 floorWorld = modelMatrix * vec4(transformed, 1.0);\nvFloorWorld = floorWorld.xyz;\nvReflUv = uReflMatrix * floorWorld;',
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          /* glsl */ `#include <common>
+          uniform sampler2D tReflection;
+          uniform float uReflStrength;
+          varying vec4 vReflUv;
+          varying vec3 vFloorWorld;
+          float floorHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float floorNoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(floorHash(i), floorHash(i + vec2(1.0, 0.0)), f.x), mix(floorHash(i + vec2(0.0, 1.0)), floorHash(i + vec2(1.0, 1.0)), f.x), f.y);
+          }`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          /* glsl */ `
+          if (uReflStrength > 0.0) {
+            // Polish varies slab to slab (from the paving's own tone) and with fine wear.
+            float tone = dot(diffuseColor.rgb, vec3(0.3333));
+            float wear = floorNoise(vFloorWorld.xz * 0.8) * 0.6 + floorNoise(vFloorWorld.xz * 6.0) * 0.4;
+            float gloss = clamp(0.62 + (wear - 0.5) * 0.5 + tone * 2.0, 0.2, 1.0);
+            vec2 ruv = vReflUv.xy / vReflUv.w + (normal.xy - nonPerturbedNormal.xy) * 0.35;
+            vec3 mirror = textureLod(tReflection, ruv, (1.0 - gloss) * 4.5 + 0.6).rgb;
+            float facing = saturate(dot(normalize(vViewPosition), nonPerturbedNormal));
+            float fresnel = 0.08 + 0.92 * pow(1.0 - facing, 4.0);
+            outgoingLight += mirror * fresnel * gloss * uReflStrength;
+          }
+          #include <opaque_fragment>`,
+        );
+    };
+  }
+
+  /**
+   * Hands the floor this frame's mirror image. Strength 0 switches the effect off
+   * (low quality, or when no reflection was rendered).
+   */
+  setReflection(texture: THREE.Texture | null, matrix: THREE.Matrix4 | null, strength: number): void {
+    this.floorUniforms.tReflection.value = texture;
+    if (matrix) this.floorUniforms.uReflMatrix.value.copy(matrix);
+    this.floorUniforms.uReflStrength.value = texture ? strength : 0;
+    this.floorMat.envMapIntensity = texture && strength > 0 ? 0.35 : 1;
   }
 
   private addMarker(id: string, x: number, y: number, z: number): void {
@@ -397,6 +524,7 @@ export class NexusPlaza {
         opacity: 0.32,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
       }),
     );
     pillar.position.y = 13.6;
@@ -469,7 +597,7 @@ export class NexusPlaza {
     this.keystoneLight.intensity = lerp(1.2 + hum * 1.6, 9, charge);
     this.keystoneBeamMat.opacity = lerp(0.05 + hum * 0.08, 0.3, charge);
     this.crystal.rotation.y = f.drift * lerp(0.25, 1.1, charge);
-    this.crystal.position.y = 1.78 + (f.flow ? Math.sin(f.time * 0.9) * 0.05 : 0);
+    this.crystal.position.y = KEYSTONE_TOP + (f.flow ? Math.sin(f.time * 0.9) * 0.05 : 0);
 
     // Anchor: a cool pulse invites the thread; crimson once connected.
     const invite = f.anchorInvite * (f.flow ? 0.6 + 0.4 * Math.sin(f.time * 3.2) : 0.9);

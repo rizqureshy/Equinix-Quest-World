@@ -4,16 +4,28 @@ import type { CompanionGateway } from './CompanionGateway';
 import type { Quinn } from './Quinn';
 
 export interface Voice {
-  /** Plays the placeholder vocal signature for a line. A recorded clip can replace this later. */
-  chirp(text: string): void;
+  /**
+   * Speaks a line. Returns the length of the recording in seconds, or null when there is
+   * none for this line and a placeholder sound was played instead.
+   */
+  speak(text: string): number | null;
+  /** Stops whatever is being spoken. */
+  stopSpeech(): void;
 }
 
 const SPEAKER = 'Quinn';
 const NUDGE_AFTER = 42;
 
-const lineDuration = (text: string): number => {
+/** How long a caption stays up when there is no recording to time it by. */
+const readingTime = (text: string): number => {
   const words = text.split(/\s+/).length;
   return Math.min(8, Math.max(2.4, 1.3 + words * 0.36));
+};
+
+/** With a recording: as long as the voice, but never so short that the caption cannot be read. */
+const spokenTime = (text: string, recorded: number): number => {
+  const words = text.split(/\s+/).length;
+  return Math.max(recorded + 0.25, 1.1 + words * 0.2);
 };
 
 /**
@@ -46,6 +58,7 @@ export class ScriptedQuinn {
   ) {
     bus.on('quest:state', (e) => this.onQuestState(e.to, e.via));
     bus.on('companion:call', () => this.onCalled());
+    bus.on('companion:cue', (cue) => this.onCue(cue.key, cue.station));
     bus.on('zone', (z) => this.onZone(z.id));
   }
 
@@ -58,10 +71,20 @@ export class ScriptedQuinn {
     return this.gateway.isDismissed;
   }
 
-  /** Begins the first encounter. */
+  /** Quinn arrives. What is said, and when, is cued by the quest. */
   greet(): void {
     this.body.appear();
-    if (!this.quiet) this.after(1.6, () => this.say('welcome'));
+  }
+
+  /** The quest asks for scripted lines, optionally delivered from a fixed spot in the world. */
+  private onCue(key: string, station?: { x: number; y: number; z: number } | null): void {
+    if (station) {
+      this.body.stayAt = this.body.stayAt ?? this.body.group.position.clone();
+      this.body.stayAt.set(station.x, station.y, station.z);
+    } else if (station === null) {
+      this.body.stayAt = null;
+    }
+    this.say(key);
   }
 
   reset(): void {
@@ -71,6 +94,7 @@ export class ScriptedQuinn {
     this.nudged = false;
     this.saidGateway.clear();
     this.body.leadTarget = null;
+    this.body.stayAt = null;
     this.body.vanish();
   }
 
@@ -92,6 +116,7 @@ export class ScriptedQuinn {
     this.remaining = 0;
     this.thinking = 0;
     this.pendingAfterThought = null;
+    this.voice.stopSpeech();
     this.bus.emit('caption', null);
     this.syncBodyState();
   }
@@ -129,10 +154,14 @@ export class ScriptedQuinn {
     this.nudged = false;
     this.lead(null);
     switch (via) {
-      case 'settled':
-        this.after(2.2, () => {
-          if (this.quest.state === 'exploring' && !this.busy) this.say('silence');
-        });
+      case 'enter-city':
+        // Say nothing while the world arrives, and come back to the player's side.
+        this.silence();
+        this.delayed = [];
+        this.body.stayAt = null;
+        break;
+      case 'loaded':
+        this.after(0.6, () => this.say('loaded'));
         break;
       case 'take-thread':
         this.silence();
@@ -218,16 +247,16 @@ export class ScriptedQuinn {
       this.remaining -= dt;
       if (this.remaining <= 0) {
         this.remaining = 0;
-        this.gap = this.queue.length ? 0.35 : 0;
+        this.gap = this.queue.length ? 0.3 : 0;
         if (!this.queue.length) this.bus.emit('caption', null);
       }
     } else if (this.gap > 0) {
       this.gap -= dt;
     } else if (this.queue.length && this.thinking <= 0) {
       const text = this.queue.shift()!;
-      this.remaining = lineDuration(text);
       this.bus.emit('caption', { speaker: SPEAKER, text });
-      this.voice.chirp(text);
+      const recorded = this.voice.speak(text);
+      this.remaining = recorded === null ? readingTime(text) : spokenTime(text, recorded);
     }
 
     if (this.leadTimer > 0) {

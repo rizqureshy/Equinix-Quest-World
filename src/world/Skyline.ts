@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/math';
 import { createEnergyMaterial, tubeEnergyGeometry, type EnergyMaterial } from './energy';
-import { FOG_DENSITY, HEX, color } from './palette';
+import { ATMOSPHERE, BLANK, HEX, color } from './palette';
 
 const TOWER_VERT = /* glsl */ `
   attribute vec3 aScale;
@@ -99,6 +99,8 @@ export class Skyline {
   private monolithMesh: THREE.InstancedMesh;
   private monolithBase: THREE.Matrix4[] = [];
   private beacon: THREE.Mesh;
+  private farRingMat: THREE.MeshBasicMaterial;
+  private readonly farRingColor = color(HEX.horizon).multiplyScalar(1.5);
 
   constructor(ringCenter: THREE.Vector3) {
     const rand = mulberry32(20261203);
@@ -168,12 +170,12 @@ export class Skyline {
       fragmentShader: TOWER_FRAG,
       uniforms: {
         uBase: { value: color(HEX.graphite).multiplyScalar(0.55) },
-        uFogColor: { value: color(HEX.fog) },
+        uFogColor: ATMOSPHERE.fogColor,
         uLightDir: { value: new THREE.Vector3(-0.4, 0.75, 0.3).normalize() },
         uWinA: { value: color(HEX.white) },
         uWinB: { value: color(HEX.blue) },
         uAccent: { value: color(HEX.crimson).multiplyScalar(1.6) },
-        uFogDensity: { value: FOG_DENSITY },
+        uFogDensity: ATMOSPHERE.fogDensity,
         uAwakeRadius: { value: 0 },
         uTime: { value: 0 },
       },
@@ -205,10 +207,8 @@ export class Skyline {
     this.group.add(this.monolithMesh);
 
     // A colossal far ring on the horizon: an echo of the Nexus, hinting at other places like it.
-    const farRing = new THREE.Mesh(
-      new THREE.TorusGeometry(260, 5, 8, 120),
-      new THREE.MeshBasicMaterial({ color: color(HEX.horizon).multiplyScalar(1.5), fog: false }),
-    );
+    this.farRingMat = new THREE.MeshBasicMaterial({ color: this.farRingColor.clone(), fog: false });
+    const farRing = new THREE.Mesh(new THREE.TorusGeometry(260, 5, 8, 120), this.farRingMat);
     farRing.position.set(-420, -40, -900);
     farRing.rotation.set(0.12, 0.5, 0.2);
     this.group.add(farRing);
@@ -288,6 +288,11 @@ export class Skyline {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.frustumCulled = false;
     return mesh;
+  }
+
+  /** 0..1: how much of the far horizon is still unloaded white. */
+  setBlank(blank: number): void {
+    this.farRingMat.color.copy(this.farRingColor).lerp(BLANK, blank);
   }
 
   /**

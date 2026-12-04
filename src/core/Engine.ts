@@ -2,12 +2,55 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 export type QualityTier = 'high' | 'medium' | 'low';
 export type QualitySetting = QualityTier | 'auto';
 
 const TIERS: QualityTier[] = ['high', 'medium', 'low'];
+const BLOOM_STRENGTH = 0.38;
+
+/**
+ * The final grade, applied after tone mapping: a gentle vignette to hold the eye in the
+ * frame, and a trace of film grain that also hides banding in the long dark gradients.
+ */
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    uTime: { value: 0 },
+    uVignette: { value: 0.3 },
+    uGrain: { value: 0.022 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uTime;
+    uniform float uVignette;
+    uniform float uGrain;
+    varying vec2 vUv;
+    float hash(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec2 q = (vUv - 0.5) * vec2(1.0, 0.84);
+      float centre = smoothstep(0.82, 0.22, length(q));
+      c.rgb *= mix(1.0 - uVignette, 1.0, centre);
+      float n = hash(gl_FragCoord.xy + fract(uTime) * 517.0) - 0.5;
+      c.rgb += n * uGrain;
+      gl_FragColor = c;
+    }
+  `,
+};
 
 /**
  * Renderer, camera, frame loop and adaptive quality.
@@ -22,7 +65,16 @@ export class Engine {
   /** Smoothed frames per second, for diagnostics. */
   fps = 60;
 
+  /** When true the film grain holds still. Set for reduced motion. */
+  stillGrain = false;
+
   private composer!: EffectComposer;
+  private bloom: UnrealBloomPass | null = null;
+  private grade: ShaderPass | null = null;
+  private bloomScale = 1;
+  private vignette = 0.3;
+  private preRenderers: ((renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => void)[] = [];
+  private tierListeners: ((tier: QualityTier) => void)[] = [];
   private scene: THREE.Scene | null = null;
   private running = false;
   private last = 0;
@@ -64,6 +116,29 @@ export class Engine {
     this.updaters.push(fn);
   }
 
+  /** Runs after the simulation and before the main render: for reflections and other extra views. */
+  onBeforeRender(fn: (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => void): void {
+    this.preRenderers.push(fn);
+  }
+
+  /** Called now and whenever adaptive quality changes tier. */
+  onTier(fn: (tier: QualityTier) => void): void {
+    this.tierListeners.push(fn);
+    fn(this.tier);
+  }
+
+  /** Strength of the vignette, 0..1. Lighter in the Threshold, where dark corners read as dirt. */
+  setVignette(amount: number): void {
+    this.vignette = amount;
+    if (this.grade) this.grade.uniforms.uVignette.value = amount;
+  }
+
+  /** 0..1 multiplier on bloom. The white of the Threshold must not glow. */
+  setBloomScale(scale: number): void {
+    this.bloomScale = scale;
+    if (this.bloom) this.bloom.strength = BLOOM_STRENGTH * scale;
+  }
+
   get time(): number {
     return this.elapsed;
   }
@@ -96,11 +171,19 @@ export class Engine {
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = null;
+    this.grade = null;
     if (this.tier !== 'low') {
       // Modest bloom: only light brighter than the scene's white surfaces spreads.
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.38, 0.6, 0.92));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_STRENGTH * this.bloomScale, 0.6, 0.92);
+      this.composer.addPass(this.bloom);
     }
     this.composer.addPass(new OutputPass());
+    if (this.tier !== 'low') {
+      this.grade = new ShaderPass(GradeShader);
+      this.grade.uniforms.uVignette.value = this.vignette;
+      this.composer.addPass(this.grade);
+    }
   }
 
   private resize(): void {
@@ -111,6 +194,7 @@ export class Engine {
     if (tier === this.tier) return;
     this.tier = tier;
     this.buildComposer();
+    for (const fn of this.tierListeners) fn(tier);
   }
 
   start(): void {
@@ -129,6 +213,8 @@ export class Engine {
     this.elapsed += dt;
     for (const fn of this.updaters) fn(dt, this.elapsed);
     this.renderer.info.reset();
+    if (this.grade && !this.stillGrain) this.grade.uniforms.uTime.value = this.elapsed;
+    for (const fn of this.preRenderers) fn(this.renderer, this.camera);
     this.composer.render(dt);
     this.measure(rawDt);
   }

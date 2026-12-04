@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/math';
-import { HEX, color } from './palette';
+import { BLANK, HEX, color } from './palette';
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vDir;
@@ -17,6 +17,8 @@ const SKY_FRAG = /* glsl */ `
   uniform vec3 uAbyss;
   uniform vec3 uWarmColor;
   uniform float uWarm;
+  uniform float uBlank;
+  uniform vec3 uBlankColor;
   varying vec3 vDir;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() {
@@ -33,6 +35,8 @@ const SKY_FRAG = /* glsl */ `
     vec2 cell = floor(uv);
     float star = step(0.988, hash(cell)) * smoothstep(0.16, 0.0, length(fract(uv) - 0.5));
     col += vec3(0.75, 0.85, 1.0) * star * smoothstep(0.08, 0.45, h) * (0.35 + 0.65 * hash(cell + 3.7));
+    // The Threshold: nothing loaded yet, so the sky is plain white.
+    col = mix(col, uBlankColor, uBlank);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -53,6 +57,8 @@ export class Sky {
         uAbyss: { value: color(0x070b14) },
         uWarmColor: { value: color(HEX.crimson) },
         uWarm: { value: 0 },
+        uBlank: { value: 0 },
+        uBlankColor: { value: BLANK },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -100,6 +106,7 @@ export class Sky {
         uTime: { value: 0 },
         uAwake: { value: 0 },
         uScale: { value: 600 },
+        uVeil: { value: 1 },
         uCool: { value: color(HEX.blue) },
         uWarm: { value: color(HEX.crimson) },
       },
@@ -127,13 +134,14 @@ export class Sky {
         uniform vec3 uCool;
         uniform vec3 uWarm;
         uniform float uAwake;
+        uniform float uVeil;
         varying float vSeed;
         varying float vAlpha;
         void main() {
           float d = length(gl_PointCoord - 0.5);
           float a = smoothstep(0.5, 0.0, d);
           vec3 c = mix(uCool, uWarm, step(0.55, vSeed) * uAwake);
-          gl_FragColor = vec4(c * a * a * vAlpha * 1.6, 1.0);
+          gl_FragColor = vec4(c * a * a * vAlpha * 1.6 * uVeil, 1.0);
         }
       `,
       blending: THREE.AdditiveBlending,
@@ -147,8 +155,10 @@ export class Sky {
   }
 
   /** `awake` 0..1 how alive the city is; `drift` accumulated motion time (frozen for reduced motion). */
-  update(time: number, drift: number, awake: number, warm: number, viewportHeight: number): void {
+  update(time: number, drift: number, awake: number, warm: number, viewportHeight: number, blank = 0): void {
     this.skyMat.uniforms.uWarm.value = warm;
+    this.skyMat.uniforms.uBlank.value = blank;
+    this.motesMat.uniforms.uVeil.value = (1 - blank) * (1 - blank);
     this.motesMat.uniforms.uTime.value = time;
     this.motesMat.uniforms.uDrift.value = drift;
     this.motesMat.uniforms.uAwake.value = awake;

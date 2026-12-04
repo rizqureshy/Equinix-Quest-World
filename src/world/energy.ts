@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FOG_DENSITY, HEX, color } from './palette';
+import { ATMOSPHERE, HEX, color } from './palette';
 
 /**
  * One additive "energy" material for every glowing pathway in the city: floor conduits,
@@ -75,7 +75,7 @@ export function createEnergyMaterial(opts: EnergyOptions = {}): EnergyMaterial {
       uFlow: { value: 1 },
       uSoftEdge: { value: opts.softEdge === false ? 0 : 1 },
       uFeather: { value: opts.feather ?? 0.04 },
-      uFogDensity: { value: FOG_DENSITY },
+      uFogDensity: ATMOSPHERE.fogDensity,
       uColor: { value: color(opts.color ?? HEX.crimson) },
       uDormantColor: { value: color(opts.dormantColor ?? HEX.blue) },
     },

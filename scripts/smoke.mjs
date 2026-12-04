@@ -63,27 +63,32 @@ try {
   console.log('Title');
   check('title is shown', await page.locator('#title').isVisible());
   check('Enter button has keyboard focus', await qw(() => document.activeElement?.id === 'btn-enter'));
-  check('world input is off before entering', (await state()) === 'arrival' && (await qw(() => window.__qw.phase())) === 'title');
+  check('world input is off before entering', (await state()) === 'threshold' && (await qw(() => window.__qw.phase())) === 'title');
   await shot('01-title');
 
-  console.log('Arrival');
+  console.log('The Threshold');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__qw.phase() === 'playing');
   check('entered with the keyboard alone', true);
   check('canvas has focus', await qw(() => document.activeElement?.tagName === 'CANVAS'));
+  await page.waitForFunction(() => window.__qw.voice().ready, null, { timeout: 20000 }).catch(() => {});
+  check("Quinn's recorded voice is loaded", (await qw(() => window.__qw.voice())).ready === true);
   await advance(3);
-  check('Quinn greets the player in captions', (await captionShown()) && (await caption()).includes('Welcome to QuestWorld'));
+  check('arrives in the white, before anything is loaded', (await state()) === 'threshold' && (await qw(() => window.__qw.blank())) === 1);
+  check('Quinn greets the player in captions', (await captionShown()) && /You're here|I'm Quinn/.test(await caption()), await caption());
   const audio = await qw(() => window.__qw.audio());
   check('audio context is running', audio.state === 'running', JSON.stringify(audio));
-  await shot('02-arrival');
+  const tooSoon = await qw(() => window.__qw.gateway.highlightObject('keystone'));
+  check('the city cannot be pointed at before it exists', tooSoon.ok === false && tooSoon.reason === 'not_available_in_current_state');
+  await shot('02-threshold');
 
   console.log('Navigation');
   const p0 = await qw(() => window.__qw.player());
   await page.keyboard.down('KeyW');
-  await advance(1.5);
+  await advance(1.0);
   await page.keyboard.up('KeyW');
   const p1 = await qw(() => window.__qw.player());
-  check('W walks forward', p1.z < p0.z - 3, `z ${p0.z} -> ${p1.z}`);
+  check('W walks forward', p1.z < p0.z - 2, `z ${p0.z} -> ${p1.z}`);
   await page.keyboard.down('ArrowLeft');
   await advance(0.5);
   await page.keyboard.up('ArrowLeft');
@@ -98,8 +103,46 @@ try {
   check('dragging looks around', Math.abs(p3.yaw - p2.yaw) > 0.3);
   await qw(() => window.__qw.teleport(0, 100, 0));
   await advance(0.2);
+  const leashed = await qw(() => window.__qw.player());
+  check('player stays within the Threshold', Math.hypot(leashed.x, leashed.z - 27) < 6.6, JSON.stringify(leashed));
+
+  console.log('The city in miniature');
+  check('the city cannot be entered before Quinn has shown it', (await qw(() => window.__qw.perform('enter-city'))) === false);
+  await qw(() => window.__qw.teleport(0, 27, 0));
+  await advance(16);
+  check('Quinn shows the little city', /where we're going|A lot is possible|Step up to it/.test(await caption()), await caption());
+  await page.keyboard.press('KeyQ');
+  await advance(1.2);
+  await page.keyboard.press('KeyQ');
+  await advance(1.2);
+  check('Q twice: the second hint points at the little city', (await qw(() => window.__qw.highlight())) === 'model', await caption());
+  await qw(() => window.__qw.teleport(0, 32, 0));
+  await advance(0.2);
+  check('the city cannot be entered from across the room', (await qw(() => window.__qw.perform('enter-city'))) === false);
+  await page.keyboard.press('KeyG');
+  await advance(6);
+  check('G walks the player to the little city', (await qw(() => window.__qw.focused())) === 'model');
+  check('prompt names the action', (await page.locator('#prompt').textContent()).includes('Step into the city'));
+  await shot('03-miniature');
+  await page.keyboard.press('KeyE');
+  await advance(0.2);
+  check('E steps into the city', (await state()) === 'loading');
+  await advance(3.4);
+  const mid = await qw(() => window.__qw.blank());
+  check('the world loads in around the player', mid > 0.02 && mid < 0.98, `blank ${mid}`);
+  check('nothing can be done while it loads', (await qw(() => window.__qw.perform('take-thread'))) === false);
+  await shot('04-loading');
+  await advance(3.6);
+  check('the city has loaded', (await state()) === 'exploring' && (await qw(() => window.__qw.blank())) === 0, await state());
+  await advance(1.3);
+  check('Quinn welcomes the player to QuestWorld', /Welcome to QuestWorld|Listen\. A whole city/.test(await caption()), await caption());
+  await shot('05-arrival');
+
+  console.log('The plaza');
+  await qw(() => window.__qw.teleport(0, 100, 0));
+  await advance(0.2);
   const edge = await qw(() => window.__qw.player());
-  check('player cannot leave the plaza', Math.hypot(edge.x, edge.z) < 36.7);
+  check('player cannot leave the plaza', Math.hypot(edge.x, edge.z) < 36.7 && edge.z > 34, JSON.stringify(edge));
   await qw(() => window.__qw.teleport(0, 0, 0));
   await advance(0.2);
   const inDais = await qw(() => window.__qw.player());
@@ -108,7 +151,6 @@ try {
 
   console.log('Quinn');
   await advance(20);
-  check('arrival settles into exploring', (await state()) === 'exploring');
   await page.keyboard.press('KeyQ');
   await advance(1.2);
   check('Q: first hint is the gentlest', (await caption()).includes('still humming'));
@@ -118,7 +160,7 @@ try {
   await page.keyboard.press('KeyQ');
   await advance(1.2);
   check('Q again: third hint draws a path', await qw(() => window.__qw.hasPath()));
-  await shot('03-hint-path');
+  await shot('06-hint-path');
   const ctx = await qw(() => window.__qw.context());
   check('companion context is minimal and synthetic', ctx.zone === 'The Nexus' && ctx.hintsDelivered === 3 && Object.keys(ctx).length === 9);
   const bad = await qw(() => window.__qw.gateway.highlightObject('ring-of-power'));
@@ -147,13 +189,13 @@ try {
   await advance(8);
   check('G walks the player to the keystone', (await qw(() => window.__qw.focused())) === 'keystone');
   check('prompt names the action', (await page.locator('#prompt').textContent()).includes('Take the thread'));
-  await shot('04-keystone');
+  await shot('07-keystone');
   await page.keyboard.press('KeyE');
   await advance(0.5);
   check('E takes the thread', (await state()) === 'carrying');
   check('connecting is refused away from the Nexus', (await qw(() => window.__qw.perform('connect-thread'))) === false);
   await advance(3);
-  await shot('05-carrying');
+  await shot('08-carrying');
 
   console.log('Connecting (non-spatial path)');
   await page.click('#btn-actions');
@@ -163,7 +205,7 @@ try {
   await advance(9);
   check('action list walks there and connects', (await state()) === 'awakening', await state());
   await advance(3);
-  await shot('06-awakening');
+  await shot('09-awakening');
   await advance(9);
   check('the city wakes', (await state()) === 'awake' && (await qw(() => window.__qw.awakeLevel())) > 0.99);
   const status = await qw(() => window.__qw.status());
@@ -175,7 +217,7 @@ try {
     window.__qw.look(-40, 22);
   });
   await advance(0.3);
-  await shot('07-awake');
+  await shot('10-awake');
 
   console.log('Menu, sound and comfort');
   await page.keyboard.press('Escape');
@@ -183,7 +225,7 @@ try {
   check('Resume has focus in the menu', await qw(() => document.activeElement?.id === 'btn-resume'));
   await page.locator('#set-motion').check();
   check('reduced motion can be switched on', (await qw(() => window.__qw.settings())).reducedMotion === true);
-  await shot('08-menu');
+  await shot('11-menu');
   await page.keyboard.press('Escape');
   check('Esc resumes', (await qw(() => window.__qw.phase())) === 'playing');
   await page.keyboard.press('KeyM');
@@ -206,13 +248,25 @@ try {
   await advance(16);
   check('releasing the thread quiets the city', (await state()) === 'exploring' && (await qw(() => window.__qw.awaken())) === 0, await state());
   check('completion is remembered for the visit', (await qw(() => window.__qw.status())).completedThisVisit);
-  await shot('09-quiet-again');
+  await shot('12-quiet-again');
 
   console.log('Leaving');
   await page.keyboard.press('Escape');
   await page.click('#btn-leave');
   await page.waitForFunction(() => window.__qw.phase() === 'title');
-  check('leaving returns to the title and resets the visit', (await state()) === 'arrival' && (await qw(() => window.__qw.status())).completedThisVisit === false);
+  check('leaving returns to the title and resets the visit', (await state()) === 'threshold' && (await qw(() => window.__qw.status())).completedThisVisit === false);
+
+  console.log('Returning (skipping the Threshold)');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  await advance(1);
+  check('a return visit begins in the white again', (await qw(() => window.__qw.blank())) === 1);
+  await page.click('#btn-actions');
+  const again = await page.locator('#actions-list button').allTextContents();
+  check('action list offers to skip ahead', again.some((l) => l.includes('Skip ahead')), again.join(' | '));
+  await page.locator('#actions-list button', { hasText: 'Skip ahead' }).click();
+  await advance(8);
+  check('skipping loads the city without the walk', (await state()) === 'exploring' && (await qw(() => window.__qw.blank())) === 0, await state());
 
   const q = await qw(() => window.__qw.quality());
   console.log(`\nRender: ${q.drawCalls} draw calls, ${q.triangles} triangles (tier ${q.tier}).`);

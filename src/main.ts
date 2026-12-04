@@ -46,6 +46,8 @@ function boot(): void {
   const audio = new AudioEngine();
   audio.setVolume(settings.get('volume'));
   audio.setMuted(settings.get('muted'));
+  // Quinn's recorded voice is a local file; it is fetched now and decoded when sound starts.
+  void audio.preloadVoice(`${import.meta.env.BASE_URL}assets/voice/`);
 
   // --- The quest and the companion -------------------------------------------
   const runtime = new QuestRuntime(genesisManifest, bus);
@@ -56,11 +58,15 @@ function boot(): void {
   let director: ScriptedQuinn;
 
   const effects: CompanionEffects = {
-    highlight: (id) => world.plaza.setHighlight(id),
+    highlight: (id) => {
+      // Pointing at the miniature brings it into being, if it is not there yet.
+      if (id === 'model') quest.revealModel();
+      world.setHighlight(id);
+    },
     showPath: (id) => {
       const e = quest.entity(id);
       if (!e) return;
-      world.plaza.setHighlight(id);
+      world.setHighlight(id);
       world.plaza.showPath({ x: player.position.x, z: player.position.z }, e);
       bus.emit('moment', { id: 'path' });
     },
@@ -75,7 +81,15 @@ function boot(): void {
   const gateway = new CompanionGateway(runtime, effects, ['awakening']);
   if (settings.get('quinnQuiet')) gateway.dismissCompanion();
   director = new ScriptedQuinn(bus, runtime, gateway, quinn, audio);
-  quest = new GenesisQuest(bus, runtime, world, player, interactions, () => director.busy);
+  quest = new GenesisQuest(
+    bus,
+    runtime,
+    world,
+    player,
+    interactions,
+    () => director.busy,
+    () => audio.voiceReady,
+  );
 
   // --- Interface --------------------------------------------------------------
   let phase: Phase = 'title';
@@ -126,11 +140,11 @@ function boot(): void {
     audio.setVolume(settings.get('volume'));
     audio.setMuted(settings.get('muted'));
     hud.hideTitle();
-    await hud.fade(true, 500);
+    // Out through white: the player arrives in the Threshold, where nothing is loaded yet.
+    await hud.fade(true, 650, 'light');
 
     const entry = genesisManifest.entryPoint;
-    // Arrive looking slightly up, so the first thing seen is the Nexus and its ring.
-    player.place(entry.x, entry.z, (entry.facingDeg * Math.PI) / 180, 0.17);
+    player.place(entry.x, entry.z, (entry.facingDeg * Math.PI) / 180, 0);
     playTime = 0;
     coachStage = 0;
     coachTimer = 0;
@@ -139,8 +153,8 @@ function boot(): void {
     focusWorld();
     audio.play('arrive');
     director.greet();
-    // Materialisation: the world resolves out of darkness. No camera movement.
-    void hud.fade(false, settings.get('reducedMotion') ? 600 : 2400);
+    // No camera movement: the white simply becomes a place.
+    void hud.fade(false, settings.get('reducedMotion') ? 500 : 1500, 'light');
   }
 
   function togglePause(): void {
@@ -165,7 +179,7 @@ function boot(): void {
     if (phase !== 'paused') return;
     phase = 'transition';
     hud.closeMenu();
-    await hud.fade(true, 500);
+    await hud.fade(true, 500, 'dark');
     // Nothing about this visit is kept: the city returns to how it was found.
     director.reset();
     runtime.reset();
@@ -177,7 +191,7 @@ function boot(): void {
     hud.setCoach(null);
     phase = 'title';
     hud.showTitle();
-    void hud.fade(false, 600);
+    void hud.fade(false, 600, 'dark');
   }
 
   // --- Input ------------------------------------------------------------------
@@ -240,6 +254,8 @@ function boot(): void {
       engine.camera.position.set(Math.sin(sway) * 64, 6.5, Math.cos(sway) * 64);
       engine.camera.lookAt(titleLook);
       world.update({ time: simTime, dt, reducedMotion, awaken: 0, carrying: 0, viewportHeight });
+      engine.setBloomScale(1);
+      engine.setVignette(0.3);
       audio.update(0, 0, 0);
       return;
     }
@@ -255,8 +271,13 @@ function boot(): void {
 
     quest.update(dt, simTime, engine.camera, reducedMotion, viewportHeight);
     director.update(dt);
+    quinn.ink = world.blank;
     quinn.update(dt, simTime, player.position, player.forward(), reducedMotion);
-    audio.update(world.awakeLevel, quest.carrying, quest.nearness);
+    audio.update(world.awakeLevel, quest.carrying, quest.nearness, world.blank);
+    // White must not glow: bloom returns as the city does.
+    engine.setBloomScale(1 - world.blank);
+    engine.setVignette(0.3 - world.blank * 0.2);
+    engine.stillGrain = reducedMotion;
 
     // Onboarding tips: shown only until the player has clearly got it.
     if (coachStage === 0 && playTime > 2.5) {
@@ -266,7 +287,7 @@ function boot(): void {
         coachTimer = 0;
         hud.setCoach(null);
       }
-    } else if (coachStage === 1 && runtime.state !== 'arrival') {
+    } else if (coachStage === 1 && runtime.state !== 'threshold' && runtime.state !== 'loading') {
       coachTimer += dt;
       if (coachTimer > 1.5) hud.setCoach('Press Q whenever you want Quinn.');
       if (coachTimer > 9) {
@@ -277,6 +298,9 @@ function boot(): void {
   }
 
   engine.onUpdate((dt) => tick(dt));
+  // Live reflections in the plaza floor, at a resolution that follows adaptive quality.
+  engine.onTier((tier) => world.setReflectionScale(tier === 'high' ? 0.5 : tier === 'medium' ? 0.35 : 0));
+  engine.onBeforeRender((renderer, camera) => world.renderReflection(renderer, camera));
   hud.showTitle();
   engine.start();
 
@@ -298,7 +322,10 @@ function boot(): void {
         triangles: engine.renderer.info.render.triangles,
       }),
       audio: () => audio.probe(),
-      highlight: () => world.plaza.highlight,
+      highlight: () => world.highlight,
+      blank: () => world.blank,
+      voice: () => ({ ready: audio.voiceReady }),
+      skipThreshold: () => quest.skipThreshold(),
       hasPath: () => world.plaza.hasPath,
       settings: () => ({
         muted: settings.get('muted'),

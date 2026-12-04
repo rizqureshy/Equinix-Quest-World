@@ -34,6 +34,13 @@ export class Quinn {
   state: QuinnState = 'idle';
   /** When set, Quinn drifts out toward this point instead of staying at the player's side. */
   leadTarget: THREE.Vector3 | null = null;
+  /** When set, Quinn waits at this exact spot, whatever the player does. */
+  stayAt: THREE.Vector3 | null = null;
+  /**
+   * 0..1: drawn as dark ink rather than light. A glowing orb is invisible against the white
+   * of the Threshold, so there Quinn is a small dark shape; the same shape, only inverted.
+   */
+  ink = 0;
 
   private core: THREE.Mesh;
   private coreMat: THREE.MeshBasicMaterial;
@@ -47,9 +54,13 @@ export class Quinn {
   private target = new THREE.Vector3();
   private placed = false;
   private readonly baseColor = color(0xdff1ff);
+  private readonly inkColor = color(0x16202f);
+  private readonly ringColor = color(HEX.blue).multiplyScalar(1.5);
+  private readonly ringInk = color(0x3a5d86);
+  private ringMat: THREE.MeshBasicMaterial;
 
   constructor() {
-    this.coreMat = new THREE.MeshBasicMaterial({ color: this.baseColor.clone().multiplyScalar(2) });
+    this.coreMat = new THREE.MeshBasicMaterial({ color: this.baseColor.clone().multiplyScalar(2), fog: false });
     this.core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), this.coreMat);
     this.halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -58,11 +69,12 @@ export class Quinn {
         transparent: true,
         depthWrite: false,
         opacity: 0.9,
+        fog: false,
       }),
     );
-    const ringMat = new THREE.MeshBasicMaterial({ color: color(HEX.blue).multiplyScalar(1.5) });
-    this.ringA = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.005, 6, 48), ringMat);
-    this.ringB = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.004, 6, 48), ringMat);
+    this.ringMat = new THREE.MeshBasicMaterial({ color: this.ringColor.clone(), fog: false });
+    this.ringA = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.005, 6, 48), this.ringMat);
+    this.ringB = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.004, 6, 48), this.ringMat);
     this.light = new THREE.PointLight(0xa8d4ff, 0, 9, 2);
     this.group.add(this.core, this.halo, this.ringA, this.ringB, this.light);
     this.group.visible = false;
@@ -76,6 +88,7 @@ export class Quinn {
     this.wantPresence = 0;
     this.presence = 0;
     this.placed = false;
+    this.stayAt = null;
     this.group.visible = false;
   }
 
@@ -88,7 +101,9 @@ export class Quinn {
     const quiet = this.state === 'quiet';
     const rx = -forward.z;
     const rz = forward.x;
-    if (this.leadTarget && !quiet) {
+    if (this.stayAt) {
+      this.target.copy(this.stayAt);
+    } else if (this.leadTarget && !quiet) {
       const dx = this.leadTarget.x - player.x;
       const dz = this.leadTarget.z - player.z;
       const dist = Math.hypot(dx, dz) || 1;
@@ -103,7 +118,7 @@ export class Quinn {
       this.group.position.copy(this.target);
       this.placed = true;
     }
-    const follow = this.leadTarget ? 1.6 : 2.2;
+    const follow = this.stayAt ? 1.3 : this.leadTarget ? 1.6 : 2.2;
     this.group.position.x = damp(this.group.position.x, this.target.x, follow, dt);
     this.group.position.z = damp(this.group.position.z, this.target.z, follow, dt);
     const bob = reducedMotion ? 0 : Math.sin(time * 1.3) * 0.05;
@@ -131,14 +146,21 @@ export class Quinn {
     const e = this.energy * this.presence;
     const motion = reducedMotion ? time * 0.15 : time;
 
-    this.coreMat.color.copy(this.baseColor).multiplyScalar(0.5 + e * 0.8);
-    this.core.scale.setScalar(this.presence * (0.8 + e * 0.35));
+    const ink = this.ink;
+    this.coreMat.color
+      .copy(this.baseColor)
+      .multiplyScalar(0.5 + e * 0.8)
+      .lerp(this.inkColor, ink);
+    this.ringMat.color.copy(this.ringColor).lerp(this.ringInk, ink);
+    // As ink, Quinn is a little larger and pulses in size instead of brightness.
+    this.core.scale.setScalar(this.presence * (0.8 + e * 0.35) * (1 + ink * 0.45));
     this.halo.scale.setScalar(this.presence * (0.28 + e * 0.3));
-    (this.halo.material as THREE.SpriteMaterial).opacity = 0.25 + e * 0.45;
-    this.light.intensity = e * 2.0;
+    (this.halo.material as THREE.SpriteMaterial).opacity = (0.25 + e * 0.45) * (1 - ink);
+    this.light.intensity = e * 2.0 * (1 - ink);
     this.ringA.rotation.set(damp(this.ringA.rotation.x, flatten ? Math.PI / 2 : 1.1, 4, dt), motion * spin, 0);
     this.ringB.rotation.set(damp(this.ringB.rotation.x, flatten ? Math.PI / 2 : -0.5, 4, dt), -motion * spin * 0.7, 0.6);
-    this.ringA.scale.setScalar(this.presence);
-    this.ringB.scale.setScalar(this.presence * (flatten ? 1.5 : 1));
+    const ringSize = this.presence * (1 + ink * 0.3);
+    this.ringA.scale.setScalar(ringSize);
+    this.ringB.scale.setScalar(ringSize * (flatten ? 1.5 : 1));
   }
 }

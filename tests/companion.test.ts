@@ -22,10 +22,14 @@ const make = () => {
   return { quest, gateway, calls };
 };
 
+/** Through the Threshold and the loading of the city, to the plaza. */
+const ARRIVE = ['enter-city', 'loaded'];
+const arrive = (quest: QuestRuntime) => ARRIVE.forEach((e) => quest.dispatch(e));
+
 describe('CompanionGateway', () => {
   it('exposes only minimal, synthetic context', () => {
     const { quest, gateway } = make();
-    quest.dispatch('settled');
+    arrive(quest);
     const ctx = gateway.getPlayerContext();
     expect(Object.keys(ctx).sort()).toEqual(
       ['availableDestinations', 'focusedObject', 'hintsDelivered', 'objective', 'questId', 'questTitle', 'role', 'state', 'zone'].sort(),
@@ -37,7 +41,7 @@ describe('CompanionGateway', () => {
 
   it('refuses identifiers that are not in the manifest', () => {
     const { quest, gateway, calls } = make();
-    quest.dispatch('settled');
+    arrive(quest);
     expect(gateway.highlightObject('ring-of-power')).toEqual({ ok: false, reason: 'unknown_object' });
     expect(gateway.showPath('__proto__')).toEqual({ ok: false, reason: 'unknown_object' });
     expect(gateway.leadToward('constructor')).toEqual({ ok: false, reason: 'unknown_object' });
@@ -47,15 +51,27 @@ describe('CompanionGateway', () => {
 
   it('refuses real objects that the current state does not expose', () => {
     const { gateway, calls } = make();
-    // On arrival nothing may be pointed at yet.
+    // In the Threshold the city does not exist yet: only the miniature can be pointed at.
     expect(gateway.highlightObject('keystone')).toEqual({ ok: false, reason: 'not_available_in_current_state' });
     expect(gateway.showPath('anchor')).toEqual({ ok: false, reason: 'not_available_in_current_state' });
     expect(calls).toEqual([]);
+    expect(gateway.highlightObject('model').ok).toBe(true);
+    expect(calls).toEqual(['highlight:model']);
+  });
+
+  it('offers the Threshold its own gentle hints', () => {
+    const { gateway, calls } = make();
+    const first = gateway.offerHint();
+    expect(first.ok && first.data.level).toBe(1);
+    expect(calls).toEqual([]);
+    const second = gateway.offerHint();
+    expect(second.ok && second.data.level).toBe(2);
+    expect(calls).toEqual(['highlight:model']);
   });
 
   it('performs allowed effects and reports success', () => {
     const { quest, gateway, calls } = make();
-    quest.dispatch('settled');
+    arrive(quest);
     expect(gateway.highlightObject('keystone').ok).toBe(true);
     expect(gateway.showPath('keystone').ok).toBe(true);
     expect(gateway.leadToward('gateway').ok).toBe(true);
@@ -64,7 +80,7 @@ describe('CompanionGateway', () => {
 
   it('delivers hints from the ladder with their bounded effects', () => {
     const { quest, gateway, calls } = make();
-    quest.dispatch('settled');
+    arrive(quest);
     const first = gateway.offerHint(3);
     expect(first.ok && first.data.level).toBe(1);
     const second = gateway.offerHint();
@@ -76,15 +92,16 @@ describe('CompanionGateway', () => {
 
   it('rejects malformed hint levels and states without hints', () => {
     const { quest, gateway } = make();
+    quest.dispatch('enter-city');
     expect(gateway.offerHint()).toEqual({ ok: false, reason: 'no_hints_in_this_state' });
-    quest.dispatch('settled');
+    quest.dispatch('loaded');
     expect(gateway.offerHint(0)).toEqual({ ok: false, reason: 'invalid_level' });
     expect(gateway.offerHint(1.5)).toEqual({ ok: false, reason: 'invalid_level' });
   });
 
   it('never changes quest progress', () => {
     const { quest, gateway } = make();
-    quest.dispatch('settled');
+    arrive(quest);
     gateway.offerHint();
     gateway.offerHint();
     gateway.offerHint();
@@ -104,7 +121,7 @@ describe('CompanionGateway', () => {
     const { quest, gateway } = make();
     expect(gateway.replayMoment('credits')).toEqual({ ok: false, reason: 'unknown_moment' });
     expect(gateway.replayMoment('awakening')).toEqual({ ok: false, reason: 'moment_not_available_yet' });
-    for (const e of ['settled', 'take-thread', 'connect-thread', 'awakened']) quest.dispatch(e);
+    for (const e of [...ARRIVE, 'take-thread', 'connect-thread', 'awakened']) quest.dispatch(e);
     expect(gateway.replayMoment('awakening').ok).toBe(true);
   });
 

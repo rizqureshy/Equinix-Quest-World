@@ -1,10 +1,19 @@
+interface SpokenLine {
+  start: number;
+  duration: number;
+}
+
 /**
- * The sound of QuestWorld, synthesized entirely with Web Audio. No audio files, no network.
+ * The sound of QuestWorld. The world itself is synthesized entirely with Web Audio.
  *
  * The dormant city is a low, nearly empty bed. As the city wakes, layers are added:
- * a warm chord, a high shimmer, a slow pulse and sparse bell notes. Recorded voice and
- * authored sound can later replace any part of this behind the same methods.
- * Sound is never the only channel: every cue here has a visual or text counterpart.
+ * a warm chord, a high shimmer, a slow pulse and sparse bell notes. In the Threshold,
+ * before anything is loaded, there is almost nothing: a faint room tone.
+ *
+ * Quinn's voice is one local recording (a generated voice, see public/assets/manifest.json)
+ * indexed by the exact text of each line. If it is missing, or a line has no recording,
+ * a short synthesized chirp stands in. Sound is never the only channel: every cue here
+ * has a visual or text counterpart, and every spoken line is captioned.
  */
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -23,6 +32,89 @@ export class AudioEngine {
   private nextBell = 0;
   private nextCreak = 0;
   private bellIndex = 0;
+  private blankGain!: GainNode;
+  private voiceBytes: ArrayBuffer | null = null;
+  private voiceBuffer: AudioBuffer | null = null;
+  private voiceLines = new Map<string, SpokenLine>();
+  private voiceGain!: GainNode;
+  private speaking: AudioBufferSourceNode | null = null;
+  private voiceFailed = false;
+
+  /**
+   * Fetches Quinn's recorded voice. Safe to call before any user gesture: the file is only
+   * downloaded here, and decoded once sound is allowed to start.
+   */
+  async preloadVoice(baseUrl: string): Promise<void> {
+    try {
+      const index = (await (await fetch(`${baseUrl}quinn.json`)).json()) as {
+        file: string;
+        lines: { text: string; start: number; duration: number }[];
+      };
+      const bytes = await (await fetch(`${baseUrl}${index.file}`)).arrayBuffer();
+      for (const line of index.lines) this.voiceLines.set(line.text, { start: line.start, duration: line.duration });
+      this.voiceBytes = bytes;
+      this.decodeVoice();
+    } catch {
+      // No recording available: Quinn falls back to the synthesized chirp, captions carry the words.
+      this.voiceFailed = true;
+    }
+  }
+
+  private decodeVoice(): void {
+    if (!this.ctx || !this.voiceBytes || this.voiceBuffer) return;
+    const bytes = this.voiceBytes;
+    this.voiceBytes = null;
+    this.ctx.decodeAudioData(bytes).then(
+      (buffer) => (this.voiceBuffer = buffer),
+      () => (this.voiceFailed = true),
+    );
+  }
+
+  /** True once Quinn's recording can be played, or once it is known that it never will be. */
+  get voiceReady(): boolean {
+    return this.voiceBuffer !== null || this.voiceFailed;
+  }
+
+  /**
+   * Speaks a line in Quinn's recorded voice. Returns its length in seconds, or null when
+   * there is no recording for this exact text (a chirp plays instead).
+   */
+  speak(text: string): number | null {
+    const ctx = this.ctx;
+    const line = this.voiceLines.get(text);
+    if (!ctx || ctx.state !== 'running' || !line || !this.voiceBuffer) {
+      this.chirp(text);
+      return null;
+    }
+    this.stopSpeech();
+    const source = ctx.createBufferSource();
+    source.buffer = this.voiceBuffer;
+    source.connect(this.voiceGain);
+    source.start(ctx.currentTime + 0.02, line.start, line.duration);
+    source.onended = () => {
+      if (this.speaking === source) this.speaking = null;
+    };
+    this.speaking = source;
+    return line.duration;
+  }
+
+  /** Cuts Quinn off mid-sentence, without a click. */
+  stopSpeech(): void {
+    const ctx = this.ctx;
+    const source = this.speaking;
+    if (!ctx || !source) return;
+    this.speaking = null;
+    const now = ctx.currentTime;
+    this.voiceGain.gain.cancelScheduledValues(now);
+    this.voiceGain.gain.setValueAtTime(this.voiceGain.gain.value, now);
+    this.voiceGain.gain.linearRampToValueAtTime(0, now + 0.06);
+    this.voiceGain.gain.setValueAtTime(1, now + 0.08);
+    try {
+      source.stop(now + 0.07);
+    } catch {
+      // Already stopped.
+    }
+  }
 
   /** Must be called from a user gesture. Safe to call more than once. */
   start(): void {
@@ -57,6 +149,22 @@ export class AudioEngine {
     const reverb = ctx.createConvolver();
     reverb.buffer = this.impulse(ctx, 4.2);
     this.wet.connect(reverb).connect(this.master);
+
+    // Quinn's voice: close and clear, with only a little of the room.
+    this.voiceGain = ctx.createGain();
+    const voiceLevel = ctx.createGain();
+    voiceLevel.gain.value = 0.85;
+    const voiceRoom = ctx.createGain();
+    voiceRoom.gain.value = 0.1;
+    this.voiceGain.connect(voiceLevel).connect(this.master);
+    this.voiceGain.connect(voiceRoom).connect(this.wet);
+    this.decodeVoice();
+
+    // The Threshold has its own near-silent room tone; the city's beds fade out there.
+    this.blankGain = ctx.createGain();
+    this.blankGain.gain.value = 0;
+    this.blankGain.connect(this.dry);
+    this.buildRoomTone(ctx);
 
     this.buildDormantBed(ctx);
     this.buildAwakeLayers(ctx);
@@ -116,6 +224,26 @@ export class AudioEngine {
     src.buffer = buffer;
     src.loop = true;
     return src;
+  }
+
+  /** The Threshold: a soft, airy nothing, so that silence does not feel like a fault. */
+  private buildRoomTone(ctx: AudioContext): void {
+    const air = this.noise(ctx, 4);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 900;
+    band.Q.value = 0.4;
+    const level = ctx.createGain();
+    level.gain.value = 0.012;
+    air.connect(band).connect(level).connect(this.blankGain);
+    air.start();
+    const hum = ctx.createOscillator();
+    hum.type = 'sine';
+    hum.frequency.value = 196;
+    const humLevel = ctx.createGain();
+    humLevel.gain.value = 0.006;
+    hum.connect(humLevel).connect(this.blankGain);
+    hum.start();
   }
 
   private buildDormantBed(ctx: AudioContext): void {
@@ -255,14 +383,18 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
   }
 
-  /** Called every frame with how awake the city is (0..1) and the carried thread's state. */
-  update(awake: number, carrying: number, nearness: number): void {
+  /**
+   * Called every frame with how awake the city is (0..1), the carried thread's state, and
+   * how much of the world is still the unloaded white of the Threshold (0..1).
+   */
+  update(awake: number, carrying: number, nearness: number, blank = 0): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     this.awake = awake;
+    this.blankGain.gain.setTargetAtTime(blank, now, 0.4);
     this.awakeGain.gain.setTargetAtTime(awake, now, 0.3);
-    this.dormantGain.gain.setTargetAtTime(1 - awake * 0.55, now, 0.3);
+    this.dormantGain.gain.setTargetAtTime((1 - awake * 0.55) * (1 - blank), now, 0.4);
     this.padFilter.frequency.setTargetAtTime(500 + awake * 900, now, 0.5);
     this.carryGain.gain.setTargetAtTime(carrying * 0.035, now, 0.15);
     this.carryOsc.frequency.setTargetAtTime(220 + nearness * 220, now, 0.2);
@@ -272,7 +404,7 @@ export class AudioEngine {
       this.nextBell = now + 2.8 + Math.random() * 4.5;
     }
     if (now >= this.nextCreak) {
-      if (awake < 0.5) this.creak(now);
+      if (awake < 0.5 && blank < 0.2) this.creak(now);
       this.nextCreak = now + 9 + Math.random() * 12;
     }
   }
@@ -366,6 +498,13 @@ export class AudioEngine {
         break;
       case 'focus':
         this.tone(1320, now, 0.12, 0.012, 'sine', 0.3);
+        break;
+      case 'load':
+        // The world arriving: a long breath in, a low swell, and one clear note when it lands.
+        this.sweepTone(60, 180, 5.5, 0.1);
+        this.sweepTone(1800, 420, 4.5, 0.012, 'triangle');
+        this.tone(329.63, now + 4.6, 5, 0.04, 'sine', 0.9, 2);
+        this.tone(493.88, now + 5.0, 5, 0.03, 'sine', 0.9, 2);
         break;
       case 'take':
         this.sweepTone(330, 660, 0.7, 0.05, 'triangle');

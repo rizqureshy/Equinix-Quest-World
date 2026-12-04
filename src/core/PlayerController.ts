@@ -40,6 +40,8 @@ export class PlayerController {
   private velX = 0;
   private velZ = 0;
   private guide: Guide | null = null;
+  /** When set, the player cannot walk outside this circle. Used where the world is not loaded yet. */
+  leash: Circle | null = null;
 
   constructor(
     private camera: THREE.PerspectiveCamera,
@@ -118,6 +120,15 @@ export class PlayerController {
       this.obstacles,
       this.boundsRadius,
     );
+    if (this.leash) {
+      const dx = next.x - this.leash.x;
+      const dz = next.z - this.leash.z;
+      const d = Math.hypot(dx, dz);
+      if (d > this.leash.r) {
+        next.x = this.leash.x + (dx / d) * this.leash.r;
+        next.z = this.leash.z + (dz / d) * this.leash.r;
+      }
+    }
     this.position.x = next.x;
     this.position.z = next.z;
     this.walked += Math.hypot(next.x - before.x, next.z - before.z);

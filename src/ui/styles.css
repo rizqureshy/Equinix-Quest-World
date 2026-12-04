@@ -54,6 +54,10 @@ body {
   transition: opacity 600ms ease;
 }
 
+#veil.light {
+  background: #f1f3f5;
+}
+
 [hidden] {
   display: none !important;
 }
