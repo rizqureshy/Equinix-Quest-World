@@ -47,11 +47,14 @@ approved. The Design Bible's own decision register remains the authority.
 
 ## Open: needs the owner
 
-1. **Repository visibility.** The GitHub repository is public. The Bible asks for a private,
-   approved repository and review before sharing.
+1. **Repository visibility.** The GitHub repository is public, by the owner's choice for now
+   (4 December 2026), so the prototype can be viewed in a browser. The Bible asks for a private,
+   approved repository and review before wider sharing; revisit before a pilot.
 2. **Name and branding** for anything shown beyond the core team.
 3. **Whether the Design Bible itself belongs in the repository.**
 4. **Quinn's voice direction** before any ElevenLabs voice design or generation (which costs credits).
 5. **Which hero assets**, if any, are worth generating in Higgsfield (the Nexus, Quinn, the Keystone).
-6. **Hosting.** Replit is proposed, not approved. Nothing has been deployed.
+6. **Hosting.** Replit is proposed, not approved. As a stopgap for owner review, the build is
+   published with GitHub Pages by `.github/workflows/pages.yml`. That is a public URL with no
+   access control; it is not a pilot environment.
 7. **Subject matter review** before Quest 001 maps anything to real products or sales practice.

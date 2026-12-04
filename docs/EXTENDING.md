@@ -80,5 +80,6 @@ performance on a headset are untested. Treat VR as its own milestone.
 ## Hosting later
 
 `npm run build` produces a static `dist/` folder with relative paths that any static host can
-serve, including Replit's static deployment. Nothing has been deployed. Access control, data
-handling and corporate approval come first.
+serve, including Replit's static deployment. For owner review only, a workflow publishes it with
+GitHub Pages (public, no access control). Access control, data handling and corporate approval
+come before any pilot.
