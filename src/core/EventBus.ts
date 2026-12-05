@@ -65,6 +65,11 @@ export type WorldEvents = {
     delay?: number;
     /** A story is starting over: anything still waiting to be shown belongs to the last telling. */
     fresh?: boolean;
+    /**
+     * A chapter turning in the middle of a story. It is said in the quest's line of status and
+     * not as a card, because the player is usually watching what made it turn.
+     */
+    quiet?: boolean;
   };
   /** The player asked Quinn for something, in words. */
   'request': { text: string; via: 'typed' | 'spoken' | 'chosen' };

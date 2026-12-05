@@ -4,6 +4,10 @@ export interface HudHandlers {
   onEnter(): void;
   /** Enter, and go straight back to the quest that was left part-way through. */
   onContinue(): void;
+  /** Enter the guided demo: the Invisible City, with the walking done. */
+  onDemo(): void;
+  /** The player pressed the pill that says what the interact key would do. */
+  onUse(): void;
   onResume(): void;
   onLeave(): void;
   onMenu(): void;
@@ -32,10 +36,14 @@ export interface BeatView {
   delay?: number;
   /** Discard anything still waiting: a story is starting over. */
   fresh?: boolean;
+  /** Not a card: a chapter turning mid-story, said small and out of the way. */
+  quiet?: boolean;
 }
 
 /** How long each kind of beat stays up, in seconds. Long enough to read twice. */
 const BEAT_HOLD: Record<BeatView['kind'], number> = { chapter: 4.6, thought: 5.4, ending: 7 };
+/** A chapter turning mid-story is only a small line, and a short one. */
+const QUIET_HOLD = 2.8;
 
 const el = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
@@ -116,6 +124,7 @@ export class Hud {
     optMotion.addEventListener('change', () => settings.set('reducedMotion', optMotion.checked));
     el<HTMLButtonElement>('btn-enter').addEventListener('click', () => handlers.onEnter());
     el<HTMLButtonElement>('btn-continue').addEventListener('click', () => handlers.onContinue());
+    el<HTMLButtonElement>('btn-demo').addEventListener('click', () => handlers.onDemo());
 
     // Top bar
     this.btnView.addEventListener('click', () => {
@@ -258,6 +267,12 @@ export class Hud {
     this.prompt.classList.toggle('is-empty', text === null);
     if (text !== null) {
       this.prompt.replaceChildren();
+      const press = document.createElement('button');
+      press.type = 'button';
+      press.addEventListener('click', () => {
+        this.handlers.onUse();
+        this.focusWorld();
+      });
       const glyph = document.createElement('span');
       glyph.className = 'glyph';
       glyph.setAttribute('aria-hidden', 'true');
@@ -266,7 +281,8 @@ export class Hud {
       const alt = document.createElement('span');
       alt.className = 'alt';
       alt.textContent = 'or click';
-      this.prompt.append(glyph, key, ` ${text} `, alt);
+      press.append(glyph, key, ` ${text} `, alt);
+      this.prompt.append(press);
     }
   }
 
@@ -288,9 +304,10 @@ export class Hud {
 
   /**
    * Cards keep the world's time, not the clock's: they wait while the game is paused and
-   * every delay runs from the moment its beat happened.
+   * every delay runs from the moment its beat happened. While `watching` is true something
+   * is moving that the player is meant to follow, and no card goes up over it.
    */
-  updateBeats(dt: number): void {
+  updateBeats(dt: number, watching = false): void {
     for (const q of this.beatQueue) q.wait -= dt;
     if (this.beatPhase !== 'idle') {
       this.beatLeft -= dt;
@@ -312,11 +329,13 @@ export class Hud {
     }
     const next = this.beatQueue[0];
     if (!next || next.wait > 0) return;
+    if (watching && !next.beat.quiet) return;
     this.beatQueue.shift();
     const beat = next.beat;
     this.beatPhase = 'up';
     this.beatKind = beat.kind;
-    this.beatLeft = BEAT_HOLD[beat.kind];
+    this.beatLeft = beat.quiet ? QUIET_HOLD : BEAT_HOLD[beat.kind];
+    this.beat.classList.toggle('is-quiet', beat.quiet === true);
     this.beat.dataset.kind = beat.kind;
     this.beatLabel.textContent = beat.label;
     this.beatTitle.textContent = beat.title;
@@ -335,7 +354,7 @@ export class Hud {
     this.crowdCheck = 0.25;
     const side = document.getElementById('side');
     let crowded = false;
-    if (side && this.beatPhase !== 'idle') {
+    if (side && this.beatPhase !== 'idle' && !this.beat.classList.contains('is-quiet')) {
       const a = this.beat.getBoundingClientRect();
       const b = side.getBoundingClientRect();
       crowded = b.height > 0 && a.left < b.right && a.right > b.left && a.top + 8 < b.bottom && a.bottom - 8 > b.top;
@@ -346,6 +365,11 @@ export class Hud {
   /** The card on screen right now, for tests and diagnostics. */
   get currentBeat(): string | null {
     return this.beatPhase === 'up' ? this.beatTitle.textContent : null;
+  }
+
+  /** True while the beat on screen is a full card and not the small line. For tests. */
+  get beatIsCard(): boolean {
+    return this.beatPhase === 'up' && !this.beat.classList.contains('is-quiet');
   }
 
   /** Takes down the card and forgets any that were waiting. */

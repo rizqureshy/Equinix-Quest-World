@@ -114,6 +114,14 @@ export class InvisibleCityQuest {
   private stationed = false;
   private items = new Map<EntityId, Interactable>();
   private labelPoints = new Map<EntityId, THREE.Vector3>();
+  /**
+   * The guided demo: the story takes the steps a player would walk to, and the player only
+   * looks, chooses and confirms. Nothing consequential is ever done for them.
+   */
+  guided = false;
+  private guideTaken = new Set<string>();
+  private guideStep: string | null = null;
+  private guideClock = 0;
 
   constructor(
     private bus: EventBus<WorldEvents>,
@@ -260,6 +268,8 @@ export class InvisibleCityQuest {
     this.segmentSeen = false;
     this.sellerOffered = false;
     this.awakenTime = 0;
+    this.guideTaken.clear();
+    this.guideStep = null;
     this.releaseQuinn();
     this.clearPointers();
   }
@@ -604,6 +614,83 @@ export class InvisibleCityQuest {
     this.changed();
   }
 
+  // --- The guided demo -----------------------------------------------------------------------------
+
+  /** Turns the guided demo on or off. It takes effect for whatever is told from now on. */
+  setGuided(on: boolean): void {
+    this.guided = on;
+    this.guideTaken.clear();
+    this.guideStep = null;
+  }
+
+  /** True while something is moving that the player is meant to follow with their eyes. */
+  get watching(): boolean {
+    if (!this.active) return false;
+    const view = this.city.view;
+    return this.city.sending || (view.lens && this.city.lensProgress < 1) || (view.wider && this.city.widerProgress < 1);
+  }
+
+  /**
+   * Looks at a thing from where the player stands. Nobody is walked anywhere: the city reads
+   * best from where it arrived, and a view that moves by itself is hard to follow.
+   */
+  private showTo(id: EntityId): void {
+    this.inspect(id);
+  }
+
+  /** In the demo a click on a building looks at it straight away. False when not in the demo. */
+  clicked(id: string): boolean {
+    if (!this.guided || !this.ready || !isEntity(id)) return false;
+    if (this.cardId !== id) this.showTo(id);
+    return true;
+  }
+
+  /** The demo's last step: the player may answer in words, or simply end it here. */
+  finishGuided(): boolean {
+    if (!this.guided || !this.awaitingReflection) return false;
+    if (!this.quest.dispatch('reflected')) return false;
+    this.cue('ending', 0.6, false);
+    this.beatOnce('ending', 4);
+    this.changed();
+    return true;
+  }
+
+  /** The step the demo would take next for the player, if there is one, and how long it waits first. */
+  private nextGuidedStep(): { key: string; after: number; run(): void } | null {
+    const m = this.model;
+    const state = this.quest.state;
+    const once = (key: string, after: number, id: EntityId): { key: string; after: number; run(): void } | null =>
+      this.guideTaken.has(key) ? null : { key, after, run: () => this.showTo(id) };
+    if (state === 'loaded' && !m.hasInspected('meridian')) return once('meridian', 7, 'meridian');
+    if (state === 'follow_data' && this.arrivals > 0 && !this.segmentSeen) return once('segment', 1.6, 'transit_a');
+    if (state === 'lens') {
+      if (!m.hasInspected('payments', true)) return once('payments', 2.2, 'payments');
+      return once('another', 11, 'cloud');
+    }
+    // After a first connection, back to the tower: the card there offers to send again.
+    if (state === 'connect' && m.activeLinks.length > 0) return once('send-again', 4, 'meridian');
+    return null;
+  }
+
+  private autopilot(dt: number): void {
+    const next = this.nextGuidedStep();
+    if (!next) {
+      this.guideStep = null;
+      return;
+    }
+    if (next.key !== this.guideStep) {
+      this.guideStep = next.key;
+      this.guideClock = next.after;
+    }
+    // Nothing is opened for the player while something is moving or the world is changing.
+    if (this.watching || this.host.busy) return;
+    this.guideClock -= dt;
+    if (this.guideClock > 0) return;
+    this.guideTaken.add(next.key);
+    this.guideStep = null;
+    next.run();
+  }
+
   // --- Reset ------------------------------------------------------------------------------------
 
   /** True while the player has done something here that leaving or restarting would throw away. */
@@ -715,7 +802,8 @@ export class InvisibleCityQuest {
     const state = this.quest.state;
     if (state === 'hint') return { prompt: 'Turn on the Lens', run: () => void this.setLens(true) };
     if (state === 'awaken' && this.sellerOffered) return { prompt: 'Step back, and see like a seller', run: () => void this.seeLikeSeller() };
-    if (state === 'seller') return { prompt: 'Answer Quinn', run: () => this.openAsk() };
+    if (state === 'seller') return this.guided ? { prompt: 'Finish the demo', run: () => void this.finishGuided() } : { prompt: 'Answer Quinn', run: () => this.openAsk() };
+    if (state === 'complete' && this.guided) return { prompt: 'Play the demo again', run: () => void this.restart() };
     return null;
   }
 
@@ -724,7 +812,8 @@ export class InvisibleCityQuest {
     if (!this.ready) return null;
     const state = this.quest.state;
     if (state === 'hint') return 'Press L to turn on the Lens.';
-    if (state === 'seller') return 'Press T and tell Quinn how you would open the conversation.';
+    if (state === 'seller') return this.guided ? 'Press T to answer in your own words, or finish the demo here.' : 'Press T and tell Quinn how you would open the conversation.';
+    if (this.guided && state === 'connect' && this.model.activeLinks.length === 0) return 'Click any building to look at it. Connect the one you would choose.';
     return null;
   }
 
@@ -824,6 +913,8 @@ export class InvisibleCityQuest {
       sending: this.city.sending,
       unseen: this.city.unseen,
       sellerOffered: this.sellerOffered,
+      guided: this.guided,
+      watching: this.watching,
       story: this.storyCheck ? STORY_ELEMENTS.filter((e) => this.storyCheck!.marked.has(e)) : null,
       wider: this.city.widerProgress,
       lensProgress: this.city.lensProgress,
@@ -840,12 +931,13 @@ export class InvisibleCityQuest {
       // If the player lingers after the city has answered, Quinn offers the next step anyway.
       if (this.quest.state === 'awaken' && !this.sellerOffered) {
         this.awakenTime += dt;
-        if (this.awakenTime > 22) {
+        if (this.awakenTime > (this.guided ? 15 : 22)) {
           this.sellerOffered = true;
           this.sayOnce('offer-seller', 0.2, false);
           this.changed();
         }
       }
+      if (this.guided && this.ready) this.autopilot(dt);
       if (this.pathTarget) {
         const post = this.city.post(this.pathTarget);
         if (Math.hypot(post.x - this.player.position.x, post.z - this.player.position.z) <= REACH + 0.2) {

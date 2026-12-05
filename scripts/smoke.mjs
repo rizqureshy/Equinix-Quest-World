@@ -378,6 +378,8 @@ try {
   await advance(0.5);
   check('E sends the payment request', (await state()) === 'follow_data' && (await story()).sending === true);
   await advance(1);
+  // A chapter that turns while something is moving is said in the line of status, not on a card.
+  check('the chapter turns in the line at the top, and no card goes up over the payment', /Chapter 2 of 7/.test((await page.locator('#quest-chapter').textContent()) ?? '') && (await qw(() => window.__qw.beatIsCard())) === false && (await story()).sending === true, String(await qw(() => window.__qw.beat())));
   check('the request is in plain sight as it leaves', (await story()).unseen < 0.05, String((await story()).unseen));
   // Where exactly the fade falls depends on the pauses at each network, so watch for it.
   let faintest = 0;
@@ -614,6 +616,47 @@ try {
   await page.click('#btn-confirm-yes');
   await advance(5);
   check('agreeing clears it away, and the kept place goes with it', (await program()).phase === 'empty' && (await state()) === 'canvas' && (await qw(() => window.__qw.visit())) === null);
+
+  console.log('The guided demo');
+  await page.keyboard.press('Escape');
+  await page.click('#btn-leave');
+  await page.waitForFunction(() => window.__qw.phase() === 'title');
+  check('the title offers a guided demo', await page.locator('#btn-demo').isVisible());
+  await page.click('#btn-demo');
+  await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  await advance(9);
+  const stoodAt = await qw(() => window.__qw.player());
+  check('the demo goes straight to the Invisible City', (await qw(() => window.__qw.demo())) === true && (await program()).ready === 'invisible-city' && (await state()) === 'loaded');
+  await advance(8);
+  check('Meridian is shown without the player going anywhere', (await story()).card === 'meridian' && (await page.locator('#card-primary').isVisible()));
+  await page.click('#card-primary');
+  await advance(1);
+  check('one click sends the payment, and nothing asks to be pressed while it travels', (await story()).sending === true && (await prompt()) === null, String(await prompt()));
+  await advance(14);
+  check('the network it crossed is shown next, and the story has moved on by itself', (await state()) === 'hint' && (await story()).card === 'transit_a', await state());
+  check('the next step is a pill that can be clicked', /Turn on the Lens/.test((await prompt()) ?? ''), String(await prompt()));
+  await page.click('#prompt button');
+  await advance(6);
+  check('clicking it turns on the Lens', (await state()) === 'lens' && (await story()).lens === true);
+  await advance(16);
+  check('the two buildings are looked at in turn, and the choice opens', (await state()) === 'connect' && (await story()).inspected.includes('payments') && (await story()).inspected.includes('cloud'), JSON.stringify((await story()).inspected));
+  check('nothing has been connected for the player', (await story()).links.length === 0 && (await story()).credits === 2);
+  check('a click on a building looks at it at once', (await qw(() => window.__qw.story.clicked('payments'))) === true && (await story()).card === 'payments');
+  await page.click('#card-primary');
+  await advance(7);
+  check('connecting is the player own click, and the tower is offered again to send from', (await story()).links.join() === 'payments' && (await story()).card === 'meridian', JSON.stringify(await story()));
+  await page.click('#card-primary');
+  await advance(30);
+  check('the city answers, and stepping back is offered as a pill', (await state()) === 'awaken' && /Step back/.test((await prompt()) ?? ''), String(await prompt()));
+  await page.click('#prompt button');
+  await advance(6);
+  check('the demo can be finished without typing', (await state()) === 'seller' && /Finish the demo/.test((await prompt()) ?? ''), String(await prompt()));
+  await page.click('#prompt button');
+  await advance(8);
+  check('and it ends with the ending', (await state()) === 'complete' && (await beats()).at(-1) === 'ending: It was there the whole time.', (await beats()).join());
+  const stoodNow = await qw(() => window.__qw.player());
+  check('the player was never moved', Math.hypot(stoodNow.x - stoodAt.x, stoodNow.z - stoodAt.z) < 0.05, JSON.stringify([stoodAt, stoodNow]));
+  check('a demo keeps no place in the browser', (await qw(() => window.__qw.visit())) === null);
 
   const q = await qw(() => window.__qw.quality());
   console.log(`\n  render: tier ${q.tier}, ${q.drawCalls} draw calls, ${q.triangles} triangles (software rendering here; frame rate is not meaningful)`);

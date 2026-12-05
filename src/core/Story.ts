@@ -96,7 +96,7 @@ export class Story {
     if (this.opened.has(key)) return;
     this.opened.add(key);
     const label = `${m.title} · Chapter ${NUMBER_WORDS[i] ?? i + 1}`;
-    this.bus.emit('story:beat', { kind: 'chapter', label, title: chapters[i].title, line: chapters[i].line, delay, fresh });
+    this.bus.emit('story:beat', { kind: 'chapter', label, title: chapters[i].title, line: chapters[i].line, delay, fresh, quiet: i > 0 });
   }
 
   /** Announces one of the quest's named beats. Returns false when the quest has no such beat. */

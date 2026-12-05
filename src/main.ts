@@ -77,6 +77,8 @@ function boot(): void {
   const visits = new VisitStore(storage());
   let visitDirty = false;
   let pendingVisit: SavedVisit | null = null;
+  /** True for a visit entered as the guided demo. A demo keeps no place and clears none. */
+  let demo = false;
   /** Room kept at the bottom of the view for Quinn's captions and the request line, in pixels. */
   const CAPTION_ALLOWANCE = 13 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
   const probe = new THREE.Vector3();
@@ -192,6 +194,8 @@ function boot(): void {
     {
       onEnter: () => void enter(null),
       onContinue: () => void enter(visits.load()),
+      onDemo: () => void enter(null, true),
+      onUse: () => use(),
       onResume: () => resume(),
       onLeave: () => void leave(),
       onMenu: () => togglePause(),
@@ -298,11 +302,13 @@ function boot(): void {
     }
   }
 
-  async function enter(back: SavedVisit | null): Promise<void> {
+  async function enter(back: SavedVisit | null, guided = false): Promise<void> {
     if (phase !== 'title') return;
     phase = 'transition';
+    demo = guided;
+    story.setGuided(guided);
     // Starting from the beginning is a choice: the place that was kept is let go.
-    if (!back) visits.clear();
+    if (!back && !guided) visits.clear();
     hud.offerContinue(null);
     audio.start();
     audio.setVolume(settings.get('volume'));
@@ -315,7 +321,8 @@ function boot(): void {
     player.liftIsSuggested = true;
     player.snapLift(0);
     playTime = 0;
-    coachStage = 0;
+    // The demo needs no lesson in walking: only the quest's own tips are shown.
+    coachStage = guided ? 2 : 0;
     coachTimer = 0;
     notice = null;
     phase = 'playing';
@@ -326,6 +333,11 @@ function boot(): void {
     if (back && back.quest === invisibleCityManifest.id && story.resumeWhenReady(back.data)) {
       // Straight back to where they were: no opening, and the city arrives as it did before.
       pendingVisit = back;
+      quest.skipOpening();
+      tale.begin(0, false);
+      void host.load(meridian.id, player.position, player.yaw);
+    } else if (guided) {
+      // Straight to the Invisible City, as if Quinn had already been asked for it.
       quest.skipOpening();
       tale.begin(0, false);
       void host.load(meridian.id, player.position, player.yaw);
@@ -375,7 +387,9 @@ function boot(): void {
     hud.setHeard(null);
     phase = 'title';
     // Leaving from the menu is deliberate: the place in an unfinished quest goes too.
-    visits.clear();
+    if (!demo) visits.clear();
+    demo = false;
+    story.setGuided(false);
     pendingVisit = null;
     hud.offerContinue(null);
     hud.showTitle();
@@ -391,6 +405,19 @@ function boot(): void {
     return status;
   }
 
+  /** At a post, use it. Otherwise take up whatever the open card or Quinn is offering. */
+  function use(): void {
+    if (phase !== 'playing') return;
+    if (demo && story.active) {
+      const offered = story.offer();
+      if (offered) {
+        offered.run();
+        return;
+      }
+    }
+    if (!interactions.interact()) story.offer()?.run();
+  }
+
   // --- Input ------------------------------------------------------------------
   input.onAction((action) => {
     if (action === 'menu') {
@@ -402,10 +429,8 @@ function boot(): void {
       return;
     }
     if (phase !== 'playing') return;
-    if (action === 'interact') {
-      // At a post, use it. Otherwise take up whatever the open card or Quinn is offering.
-      if (!interactions.interact()) story.offer()?.run();
-    } else if (action === 'lens') {
+    if (action === 'interact') use();
+    else if (action === 'lens') {
       if (story.active && !story.toggleLens()) notice = { text: 'Quinn has not offered the Lens yet.', left: 4 };
     } else if (action === 'view') {
       audio.play('ui');
@@ -429,6 +454,8 @@ function boot(): void {
     raycaster.setFromCamera(ndc, engine.camera);
     const id = current().pick(raycaster.ray.origin, raycaster.ray.direction);
     if (!id) return;
+    // In the demo a click looks at the thing at once.
+    if (demo && story.active && story.clicked(id)) return;
     // Click something within reach to use it; click something far away to walk to it.
     if (interactions.focused?.id === id) interactions.interact();
     else current().guideTo(id);
@@ -511,7 +538,8 @@ function boot(): void {
     const focusChanged = interactions.update(player.position, forward);
     const focused = interactions.focused;
     // An open card carries its own action and the key for it; saying it twice is clutter.
-    const wanted = focused ? focused.prompt() : (story.offer()?.prompt ?? null);
+    // In the demo nobody walks up to things, so the pill only ever carries the story's next step.
+    const wanted = demo && story.active ? (story.offer()?.prompt ?? null) : focused ? focused.prompt() : (story.offer()?.prompt ?? null);
     hud.setPrompt(wanted !== null && wanted === story.card?.primary?.label ? null : wanted);
     if (focusChanged && focused) audio.play('focus');
 
@@ -526,11 +554,14 @@ function boot(): void {
     world.update(dt, player.position);
     marker.update(player.position, player.yaw, player.lift);
     hud.setView(player.viewName);
-    hud.updateBeats(dt);
+    // No card goes up while something is moving that the player is meant to watch.
+    hud.updateBeats(dt, host.busy || story.watching);
     // Keep the player's place in an unfinished quest, and let it go when there is none.
     if (visitDirty) {
       visitDirty = false;
-      if (!story.active) {
+      if (demo) {
+        // A demo is short: it keeps no place, and leaves alone one kept from a real visit.
+      } else if (!story.active) {
         if (!pendingVisit) visits.clear();
       } else if (host.readyId === meridian.id) {
         pendingVisit = null;
@@ -672,6 +703,9 @@ function boot(): void {
       hasPath: () => current().guides.hasPath,
       questId: () => runtime.manifest.id,
       beat: () => hud.currentBeat,
+      beatIsCard: () => hud.beatIsCard,
+      demo: () => demo,
+      startDemo: () => enter(null, true),
       visit: () => visits.load(),
       confirming: () => hud.confirmOpen,
       beats: () => [...beatLog],
@@ -691,6 +725,8 @@ function boot(): void {
         status: () => story.status(),
         offer: () => story.offer()?.prompt ?? null,
         inspect: (id: string) => story.inspect(id),
+        clicked: (id: string) => story.clicked(id),
+        finish: () => story.finishGuided(),
         send: (mode?: 'existing' | 'alternative') => story.sendPayment(mode),
         lens: (on: boolean) => story.setLens(on),
         connect: (id: string) => story.connect(id),

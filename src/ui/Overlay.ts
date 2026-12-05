@@ -229,6 +229,12 @@ export class Overlay {
     this.status.hidden = !status;
     if (!status) return;
     this.chapter.hidden = !status.chapter;
+    if (status.chapter && status.chapter !== this.chapter.textContent) {
+      // The chapter has turned: the line marks it for a moment, where it will not be in the way.
+      this.chapter.classList.remove('is-new');
+      void this.chapter.offsetWidth;
+      this.chapter.classList.add('is-new');
+    }
     this.chapter.textContent = status.chapter ?? '';
     this.role.textContent = status.role;
     this.capacity.hidden = !status.capacity;
