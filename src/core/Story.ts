@@ -74,8 +74,10 @@ export class Story {
 
   /** Announces one of the quest's named beats. Returns false when the quest has no such beat. */
   beat(key: string, delay = 0): boolean {
-    const def = this.quest.manifest.beats?.[key];
-    if (!def) return false;
+    const all = this.quest.manifest.beats;
+    // Own properties only, so a name inherited from Object can never pass as a beat.
+    if (!all || !Object.hasOwn(all, key)) return false;
+    const def = all[key];
     this.bus.emit('story:beat', { kind: def.kind, label: def.label, title: def.title, line: def.line ?? null, delay });
     return true;
   }

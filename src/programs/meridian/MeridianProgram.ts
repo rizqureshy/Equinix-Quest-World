@@ -543,6 +543,11 @@ export class MeridianProgram implements Program {
     return this.routeDrawn;
   }
 
+  /** How far out of sight the travelling request is, 0..1. */
+  get unseen(): number {
+    return this.journey ? this.packetUnseen : 0;
+  }
+
   /** True while a payment request is travelling. */
   get sending(): boolean {
     return this.journey !== null;
@@ -663,7 +668,7 @@ export class MeridianProgram implements Program {
         this.packetUnseen = 0;
       }
       const material = this.packet.material as THREE.MeshPhysicalMaterial;
-      material.opacity = 1 - 0.8 * this.packetUnseen;
+      material.opacity = 1 - 0.88 * this.packetUnseen;
       material.color.copy(this.packetRed).lerp(this.packetGrey, this.packetUnseen);
       this.packet.scale.setScalar(1 - 0.35 * this.packetUnseen);
       this.packet.castShadow = this.packetUnseen < 0.5;

@@ -326,6 +326,7 @@ function boot(): void {
     runtime.reset();
     tale.reset();
     hud.clearBeats();
+    beatLog.length = 0;
     story.reset();
     quest.reset();
     interactions.clearFocus();
@@ -395,7 +396,11 @@ function boot(): void {
   // Everything that happens in the world is heard from where it happens.
   bus.on('moment', (m) => audio.play(m.id, m.at));
   // A beat of the story is seen and heard at the same instant.
-  bus.on('story:beat', (b) => hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind)));
+  const beatLog: string[] = [];
+  bus.on('story:beat', (b) => {
+    beatLog.push(`${b.kind}: ${b.title}`);
+    hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind));
+  });
   bus.on('quest:state', (e) => {
     hud.refreshActions();
     // The story has moments that are better seen from further back. A player who has chosen
@@ -583,6 +588,7 @@ function boot(): void {
       hasPath: () => current().guides.hasPath,
       questId: () => runtime.manifest.id,
       beat: () => hud.currentBeat,
+      beats: () => [...beatLog],
       chapter: () => tale.chapter,
       /** Quest 001, for the smoke test: the same calls the player's actions make. */
       story: {

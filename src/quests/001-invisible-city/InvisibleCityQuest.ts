@@ -745,6 +745,7 @@ export class InvisibleCityQuest {
       role: this.model.role,
       card: this.cardId,
       sending: this.city.sending,
+      unseen: this.city.unseen,
       sellerOffered: this.sellerOffered,
       story: this.storyCheck ? STORY_ELEMENTS.filter((e) => this.storyCheck!.marked.has(e)) : null,
       wider: this.city.widerProgress,

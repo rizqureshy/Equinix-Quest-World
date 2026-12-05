@@ -35,7 +35,11 @@ export function viewFor(lift: number): { back: number; up: number; lead: number;
   const up = distance * Math.sin(elevation);
   // Look at a point on the ground ahead of the player, so what is in front is what is framed.
   const lead = distance * 0.7 * (1 - 0.7 * l);
-  const pitch = l === 0 ? 0 : -Math.atan2(EYE_HEIGHT + up - 1, back + lead);
+  // The camera looks at a point ahead of the player that sinks from eye height to waist height
+  // over the first fifth of the rise, and is never closer than a stride or so. Without that,
+  // the first instant of leaving eye level would have it staring at the floor.
+  const aim = EYE_HEIGHT + (1 - EYE_HEIGHT) * Math.min(1, l / 0.2);
+  const pitch = -Math.atan2(EYE_HEIGHT + up - aim, back + lead + 1.2 * (1 - l)) + 0;
   return { back, up, lead, pitch };
 }
 

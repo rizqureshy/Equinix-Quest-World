@@ -57,6 +57,8 @@ const caption = () => page.locator('#captions .text').textContent();
 const captionShown = async () => !(await page.locator('#captions').getAttribute('class'))?.includes('is-empty');
 const shot = (name) => page.screenshot({ path: join(out, `${name}.png`) });
 
+const beats = () => qw(() => window.__qw.beats());
+const view = () => qw(() => window.__qw.view());
 const prompt = async () => ((await page.locator('#prompt').getAttribute('class'))?.includes('is-empty') ? null : page.locator('#prompt').textContent());
 const program = () => qw(() => window.__qw.program());
 const city = () => qw(() => window.__qw.city());
@@ -99,9 +101,13 @@ try {
   check("Quinn's recorded voice is loaded", (await qw(() => window.__qw.voice())).ready === true);
   await advance(3);
   check('arrives in an empty world: nothing is loaded', (await state()) === 'canvas' && (await program()).phase === 'empty');
-  check('Quinn is present and greets the player in captions', (await qw(() => window.__qw.quinn())).visible && (await captionShown()) && /You're here|I'm Quinn/.test(await caption()), await caption());
+  check('Quinn is present and greets the player in captions', (await qw(() => window.__qw.quinn())).visible && (await captionShown()) && /There you are|I'm Quinn|It's quiet/.test(await caption()), await caption());
   const audio = await qw(() => window.__qw.audio());
   check('audio context is running', audio.state === 'running', JSON.stringify(audio));
+  check('the story opens its first chapter', (await beats()).join() === 'chapter: The Canvas', (await beats()).join());
+  await page.waitForFunction(() => window.__qw.beat() === 'The Canvas', null, { timeout: 15000 }).catch(() => {});
+  check('and shows it as a title card that takes no input', (await page.locator('#beat .beat-title').textContent()) === 'The Canvas' && (await page.locator('#beat').evaluate((n) => getComputedStyle(n).pointerEvents)) === 'none');
+  check('the view starts at eye level', (await view()).name === 'eye' && (await page.locator('#btn-view').textContent()) === 'View: eye level', JSON.stringify(await view()));
   check('nothing can be pointed at or used yet', (await qw(() => window.__qw.context())).availableDestinations.length === 0 && (await prompt()) === null);
   await shot('02-canvas');
 
@@ -134,7 +140,7 @@ try {
   check('the colonnade is ready', (await program()).ready === 'colonnade');
   check('the quest has not moved: this was only a demonstration', (await state()) === 'canvas');
   await advance(1);
-  check('Quinn invites the player to ask', /Somewhere to stand|load almost anything|Ask me/.test(await caption()), await caption());
+  check('Quinn invites the player to ask', /Somewhere to stand|real for as long|bring into the world/.test(await caption()), await caption());
   await shot('04-colonnade');
   await advance(12);
 
@@ -168,6 +174,20 @@ try {
   await advance(4);
   check('the simulation is ready and the quest has begun', (await program()).ready === 'city' && (await state()) === 'quiet');
   check('nothing in the city reaches anything else yet', (await city()).links.length === 0 && (await city()).life < 0.01);
+  check('a second chapter opens with the city', (await beats()).includes('chapter: A city in small'), (await beats()).join());
+  check('the view has risen to take the city in, unasked', (await view()).suggested === true && Math.abs((await view()).target - 0.4) < 0.01 && (await view()).eye[1] > 2.5, JSON.stringify(await view()));
+  await page.keyboard.press('o');
+  await advance(2.5);
+  check('O steps the view to the next height, and it is now the player choice', (await view()).name === 'overview' && (await view()).suggested === false && /higher up/.test((await page.locator('#btn-view').textContent()) ?? ''), JSON.stringify(await view()));
+  await page.click('#btn-view');
+  await advance(2.5);
+  check('the View button goes on to the view from above', (await view()).name === 'above' && (await view()).pitch < -0.9, JSON.stringify(await view()));
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, -900);
+  await advance(2.5);
+  check('scrolling brings it back down', (await view()).target < 0.3, JSON.stringify(await view()));
+  await qw(() => window.__qw.setView(0.4));
+  await advance(2);
   await advance(1);
   await shot('06-city');
   await advance(14);
@@ -222,7 +242,7 @@ try {
   await advance(2);
   check('landing the thread connects two places', (await city()).links.length === 1 && (await state()) === 'quiet');
   check('both of them come alive', (await city()).life > 0.3, String((await city()).life));
-  check('Quinn names what happened', /reach each other/.test(await caption()), await caption());
+  check('Quinn names what happened', /found each other/.test(await caption()), await caption());
   await shot('09-first-link');
   await advance(5);
 
@@ -274,7 +294,7 @@ try {
   check('the whole city is alive', (await city()).life > 0.95 && (await city()).awake > 0.9, JSON.stringify(await city()));
   await shot('10-whole');
   await advance(4);
-  check('Quinn reflects, without lecturing', /already here|first thing this world|canvas is yours/.test(await caption()), await caption());
+  check('Quinn reflects, without lecturing', /already here|city where it matters|Invisible City when/.test(await caption()), await caption());
   await advance(14);
 
   console.log('Changing it');
@@ -330,6 +350,9 @@ try {
   check('it is ready, with nothing done yet', (await program()).ready === 'invisible-city' && (await story()).credits === 2 && (await story()).links.length === 0 && !(await story()).lens);
   await page.waitForFunction(() => window.__qw.voice().held.includes('quest-001-invisible-city'), null, { timeout: 20000 }).catch(() => {});
   check("the quest's recorded lines are ready while it is loaded", (await qw(() => window.__qw.voice())).held.join() === 'quest-000-first-light,quest-001-invisible-city', (await qw(() => window.__qw.voice())).held.join());
+  check('the quest opens with its first chapter', (await beats()).at(-1) === 'chapter: Meridian Financial', (await beats()).join());
+  check('and says where the story is beside who the player is', /Chapter 1 of 7 · Meridian Financial/.test((await page.locator('#quest-chapter').textContent()) ?? ''), (await page.locator('#quest-chapter').textContent()) ?? '');
+  check('arriving raises the view again, although the player had chosen a height', Math.abs((await view()).target - 0.5) < 0.01, JSON.stringify(await view()));
   check('Quinn introduces Meridian in captions', /Meridian|payments|CTO/.test(await caption()), await caption());
   check('the player is told who they are', /CTO/.test((await page.locator('#quest-role').textContent()) ?? ''));
   check('no legend before there is anything to read with it', await page.locator('#quest-legend').isHidden());
@@ -351,20 +374,26 @@ try {
   await page.keyboard.press('e');
   await advance(0.5);
   check('E sends the payment request', (await state()) === 'follow_data' && (await story()).sending === true);
-  await advance(2.5);
+  await advance(1);
+  check('the request is in plain sight as it leaves', (await story()).unseen < 0.05, String((await story()).unseen));
+  await advance(2.4);
+  check("between other people's networks it goes out of sight", (await story()).unseen > 0.8, String((await story()).unseen));
   await shot('13-payment-route');
-  await advance(5);
+  await advance(4.4);
   check('it arrives by the existing route', (await story()).arrivals === 1 && (await story()).lastRoute === 'existing');
   await standBy('transit_a');
   await page.keyboard.press('e');
   await advance(0.5);
   check('looking at a network it passed through moves the story on', (await state()) === 'hint' && (await card())?.id === 'transit_a');
+  check('chapters two and three have opened in turn', (await beats()).slice(-2).join() === 'chapter: Follow the payment,chapter: Something is hidden', (await beats()).join());
   check('nothing is named before the Lens', !/payment processor|cloud|recovery|AI/i.test((await qw(() => window.__qw.story.labels())).map((l) => l.title).join(' ')));
   await page.keyboard.press('Escape');
   check('Escape puts the card away without pausing', (await card()) === null && (await qw(() => window.__qw.phase())) === 'playing');
   await goHome();
   await advance(9);
   check('Quinn offers the Lens', /Turn on the Lens/.test((await prompt()) ?? ''), await prompt());
+  const next = await qw(() => window.__qw.story.post('payments'));
+  check('and has gone to stand over the building next door', Math.hypot((await qw(() => window.__qw.quinn())).x - next.x, (await qw(() => window.__qw.quinn())).z - next.z) < 2.5, JSON.stringify(await qw(() => window.__qw.quinn())));
 
   await page.keyboard.press('l');
   await advance(0.6);
@@ -380,6 +409,7 @@ try {
   await page.keyboard.press('e');
   await advance(0.5);
   check('the payment processor turns out to be next door', /facility/i.test(JSON.stringify(await card())), JSON.stringify(await card()));
+  check('and that is the first realization', (await beats()).slice(-2).join() === 'chapter: The Lens,thought: I never knew we were this close.', (await beats()).join());
   check('nothing is offered for connection until the player has looked around', (await card()).primary === null);
   await choose('Look at the recovery provider');
   await advance(0.5);
@@ -412,8 +442,10 @@ try {
   await advance(0.5);
   check('the payment is sent again', (await story()).sending === true && (await story()).paymentsSent === 2);
   await advance(1.2);
+  check('on the direct link it stays in sight the whole way', (await story()).unseen === 0, String((await story()).unseen));
   await shot('15-direct-route');
   await advance(5);
+  check('the second realization comes before the chapter turns', (await beats()).slice(-3).join() === "thought: Why aren't we already connected?,chapter: The city answers,thought: What else could we make possible?", (await beats()).join());
   check('this time it goes straight there', (await story()).lastRoute === 'alternative' && (await state()) === 'awaken', JSON.stringify(await story()));
   await choose('Look at Meridian Financial');
   check('the old way can still be sent, to compare', /old way/.test((await card()).secondary ?? ''), JSON.stringify(await card()));
@@ -429,6 +461,7 @@ try {
   await page.keyboard.press('e');
   await advance(1);
   check('the player becomes a seller', (await state()) === 'seller' && (await story()).role === 'seller' && /seller/.test((await page.locator('#quest-role').textContent()) ?? ''));
+  check('the last chapter opens, and the view pulls back for it', (await beats()).at(-1) === 'chapter: See like a seller' && /Chapter 7 of 7/.test((await page.locator('#quest-chapter').textContent()) ?? '') && Math.abs((await view()).target - 0.8) < 0.01, JSON.stringify(await view()));
   await advance(6);
   check('and the wider picture arrives around the city', (await story()).wider > 0.99 && (await obstacles()) > baseObstacles, `${(await story()).wider} ${await obstacles()} ${baseObstacles}`);
   await shot('17-seller');
@@ -441,6 +474,8 @@ try {
   check('an answer in the player own words completes the quest', (await state()) === 'complete' && (await qw(() => window.__qw.status())).complete === true);
   check('the words themselves are not kept', !/predictable/.test(JSON.stringify(await qw(() => window.__qw.lastRequest()))) && !/predictable/.test(JSON.stringify(await story())), JSON.stringify(await qw(() => window.__qw.lastRequest())));
   check('the five elements are shown, with what was heard marked', (await page.locator('#story').isVisible()) && (await page.locator('#story-list button').count()) === 5 && (await page.locator('#story-list button[aria-pressed="true"]').count()) === (await story()).story.length && (await story()).story.includes('need'), JSON.stringify((await story()).story));
+  check('the story is given an ending', (await beats()).at(-1) === 'ending: It was there the whole time.', (await beats()).join());
+  check('each realization was announced once, and all seven chapters', (await beats()).filter((b) => b.startsWith('thought')).length === 3 && (await beats()).filter((b) => b.startsWith('chapter')).length === 10, (await beats()).join(' | '));
   check('Quinn replies with one thing to add, not a score', /verify|opening|conversation/i.test(await caption()), await caption());
   const marked = await page.locator('#story-list button[aria-pressed="true"]').count();
   await page.locator('#story-list button[aria-pressed="false"]').first().click();
@@ -454,12 +489,14 @@ try {
   await advance(4);
   const again = await story();
   check('asking Quinn starts the quest over, with nothing left behind', (await state()) === 'loaded' && again.credits === 2 && again.links.length === 0 && !again.lens && again.role === 'cto' && again.paymentsSent === 0 && again.inspected.length === 0 && again.wider < 0.01 && again.story === null, JSON.stringify(again));
+  check('starting over starts the story over', (await beats()).at(-1) === 'chapter: Meridian Financial' && /Chapter 1 of 7/.test((await page.locator('#quest-chapter').textContent()) ?? ''), (await beats()).at(-1));
   check('the wider picture has gone, and so has what it put in the way', (await obstacles()) === baseObstacles, `${await obstacles()} ${baseObstacles}`);
   await page.keyboard.press('l');
   await advance(0.2);
   check('the Lens has to be offered again', !(await story()).lens);
   await ask('Clear it away');
   await advance(4);
+  check('the view comes back down to eye level when it has gone', (await view()).target === 0, JSON.stringify(await view()));
   check('clearing it away returns to white, and to the first quest', (await program()).phase === 'empty' && (await questId()) === 'quest-000-first-light' && (await state()) === 'canvas', `${await questId()} ${await state()}`);
   check('nothing of the quest is left on screen', (await page.locator('#quest-status').isHidden()) && (await page.locator('#card').isHidden()) && (await page.locator('#story').isHidden()) && (await page.locator('#spatial .tag').count()) === 0 && (await prompt()) === null);
   check('or in the way', (await obstacles()) === 0, String(await obstacles()));
