@@ -19,7 +19,8 @@
     "licences": "node scripts/licences.mjs",
     "review-pack": "node scripts/review-pack.mjs",
     "check-content": "node scripts/check-content.mjs",
-    "check:access": "node scripts/check-access.mjs"
+    "check:access": "node scripts/check-access.mjs",
+    "pilot-kit": "node scripts/pilot-kit.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -658,6 +658,29 @@ try {
   check('the player was never moved', Math.hypot(stoodNow.x - stoodAt.x, stoodNow.z - stoodAt.z) < 0.05, JSON.stringify([stoodAt, stoodNow]));
   check('a demo keeps no place in the browser', (await qw(() => window.__qw.visit())) === null);
 
+  console.log('The debrief');
+  const learned = () => qw(() => window.__qw.learning());
+  check('finishing the simulation is noted, and nothing is reported because nothing launched the page', (await learned()).done.includes('invisible-city') && (await learned()).reporting === false && !(await learned()).complete, JSON.stringify(await learned()));
+  await advance(4);
+  check('once it is finished, the debrief is offered', (await qw(() => window.__qw.debrief.offered())) === true && /Read the debrief/.test((await prompt()) ?? ''), String(await prompt()));
+  await page.click('#prompt button');
+  await advance(0.5);
+  const sheet = await page.locator('#stop').innerText();
+  check('it opens beside the world and says it is a draft', (await qw(() => window.__qw.debrief.isOpen())) === true && /Draft/i.test((await page.locator('.stop-status').textContent()) ?? '') && /not reviewed by a product expert/i.test(sheet), await page.locator('.stop-status').textContent());
+  check('it sets what was seen beside what it is called', /In the simulation/i.test(sheet) && /Equinix Fabric/.test(sheet) && /Beyond the easy case/i.test(sheet));
+  check('it lists six offerings, each of which opens', (await page.locator('.debrief-part details').count()) === 6);
+  await page.locator('.debrief-part details summary').first().click();
+  const firstOffering = await page.locator('.debrief-part details').first().innerText();
+  check('an offering says what it is, when it fits, what to ask and what to verify', /What it is/.test(firstOffering) && /When it fits/.test(firstOffering) && /Ask/.test(firstOffering) && /Verify first/.test(firstOffering), firstOffering.slice(0, 120));
+  check('it carries no price and no measured figure', !/[$€£]\s*\d/.test(sheet) && !/\d+\s*(ms|%|percent)/i.test(sheet));
+  const outside = await page.locator('.debrief-part .sources a').evaluateAll((links) => links.map((a) => ({ target: a.target, rel: a.rel, host: new URL(a.href).host })));
+  check('its sources are public pages that open only if clicked, in a window of their own', outside.length >= 3 && outside.every((a) => a.target === '_blank' && /noopener/.test(a.rel) && /equinix\.com$/.test(a.host)), JSON.stringify(outside));
+  check('reading it is noted', (await learned()).done.includes('debrief'));
+  await shot('20b-debrief');
+  await page.keyboard.press('Escape');
+  await advance(0.3);
+  check('Escape closes it', (await qw(() => window.__qw.debrief.isOpen())) === false);
+
   console.log('The tour of what is possible');
   await page.keyboard.press('Escape');
   await page.click('#btn-leave');
@@ -704,17 +727,36 @@ try {
   await page.click('#prompt button');
   await advance(1.5);
   const files = await page.locator('#stop .files a').evaluateAll((links) => Promise.all(links.map(async (a) => { const r = await fetch(a.href); const head = new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)); return { name: a.getAttribute('download'), ok: r.ok, head }; })));
-  check('the library holds two files that download, and both are PDFs', files.length === 2 && files.every((f) => f.ok && f.head === '%PDF-' && /\.pdf$/.test(f.name ?? '')), JSON.stringify(files));
+  check('the library holds three files that download, and all are PDFs', files.length === 3 && files.every((f) => f.ok && f.head === '%PDF-' && /\.pdf$/.test(f.name ?? '')), JSON.stringify(files));
   await page.click('#prompt button');
   await advance(1.5);
-  check('the conversation says plainly that it is a sample', (await tour()).open === 'conversation' && /Sample\. This exchange is scripted/.test((await page.locator('.stop-note').textContent()) ?? ''));
-  await page.click('.talk-choices button:nth-child(2)');
-  await page.click('.talk-choices button:nth-child(1)');
-  await page.click('.talk-choices button:nth-child(1)');
-  const talkNote = (await page.locator('.talk .note').textContent()) ?? '';
-  check('it can be played to an ending, which is an observation and not a score', /verify before promising/.test(talkNote) && !/score|points|\d/.test(talkNote), talkNote);
-  await page.click('.talk-choices button');
-  check('and tried again', (await page.locator('.talk li').count()) === 1 && (await page.locator('.talk-choices button').count()) === 3);
+  check('the practice room says plainly that its customer is scripted', (await tour()).open === 'conversation' && /Working\./.test((await page.locator('.stop-note').textContent()) ?? '') && /scripted/.test((await page.locator('.stop-note').textContent()) ?? ''), await page.locator('.stop-note').textContent());
+  check('it offers three customers, the easy one first', (await page.locator('.practice-pick button').count()) === 3 && /Meridian/.test(await page.locator('.practice-brief').innerText()), await page.locator('.practice-brief').innerText());
+  const said = () => page.locator('.talk li').count();
+  await page.fill('.talk-say input', 'zxqv blorp wibble');
+  await page.keyboard.press('Enter');
+  check('a line it cannot follow gets a human answer, not an error', (await said()) === 3 && !/error|invalid|undefined/i.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  await page.fill('.talk-say input', 'Before anything else, what do you need payments to do?');
+  await page.keyboard.press('Enter');
+  check('a line typed in the seller\'s own words is understood and answered', (await said()) === 5 && /settle the same way/i.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  await page.click('.talk-lines summary');
+  for (let i = 0; i < 14 && !(await page.locator('.practice-summary').count()); i += 1) await page.locator('.talk-choices button').first().click();
+  const summary = (await page.locator('.practice-summary').innerText().catch(() => '')) ?? '';
+  check('it can be played to an ending, which says what the conversation did', /The customer wants to go on/.test(summary) && /The business need · touched/.test(summary) && /What must be verified · touched/.test(summary), summary.slice(0, 200));
+  check('it names the objection that was met and what the answer did', /Objections you met/i.test(summary) && /Why change it/.test(summary), summary.slice(0, 300));
+  check('there is no score, mark or grade anywhere in it', !/score|points|grade|\d\s*\/\s*\d|%/i.test(summary), summary);
+  const [notes] = await Promise.all([page.waitForEvent('download'), page.click('.practice-summary button:has-text("Download my call notes")')]);
+  check('the notes of the call can be taken away', /\.txt$/.test(notes.suggestedFilename()), notes.suggestedFilename());
+  check('playing one to the end, with the simulation finished, completes the course', (await learned()).complete === true && (await learned()).conversations === 1 && (await learned()).elements.verify === true, JSON.stringify(await learned()));
+  await page.click('.practice-pick button:nth-child(2)');
+  check('a harder customer opens: an architect, with a different problem', /Calder/.test(await page.locator('.practice-brief').innerText()) && (await said()) === 1, await page.locator('.practice-brief').innerText());
+  await page.fill('.talk-say input', 'Let me tell you about our platform and its features.');
+  await page.keyboard.press('Enter');
+  check('a pitch typed to the architect is heard as one, and they push back', (await said()) === 3 && /So does a slide/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  await page.fill('.talk-say input', 'I am not here to tell you about our platform. How many clouds and partners does your traffic move between?');
+  await page.keyboard.press('Enter');
+  check('saying what one will not do is not mistaken for doing it', (await said()) === 5 && /Three clouds now/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  await shot('20c-practice');
   await page.click('#prompt button');
   await advance(1.5);
   await page.waitForFunction(() => document.querySelector('.pane-page')?.shadowRoot?.textContent?.includes('Before you meet Meridian'), null, { timeout: 5000 }).catch(() => {});
@@ -725,7 +767,7 @@ try {
   await qw(() => window.__qw.tour.show('trail'));
   await advance(1.5);
   const trailLines = await page.locator('#stop .trail li').allTextContents();
-  check('the trail lists what was opened, in order', trailLines.join('|') === ['Simulations', 'Screening room', 'Library', 'Conversation room', 'Window', 'Your trail'].map((n) => `Opened: ${n}`).join('|'), trailLines.join('|'));
+  check('the trail lists what was opened, in order', trailLines.join('|') === ['Simulations', 'Screening room', 'Library', 'Practice room', 'Window', 'Your trail'].map((n) => `Opened: ${n}`).join('|'), trailLines.join('|'));
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#stop .stop-content > button')]);
   check('and can be taken away as a file', download.suggestedFilename() === 'questworld-trail.txt');
   check('the last stop offers to finish', /Finish the tour/.test((await prompt()) ?? ''), String(await prompt()));
@@ -750,6 +792,51 @@ try {
   if (await page.locator('#btn-confirm-yes').isVisible()) await page.click('#btn-confirm-yes');
   await advance(10);
   check('and Quinn brings the Atrium back when asked', (await program()).ready === 'atrium' && (await tour()).active === true, JSON.stringify(await program()));
+
+  console.log('Launched from a learning system');
+  {
+    // A pretend learning system: the SCORM 1.2 interface, on the window, before the page loads.
+    const lms = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await lms.addInitScript(() => {
+      const values = {};
+      const calls = [];
+      window.__lms = { values, calls };
+      window.API = {
+        LMSInitialize: () => (calls.push('LMSInitialize'), 'true'),
+        LMSFinish: () => (calls.push('LMSFinish'), 'true'),
+        LMSGetValue: (k) => values[k] ?? '',
+        LMSSetValue: (k, v) => ((values[k] = v), calls.push(`set ${k}`), 'true'),
+        LMSCommit: () => (calls.push('LMSCommit'), 'true'),
+        LMSGetLastError: () => '0',
+        LMSGetErrorString: () => '',
+        LMSGetDiagnostic: () => '',
+      };
+    });
+    const lmsProblems = [];
+    lms.on('pageerror', (e) => lmsProblems.push(e.message));
+    await lms.goto(url);
+    await lms.waitForFunction(() => window.__qw);
+    const told = () => lms.evaluate(() => window.__lms);
+    check('the page finds it and tells the learner what will be reported', (await lms.locator('#lms-note').isVisible()) && /Nothing you type or say is sent/.test(await lms.locator('#lms-note').innerText()));
+    check('it opens the session and reports the course as not yet complete', (await told()).calls[0] === 'LMSInitialize' && (await told()).values['cmi.core.lesson_status'] === 'incomplete', JSON.stringify((await told()).values));
+    await lms.click('#btn-practice');
+    await lms.waitForFunction(() => window.__qw.phase() === 'playing');
+    await lms.evaluate(() => window.__qw.advance(9));
+    await lms.waitForSelector('.practice-pick', { timeout: 15000 });
+    check('the way straight to practice opens the practice room', (await lms.locator('.talk li').count()) === 1);
+    await lms.click('.talk-lines summary');
+    for (let i = 0; i < 14 && !(await lms.locator('.practice-summary').count()); i += 1) await lms.locator('.talk-choices button').first().click();
+    const v = (await told()).values;
+    const objective = (id) => { const k = Object.keys(v).find((key) => /^cmi\.objectives\.\d+\.id$/.test(key) && v[key] === id); return k ? v[k.replace(/id$/, 'status')] : undefined; };
+    check('a conversation played to the end is reported as done, with the elements it touched', objective('activity.practice') === 'completed' && objective('element.need') === 'completed' && objective('activity.invisible-city') !== 'completed', JSON.stringify(v));
+    check('the course is still incomplete, because the simulation has not been done', v['cmi.core.lesson_status'] === 'incomplete');
+    check('no score, no pass or fail and none of the words typed are sent', !Object.keys(v).some((k) => /score|comments|suspend_data|interactions/.test(k)) && !Object.values(v).some((x) => /passed|failed/.test(x) || x.length > 60), JSON.stringify(v));
+    await lms.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    const after = await told();
+    check('on leaving, it reports the time and closes the session', /^\d{2,}:\d\d:\d\d$/.test(after.values['cmi.core.session_time'] ?? '') && after.calls.at(-1) === 'LMSFinish', JSON.stringify(after.calls.slice(-4)));
+    check('nothing broke on that page', lmsProblems.length === 0, lmsProblems.join(' | '));
+    await lms.close();
+  }
 
   const q = await qw(() => window.__qw.quality());
   console.log(`\n  render: tier ${q.tier}, ${q.drawCalls} draw calls, ${q.triangles} triangles (software rendering here; frame rate is not meaningful)`);
