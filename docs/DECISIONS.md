@@ -13,7 +13,7 @@ that only concerned it are gone from this list; the ones below describe what exi
 On 5 December 2026 the owner handed over the Quest 001 experience and build brief (v1.1) with a
 storyboard, as the source of truth for Quest 001 and for the white world where it supersedes
 older material. Decisions 35 onward record how it was built and where the build departs from it.
-The brief and storyboard are not in this repository (see open item 9).
+The brief and storyboard are kept out of this repository, by the owner's decision (see item 9).
 
 ## Decided for this prototype
 
@@ -211,9 +211,9 @@ the one the owner saw, so both were closed.
    page therefore still shows Genesis without Quest 001 until the owner runs it. It is a public
    URL with no access control; it is not a pilot environment.
 8. **Subject matter review** of Quest 001's wording before it is shown as sales enablement.
-9. **The brief and storyboard.** They are not committed here: the repository is public, the
-   brief refers to internal business direction, and the storyboard carries conceptual branding.
-   Say if they should be added, or kept in an approved private place.
+9. **The brief and storyboard.** Decided by the owner on 5 December 2026: they stay out of
+   this repository. It is public, the brief refers to internal business direction, and the
+   storyboard carries conceptual branding. Still open: an approved private place to keep them.
 10. **A live Quinn.** Whether to put a live voice agent in front of the scripted Quinn. It needs
     two decisions first: whether a player's voice may be sent to the provider, and a small
     server to issue short-lived session credentials so that no key is in the page.
