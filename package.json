@@ -12,7 +12,8 @@
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
     "handouts": "node scripts/handouts.mjs",
-    "film": "node scripts/film.mjs"
+    "film": "node scripts/film.mjs",
+    "scorm": "node scripts/scorm.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

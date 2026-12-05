@@ -36,6 +36,8 @@ export interface StopPanelHandlers {
   onDebrief(): void;
   /** What this visit has done so far, one line each, oldest first. */
   trail(): string[];
+  /** Where the learner stands in the course. */
+  progress(): { complete: boolean; reported: boolean; parts: { label: string; done: boolean; required: boolean }[] };
   /** What the practice room reports: that a conversation began, and what one touched. */
   practice: PracticeHandlers;
   /** The customer to open the practice room with, if one was asked for. */
@@ -251,13 +253,33 @@ export class StopPanel {
   }
 
   private trail(body: HTMLElement): void {
+    // Where the learner stands: a filled or an open mark and the words, never colour alone.
+    const progress = this.handlers.progress();
+    const parts = el('ul', { class: 'progress', 'aria-label': 'Where you stand in the course' });
+    for (const part of progress.parts) {
+      const item = el('li', { class: part.done ? 'on' : 'off' });
+      item.append(el('span', { class: 'mark', 'aria-hidden': 'true' }, part.done ? '●' : '○'), document.createTextNode(`${part.label}${part.done ? '' : part.required ? ' · still to do' : ' · optional'}`));
+      parts.append(item);
+    }
+    const reported = progress.reported ? ' This is reported to the learning system you came from.' : ' Nobody is told: this was not launched from a learning system.';
+    body.append(parts, el('p', { class: 'stop-aside progress-note' }, `${progress.complete ? 'Course complete.' : 'The course is complete when the simulation is finished and one conversation has been played to an end.'}${reported}`));
     const lines = this.handlers.trail();
     const list = el('ol', { class: 'trail' });
     for (const line of lines) list.append(el('li', {}, line));
     if (!lines.length) list.append(el('li', {}, 'Nothing yet. Open something and it will be here.'));
     const save = el('button', { type: 'button' }, 'Download my trail');
     save.addEventListener('click', () => {
-      const text = [`${PLACE}: my trail`, '(working concept, synthetic content)', '', ...this.handlers.trail().map((l, i) => `${i + 1}. ${l}`), ''].join('\n');
+      const now = this.handlers.progress();
+      const text = [
+        `${PLACE}: my trail`,
+        '(working concept, synthetic content)',
+        '',
+        now.complete ? 'Course complete.' : 'Course not yet complete.',
+        ...now.parts.map((p) => `  ${p.done ? '[x]' : '[ ]'} ${p.label}`),
+        '',
+        ...this.handlers.trail().map((l, i) => `${i + 1}. ${l}`),
+        '',
+      ].join('\n');
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
       const a = el('a', { href: url, download: 'questworld-trail.txt' });
       document.body.append(a);

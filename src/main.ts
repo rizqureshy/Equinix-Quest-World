@@ -27,6 +27,8 @@ import { Overlay } from './ui/Overlay';
 import { DEBRIEF_VIEW, StopPanel } from './ui/StopPanel';
 import { AtriumTour, STOPS } from './tour/AtriumTour';
 import { COMPANY, PLACE } from './brand';
+import { ACTIVITIES, ACTIVITY_WORDS, LearningRecord, REQUIRED } from './learning/LearningRecord';
+import { ScormReporter, findApi } from './learning/Scorm';
 import { endingWords } from './ui/PracticeView';
 import { Canvas } from './world/Canvas';
 import { PlayerMarker } from './world/PlayerMarker';
@@ -284,7 +286,10 @@ function boot(): void {
       bus.emit('companion:cue', { key: 'load-invisible-city', delay: 0.1 });
       void host.load(meridian.id, player.position, player.yaw);
     },
-    opened: (id) => trail(`Opened: ${STOPS[id].name}`),
+    opened: (id) => {
+      trail(`Opened: ${STOPS[id].name}`);
+      if (tour.visited.length === Object.keys(STOPS).length) learning.finish('tour');
+    },
     face: (at) => {
       // The view turns to the stop that was chosen; it does not walk, and any input of the
       // visitor's own stops the turn. Where the sheet takes the right of the screen, the turn
@@ -300,16 +305,38 @@ function boot(): void {
     onEnterSimulation: () => void tour.enterSimulation(),
     onDebrief: () => openDebrief(),
     trail: () => [...trailLog],
+    progress: () => {
+      const state = learning.state;
+      return {
+        complete: state.complete,
+        reported: reporter?.connected ?? false,
+        parts: ACTIVITIES.map((a) => ({ label: ACTIVITY_WORDS[a], done: state.done.includes(a), required: REQUIRED.includes(a) })),
+      };
+    },
     practice: {
       started: () => {},
       finished: (scenario, summary) => {
         // What it touched is noted; what was said is not.
         trail(`Practised: ${scenario.title}. ${endingWords(summary)} Touched ${summary.covered.length} of 5.`);
+        learning.practised(summary.covered);
       },
     },
     practiceScenario: () => null,
     focusWorld,
   });
+  /**
+   * What the learner has done, as facts. It is reported to a learning system only if one
+   * launched this page; on an ordinary visit it goes nowhere.
+   */
+  const learning = new LearningRecord();
+  const lms = findApi(window);
+  const reporter = lms ? new ScormReporter(lms, learning) : null;
+  if (reporter?.connected) {
+    // Said plainly before anything starts, so nobody is recorded without knowing.
+    const note = document.getElementById('lms-note');
+    if (note) note.hidden = false;
+    window.addEventListener('pagehide', () => reporter.finish());
+  }
   /** The debrief: what the simulation showed, beside the real portfolio. Open over anything. */
   let debriefOpen = false;
   let debriefRead = false;
@@ -320,6 +347,7 @@ function boot(): void {
     debriefOpen = true;
     debriefRead = true;
     trail('Read: the debrief');
+    learning.finish('debrief');
     bus.emit('quest:changed', {});
   }
   function closeDebrief(): boolean {
@@ -579,7 +607,11 @@ function boot(): void {
     beatLog.push(`${b.kind}: ${b.title}`);
     // The Trail: what was reached and what was realized. No words of the visitor's are in it.
     if (b.kind === 'thought') trail(`Realized: "${b.title}"`);
-    else if (b.kind === 'ending') trail(`Finished: ${b.label}`);
+    else if (b.kind === 'ending') {
+      trail(`Finished: ${b.label}`);
+      // The ending card of Quest 001 is the simulation finished, by either route.
+      if (story.active) learning.finish('invisible-city');
+    }
     else if (b.label !== PLACE) trail(`${b.label}: ${b.title}`);
     hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind));
   });
@@ -839,6 +871,7 @@ function boot(): void {
         start: () => enter(null, false, true),
       },
       startDemo: () => enter(null, true),
+      learning: () => ({ ...learning.state, reporting: reporter?.connected ?? false, standard: reporter?.version ?? null }),
       debrief: { open: () => openDebrief(), close: () => closeDebrief(), isOpen: () => debriefOpen, offered: () => debriefOffer() !== null },
       visit: () => visits.load(),
       confirming: () => hud.confirmOpen,
