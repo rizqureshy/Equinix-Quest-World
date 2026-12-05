@@ -816,6 +816,14 @@ input[type='checkbox'] {
   .beat-label {
     letter-spacing: 0.16em;
   }
+  /* Four controls on one line of a phone, whatever the View button is saying. */
+  .topbar {
+    gap: 0.3rem;
+  }
+  .topbar button {
+    font-size: 0.74rem;
+    padding: 0.35rem 0.55rem;
+  }
   .mic-label {
     display: none;
   }
