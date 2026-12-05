@@ -26,6 +26,8 @@ import { Hud } from './ui/Hud';
 import { Overlay } from './ui/Overlay';
 import { StopPanel } from './ui/StopPanel';
 import { AtriumTour, STOPS } from './tour/AtriumTour';
+import { COMPANY, PLACE } from './brand';
+import { endingWords } from './ui/PracticeView';
 import { Canvas } from './world/Canvas';
 import { PlayerMarker } from './world/PlayerMarker';
 import { FOG_DENSITY } from './world/palette';
@@ -86,6 +88,12 @@ function boot(): void {
   /** True for a visit entered as the tour of what this place can do. It keeps no place either. */
   let touring = false;
   /** What this visit has done, one line each, for the Trail. Held in memory only. */
+  // The company name above the title comes from the one brand setting; with none, the line goes.
+  const eyebrow = document.querySelector<HTMLElement>('#title .eyebrow');
+  if (eyebrow) {
+    eyebrow.textContent = COMPANY;
+    eyebrow.hidden = !COMPANY;
+  }
   const trailLog: string[] = [];
   const trail = (line: string): void => {
     if (trailLog[trailLog.length - 1] !== line) trailLog.push(line);
@@ -291,6 +299,14 @@ function boot(): void {
     onClose: () => void tour.close(),
     onEnterSimulation: () => void tour.enterSimulation(),
     trail: () => [...trailLog],
+    practice: {
+      started: () => {},
+      finished: (scenario, summary) => {
+        // What it touched is noted; what was said is not.
+        trail(`Practised: ${scenario.title}. ${endingWords(summary)} Touched ${summary.covered.length} of 5.`);
+      },
+    },
+    practiceScenario: () => null,
     focusWorld,
   });
   /** What "everything that can be done right now" is, wherever the visitor is. */
@@ -536,7 +552,7 @@ function boot(): void {
     // The Trail: what was reached and what was realized. No words of the visitor's are in it.
     if (b.kind === 'thought') trail(`Realized: "${b.title}"`);
     else if (b.kind === 'ending') trail(`Finished: ${b.label}`);
-    else if (b.label !== 'Equinix QuestWorld') trail(`${b.label}: ${b.title}`);
+    else if (b.label !== PLACE) trail(`${b.label}: ${b.title}`);
     hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind));
   });
   bus.on('quest:changed', () => (visitDirty = true));

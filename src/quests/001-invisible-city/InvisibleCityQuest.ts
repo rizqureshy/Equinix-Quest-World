@@ -1,3 +1,4 @@
+import { SELLER } from '../../brand';
 import * as THREE from 'three';
 import type { EventBus, WorldEvents } from '../../core/EventBus';
 import type { InteractionSystem, Interactable } from '../../core/Interaction';
@@ -821,7 +822,7 @@ export class InvisibleCityQuest {
     if (!this.ready) return null;
     const showCapacity = this.quest.allows('connect') || this.model.activeLinks.length > 0;
     return {
-      role: this.model.role === 'seller' ? 'You are an Equinix seller' : "You are Meridian Financial's CTO",
+      role: this.model.role === 'seller' ? `You are ${SELLER}` : "You are Meridian Financial's CTO",
       capacity: showCapacity ? { left: this.model.creditsRemaining, total: CAPACITY } : null,
       lens: this.model.lensEnabled,
     };

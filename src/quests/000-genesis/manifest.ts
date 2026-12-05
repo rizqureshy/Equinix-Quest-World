@@ -1,3 +1,4 @@
+import { PLACE } from '../../brand';
 import type { QuestManifest } from '../../core/QuestRuntime';
 
 /** How far from where they arrive the player may wander. The white goes on; the walk does not. */
@@ -111,11 +112,11 @@ export const genesisManifest: QuestManifest = {
     'colonnade-ready': ['There it is. Walk through, if you like.'],
     // The Atrium: Quinn shows what this place can do. Each line is said once, when its stop is first opened.
     'load-atrium': ['Let me show you round.'],
-    'atrium-ready': ['Welcome to Equinix QuestWorld.', 'Everything here is something this place can do.', 'Click any one of them. Or let me take you round.'],
+    'atrium-ready': [`Welcome to ${PLACE}.`, 'Everything here is something this place can do.', 'Click any one of them. Or let me take you round.'],
     'atrium-simulation': ['A whole business, small enough to walk around.', "You don't read about its problem. You step in and find it."],
     'atrium-film': ["A screening room. This one I filmed myself, in the Invisible City."],
     'atrium-library': ['Things to take with you. They are yours. They download.'],
-    'atrium-conversation': ['A conversation to practise. The customer talks back.', 'This one is scripted. A live one would listen.'],
+    'atrium-conversation': ['A room to practise in. The customer answers, and pushes back.', 'This one is scripted. A live one would listen.'],
     'atrium-window': ['A window. A page can open here without you leaving.'],
     'atrium-trail': ["And this is you. Where you've been, what you noticed."],
     'atrium-done': ["That's the tour. Ask me for any of it, whenever you like."],

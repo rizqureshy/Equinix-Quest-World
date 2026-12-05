@@ -1,5 +1,6 @@
 import type { StopView } from '../tour/AtriumTour';
-import { CONVERSATION, CUSTOMER } from '../tour/conversation';
+import { PLACE } from '../brand';
+import { PracticeView, type PracticeHandlers } from './PracticeView';
 import { assetUrl } from '../world/assets';
 
 export interface StopPanelHandlers {
@@ -7,6 +8,10 @@ export interface StopPanelHandlers {
   onEnterSimulation(): void;
   /** What this visit has done so far, one line each, oldest first. */
   trail(): string[];
+  /** What the practice room reports: that a conversation began, and what one touched. */
+  practice: PracticeHandlers;
+  /** The customer to open the practice room with, if one was asked for. */
+  practiceScenario(): string | null;
   /** Returns keyboard focus to the world after a button here has been used. */
   focusWorld(): void;
 }
@@ -115,38 +120,7 @@ export class StopPanel {
   }
 
   private conversation(body: HTMLElement): void {
-    const log = el('ol', { class: 'talk', 'aria-live': 'polite' });
-    const choices = el('div', { class: 'talk-choices' });
-    body.append(log, choices);
-    const turn = (key: string): void => {
-      const t = CONVERSATION[key];
-      const line = el('li', { class: 'them' });
-      line.append(el('span', { class: 'who' }, CUSTOMER), document.createTextNode(t.customer));
-      log.append(line);
-      choices.replaceChildren();
-      if (t.choices) {
-        for (const c of t.choices) {
-          const say = el('button', { type: 'button' }, c.say);
-          say.addEventListener('click', () => {
-            const mine = el('li', { class: 'you' });
-            mine.append(el('span', { class: 'who' }, 'You'), document.createTextNode(c.say));
-            log.append(mine);
-            turn(c.to);
-          });
-          choices.append(say);
-        }
-      } else {
-        if (t.note) log.append(el('li', { class: 'note' }, t.note));
-        const again = el('button', { type: 'button' }, 'Try another opening');
-        again.addEventListener('click', () => {
-          log.replaceChildren();
-          turn('start');
-        });
-        choices.append(again);
-      }
-      log.scrollTop = log.scrollHeight;
-    };
-    turn('start');
+    new PracticeView(body, this.handlers.practice, this.handlers.practiceScenario());
   }
 
   private window(body: HTMLElement): void {
@@ -176,7 +150,7 @@ export class StopPanel {
     if (!lines.length) list.append(el('li', {}, 'Nothing yet. Open something and it will be here.'));
     const save = el('button', { type: 'button' }, 'Download my trail');
     save.addEventListener('click', () => {
-      const text = ['Equinix QuestWorld: my trail', '(working concept, synthetic content)', '', ...this.handlers.trail().map((l, i) => `${i + 1}. ${l}`), ''].join('\n');
+      const text = [`${PLACE}: my trail`, '(working concept, synthetic content)', '', ...this.handlers.trail().map((l, i) => `${i + 1}. ${l}`), ''].join('\n');
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
       const a = el('a', { href: url, download: 'questworld-trail.txt' });
       document.body.append(a);

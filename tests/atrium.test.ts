@@ -4,7 +4,7 @@ import { EventBus, type WorldEvents } from '../src/core/EventBus';
 import { ProgramHost, type Program } from '../src/programs/Program';
 import { Atrium, STOP_IDS, isStop, type StopId } from '../src/programs/Atrium';
 import { AtriumTour, STOPS } from '../src/tour/AtriumTour';
-import { CONVERSATION } from '../src/tour/conversation';
+import { PLACE } from '../src/brand';
 import { parseRequest } from '../src/operator/intents';
 import { genesisManifest } from '../src/quests/000-genesis/manifest';
 
@@ -85,7 +85,8 @@ describe('The tour of the Atrium', () => {
     const { beats, arrive } = make();
     arrive();
     expect(beats.length).toBe(1);
-    expect(beats[0].label).toBe('Equinix QuestWorld');
+    expect(beats[0].label).toBe(PLACE);
+    expect(PLACE).toBe('Equinix QuestWorld');
     expect(beats[0].kind).toBe('chapter');
   });
 
@@ -140,7 +141,7 @@ describe('The tour of the Atrium', () => {
     expect(tour.view).toBeNull();
     tour.show('conversation');
     expect(atrium.active).toBe('conversation');
-    expect(tour.view).toMatchObject({ id: 'conversation', index: 4, total: 6, status: 'sample' });
+    expect(tour.view).toMatchObject({ id: 'conversation', index: 4, total: 6, status: 'working' });
     expect(tour.close()).toBe(true);
     expect(atrium.active).toBeNull();
     expect(tour.view).toBeNull();
@@ -189,8 +190,8 @@ describe('What the stops say', () => {
       expect(stop.statusNote.startsWith(stop.status === 'working' ? 'Working.' : 'Sample.'), id).toBe(true);
       expect(stop.body.length, id).toBeGreaterThan(0);
     }
-    // The two that would need a live service or an outside site are not passed off as built.
-    expect(STOPS.conversation.status).toBe('sample');
+    // What would need a live service or an outside site is not passed off as built.
+    expect(STOPS.conversation.statusNote).toMatch(/scripted.*live customer.*is not built/);
     expect(STOPS.window.status).toBe('sample');
   });
 
@@ -202,38 +203,9 @@ describe('What the stops say', () => {
   it('makes no claim of a number: no speeds, savings or percentages anywhere in the tour', () => {
     const text = [
       ...Object.values(STOPS).flatMap((s) => [s.title, s.statusNote, ...s.body]),
-      ...Object.values(CONVERSATION).flatMap((t) => [t.customer, t.note ?? '', ...(t.choices?.map((c) => c.say) ?? [])]),
     ].join(' ');
     expect(text).not.toMatch(/\d+\s*(ms|milliseconds|%|percent|x faster)/i);
     expect(text).not.toMatch(/\$\s*\d/);
-  });
-});
-
-describe('The practice conversation', () => {
-  it('always leads somewhere: every choice goes to a turn that exists', () => {
-    for (const [key, turn] of Object.entries(CONVERSATION)) {
-      for (const c of turn.choices ?? []) expect(CONVERSATION[c.to], `${key} -> ${c.to}`).toBeDefined();
-    }
-  });
-
-  it('ends every path with an observation, and never with a score', () => {
-    const endings = Object.values(CONVERSATION).filter((t) => !t.choices);
-    expect(endings.length).toBeGreaterThanOrEqual(4);
-    for (const end of endings) {
-      expect(end.note?.length ?? 0).toBeGreaterThan(20);
-      expect(end.note).not.toMatch(/score|points|correct|wrong|\d/i);
-    }
-  });
-
-  it('can be played from the start to every ending', () => {
-    const reached = new Set<string>();
-    const walk = (key: string): void => {
-      if (reached.has(key)) return;
-      reached.add(key);
-      for (const c of CONVERSATION[key].choices ?? []) walk(c.to);
-    };
-    walk('start');
-    expect([...reached].sort()).toEqual(Object.keys(CONVERSATION).sort());
   });
 });
 

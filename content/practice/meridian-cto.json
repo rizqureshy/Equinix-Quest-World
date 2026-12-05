@@ -1,0 +1,113 @@
+{
+  "id": "meridian-cto",
+  "title": "The CTO next door",
+  "tab": "CTO",
+  "level": "A first conversation",
+  "customer": { "name": "Meridian's CTO", "role": "Chief Technology Officer", "company": "Meridian Financial (invented)" },
+  "situation": "You saw this company in the simulation. Its payments work but are less predictable than it would like, and its payment processor is in the same facility. The CTO does not know that yet, and has not asked you for anything.",
+  "unclear": "I am not sure what you are asking me. Say it another way?",
+  "start": "open",
+  "beats": {
+    "open": {
+      "customer": "Payments work. They are just less predictable than I would like. So, why are you here?",
+      "replies": [
+        { "move": "ask-need", "say": "What do you need payments to do that they do not do today?", "to": "need", "covers": ["need"], "note": "Opened by asking what they need." },
+        { "move": "pitch", "say": "We have a platform that fixes that.", "to": "pitched", "note": "Led with a product before the need had been said." },
+        { "move": "fact", "say": "Did you know your payment processor is in the same facility as you?", "to": "fact", "note": "Offered a true fact before the need it answers." }
+      ]
+    },
+    "pitched": {
+      "customer": "Everyone who sits in that chair says so. You have not asked what I am trying to do.",
+      "replies": [
+        { "move": "ask-need", "say": "That is fair. What are you trying to do?", "to": "need", "covers": ["need"], "note": "Recovered by asking.", "cues": ["what are you trying"] },
+        { "move": "pitch", "say": "Let me walk you through the features first.", "to": "stalled-pitch", "cues": ["walk you through"] }
+      ]
+    },
+    "stalled-pitch": {
+      "customer": "I have a board paper to write. Send me something and I will look at it.",
+      "ending": "stalls"
+    },
+    "fact": {
+      "customer": "I did not. Is that useful? I am not sure what you would do with it.",
+      "replies": [
+        { "move": "ask-need", "say": "It may be. First, what do you need payments to do?", "to": "need", "covers": ["need"], "note": "Went back for the need." },
+        { "move": "promise", "say": "It means we can make your payments faster.", "to": "promise-early", "note": "Turned a fact into a promise." }
+      ]
+    },
+    "need": {
+      "customer": "To settle the same way every time. The board asks me why they do not, and I cannot say.",
+      "replies": [
+        { "move": "ask-dependency", "say": "Which partner does that depend on most?", "to": "dependency", "covers": ["dependency"], "note": "Asked who it depends on." },
+        { "move": "ask-impact", "say": "What happens when the board asks and you cannot say?", "to": "impact", "note": "Asked what it costs them not to know." },
+        { "move": "promise", "say": "We can guarantee it settles faster.", "to": "promise-early", "note": "Promised a result before anything had been checked." }
+      ]
+    },
+    "impact": {
+      "customer": "I look as if I do not know my own systems. Then they ask what it would cost to find out.",
+      "replies": [
+        { "move": "ask-dependency", "say": "Which partner does settlement depend on most?", "to": "dependency", "covers": ["dependency"], "note": "Asked who it depends on." },
+        { "move": "promise", "say": "We will fix that for you.", "to": "promise-early", "note": "Promised a result before anything had been checked." }
+      ]
+    },
+    "promise-early": {
+      "customer": "Can you? What would you have to check before you could promise me that?",
+      "objection": "Can you promise that?",
+      "replies": [
+        { "move": "offer-verify", "say": "You are right, I cannot promise it yet. I would need to find out who settlement depends on and where they are.", "to": "dependency", "covers": ["verify"], "note": "Took the promise back and said what must be checked." },
+        { "move": "promise", "say": "Trust me, it will be faster.", "to": "stalled-promise" }
+      ]
+    },
+    "stalled-promise": {
+      "customer": "Then put it in writing, with the figure. I will wait.",
+      "ending": "stalls"
+    },
+    "dependency": {
+      "customer": "Our payment processor. Strange thing: I am told they are in the same building as us.",
+      "replies": [
+        { "move": "explore-connection", "say": "Then there may be a shorter way between you. Would that be worth looking at together?", "to": "works-today", "covers": ["connection"], "note": "Named one connection to explore, as a question." },
+        { "move": "pitch", "say": "Perfect. I will send a quote for a private connection.", "to": "quote", "note": "Went to a quote before the customer could see why." }
+      ]
+    },
+    "quote": {
+      "customer": "A quote for what? I do not know yet that it would change anything.",
+      "replies": [
+        { "move": "explore-connection", "say": "You are right. Before any quote: would a shorter way between you and the processor be worth exploring?", "to": "works-today", "covers": ["connection"], "note": "Stepped back from the quote to the idea." },
+        { "move": "promise", "say": "It will change everything. Payments will be faster.", "to": "stalled-promise" }
+      ]
+    },
+    "works-today": {
+      "customer": "It works today over the internet. Why would I change something that works?",
+      "objection": "It works today. Why change it?",
+      "replies": [
+        { "move": "acknowledge", "say": "It does work, and nothing says that route is a bad one. The question is whether you can see it and explain it. Can you, today?", "to": "outcome", "covers": ["outcome"], "note": "Granted what works, and tied the change to what they said they need.", "cues": ["can you see", "explain it"] },
+        { "move": "dismiss", "say": "The public internet is unreliable. You should not run payments over it.", "to": "dismissed", "note": "Ran down what the customer has." }
+      ]
+    },
+    "dismissed": {
+      "customer": "It has carried them for years. That is not a reason.",
+      "replies": [
+        { "move": "acknowledge", "say": "You are right, it has. What it cannot do is show you the whole route. Would being able to explain it to the board matter?", "to": "outcome", "covers": ["outcome"], "note": "Recovered: granted what works and went back to their need." },
+        { "move": "dismiss", "say": "It is still a bad idea.", "to": "stalled-pitch", "cues": ["still"] }
+      ]
+    },
+    "outcome": {
+      "customer": "No. That is rather the point. If I could see it the whole way, I could answer the board.",
+      "replies": [
+        { "move": "offer-verify", "say": "Then before I promise anything, let us confirm the processor can connect to you there, and what it would take.", "to": "close", "covers": ["verify"], "note": "Offered to verify before promising." },
+        { "move": "promise", "say": "Great. Then this will make your payments predictable.", "to": "promise-late", "note": "Promised the outcome instead of offering to check it." }
+      ]
+    },
+    "promise-late": {
+      "customer": "Will it? You have not checked a thing yet.",
+      "objection": "You have not checked a thing yet.",
+      "replies": [
+        { "move": "offer-verify", "say": "You are right. First we confirm the processor can connect, and then we test it.", "to": "close", "covers": ["verify"], "note": "Took the promise back and said what must be checked." },
+        { "move": "promise", "say": "I am certain. It definitely will.", "to": "stalled-promise" }
+      ]
+    },
+    "close": {
+      "customer": "Yes. Show me what you would need to check, and bring your engineer.",
+      "ending": "continues"
+    }
+  }
+}

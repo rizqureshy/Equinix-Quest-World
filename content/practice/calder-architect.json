@@ -1,0 +1,114 @@
+{
+  "id": "calder-architect",
+  "title": "The architect with three clouds",
+  "tab": "Architect",
+  "level": "Harder: several cities, several clouds",
+  "customer": { "name": "Calder's network architect", "role": "Head of Network Architecture", "company": "Calder Logistics (invented)" },
+  "situation": "Calder runs warehouses and ordering systems from three cities. It uses three cloud providers and a carrier's wide-area network, and it already has a private link to its main cloud, ordered through that carrier. The architect is technical, busy and has heard promises before.",
+  "unclear": "I do not follow. Put that more plainly?",
+  "start": "open",
+  "beats": {
+    "open": {
+      "customer": "I have twenty minutes. We already have a private link to our main cloud through our carrier. What is it you think we are missing?",
+      "replies": [
+        { "move": "ask-need", "say": "Maybe nothing. What is on your list for the network this year?", "to": "list", "covers": ["need"], "note": "Did not assume a gap; asked what they are working on." },
+        { "move": "ask-dependency", "say": "How many clouds and partners does your traffic actually move between?", "to": "clouds", "covers": ["dependency"], "note": "Asked for the shape of what they depend on." },
+        { "move": "pitch", "say": "Our platform connects you to every cloud in minutes.", "to": "pitched", "note": "Answered a sceptical question with a product line.", "cues": ["every cloud", "in minutes"] }
+      ]
+    },
+    "pitched": {
+      "customer": "So does a slide. I asked what we are missing.",
+      "replies": [
+        { "move": "ask-need", "say": "Fair. I do not know yet. What is on your list for the network this year?", "to": "list", "covers": ["need"], "note": "Recovered by asking." },
+        { "move": "pitch", "say": "Let me show you our architecture diagram.", "to": "stalled", "cues": ["diagram", "show you"] }
+      ]
+    },
+    "stalled": {
+      "customer": "We are out of time. Send it to my inbox.",
+      "ending": "stalls"
+    },
+    "list": {
+      "customer": "Two things. A second and a third cloud are arriving whether I like it or not, and the warehouses in the other two cities complain every time data moves between providers.",
+      "replies": [
+        { "move": "ask-dependency", "say": "When data moves between providers today, what path does it take?", "to": "path", "covers": ["dependency"], "note": "Asked for the path instead of guessing it." },
+        { "move": "promise", "say": "We will cut that delay for you.", "to": "promised", "note": "Promised a result before seeing the path." }
+      ]
+    },
+    "clouds": {
+      "customer": "Three clouds now, a dozen partners, sites in three cities. The private link covers one cloud from one city.",
+      "replies": [
+        { "move": "ask-dependency", "say": "And traffic between the clouds: where does that go?", "to": "path", "note": "Asked for the path instead of guessing it." },
+        { "move": "ask-need", "say": "Which of those is causing you the most trouble this year?", "to": "list", "covers": ["need"], "note": "Asked which part of it matters." },
+        { "move": "pitch", "say": "Then you need our platform in all three cities.", "to": "pitched", "note": "Went to a product before the problem was said.", "cues": ["you need our"] }
+      ]
+    },
+    "promised": {
+      "customer": "Everyone will. On what evidence?",
+      "objection": "On what evidence?",
+      "replies": [
+        { "move": "offer-verify", "say": "None yet. I would need to see the path it takes today before I say anything about it.", "to": "path", "covers": ["verify"], "note": "Took the promise back and asked to see the facts.", "cues": ["none yet", "need to see"] },
+        { "move": "promise", "say": "Our customers always see an improvement. I guarantee it.", "to": "stalled" }
+      ]
+    },
+    "path": {
+      "customer": "Honestly? Back through our own data centre, then out again. It is a long way round, and I could not draw it for you from memory.",
+      "replies": [
+        { "move": "explore-connection", "say": "Would it be worth looking at where those clouds and your sites could meet directly, instead of through your data centre?", "to": "carrier", "covers": ["connection"], "note": "Named the connection to explore, as a question." },
+        { "move": "pitch", "say": "That is exactly what our product solves.", "to": "carrier", "note": "Claimed the answer before the alternative had been heard.", "cues": ["exactly what", "solves"] }
+      ]
+    },
+    "carrier": {
+      "customer": "Why would I not just order another private link from each cloud through my carrier? It is what we did the first time, and it works.",
+      "objection": "Why not the cloud's own private link through my carrier?",
+      "replies": [
+        { "move": "compare-honestly", "say": "That works well for one cloud from one place. With three clouds and three cities, how many of those links would you be ordering and running?", "to": "count", "note": "Granted that their way works, then asked about the whole of the problem." },
+        { "move": "dismiss", "say": "Carrier links are slow to provision and expensive.", "to": "contract", "note": "Ran down the alternative without knowing their terms." }
+      ]
+    },
+    "contract": {
+      "customer": "Ours took a while, yes. Expensive compared with what? You have not seen my contract.",
+      "replies": [
+        { "move": "cost-value", "say": "Fair. I do not know your contract. Could we set what three more of those would cost you against one place to meet all three clouds?", "to": "count", "note": "Recovered: admitted not knowing, and proposed an honest comparison.", "cues": ["three more"] },
+        { "move": "dismiss", "say": "Trust me, it is always more expensive.", "to": "stalled", "cues": ["always"] }
+      ]
+    },
+    "count": {
+      "customer": "Each cloud, from each city. More than I want to run. And cloud to cloud would still go through me.",
+      "replies": [
+        { "move": "explore-connection", "say": "So the thing to explore is one place where your sites and all three clouds meet, with routing between the clouds that does not come back through your data centre. What would that change for the warehouses?", "to": "outcome", "covers": ["connection", "outcome"], "note": "Put the connection and what it could change into one question.", "cues": ["what would that change"] },
+        { "move": "promise", "say": "Exactly. We will make that all go away.", "to": "promised-late", "note": "Promised the outcome instead of asking about it.", "cues": ["go away"] }
+      ]
+    },
+    "promised-late": {
+      "customer": "Will you. I have been promised that before.",
+      "objection": "I have been promised that before.",
+      "replies": [
+        { "move": "offer-verify", "say": "Then no promises. Let us map your real flows and test one path before you change anything.", "to": "room", "covers": ["verify"], "note": "Answered doubt with an offer to test, not with more assurance." },
+        { "move": "promise", "say": "This time it is guaranteed.", "to": "stalled" }
+      ]
+    },
+    "outcome": {
+      "customer": "Shorter paths between providers, in principle, and fewer things for my team to run. In principle. I have been promised that before.",
+      "objection": "I have been promised that before.",
+      "replies": [
+        { "move": "offer-verify", "say": "Then no promises. Let us map your real flows, check which of your clouds and partners can be reached from the cities you are in, and test one path before you change anything.", "to": "room", "covers": ["verify"], "note": "Answered doubt with an offer to test, not with more assurance." },
+        { "move": "promise", "say": "This time it is guaranteed.", "to": "stalled", "note": "Answered doubt with more assurance." }
+      ]
+    },
+    "room": {
+      "customer": "That I can live with. Who do you need in the room?",
+      "replies": [
+        { "move": "ask-stakeholders", "say": "Whoever owns the cloud accounts and whoever owns the carrier contract. Who would have to agree?", "to": "close", "note": "Asked who else has to agree." },
+        { "move": "pitch", "say": "Just you. I will send the order form.", "to": "slow-down", "note": "Tried to close before the test.", "cues": ["just you"] }
+      ]
+    },
+    "slow-down": {
+      "customer": "Slow down. Send me the flow map first, and we will see.",
+      "ending": "continues"
+    },
+    "close": {
+      "customer": "The cloud platform team and procurement. I will set it up. Bring the map.",
+      "ending": "continues"
+    }
+  }
+}

@@ -1479,6 +1479,126 @@ input[type='checkbox'] {
   line-height: 1.5;
 }
 
+/* The practice room. */
+.practice-pick {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+.practice-pick button {
+  flex: 1;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8rem;
+}
+/* The chosen customer is marked by a rule under it and heavier ink, not by colour alone. */
+.practice-pick button[aria-pressed='true'] {
+  font-weight: 600;
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+.practice-brief {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.practice-brief strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+#stop[data-stop='conversation'] .talk {
+  max-height: min(15rem, 30vh);
+}
+.talk-say {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.talk-say input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.talk-say input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.talk-lines summary {
+  padding: 0.25rem 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.talk-lines[open] summary {
+  margin-bottom: 0.35rem;
+}
+.practice-summary {
+  margin-top: 0.3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.practice-summary h3,
+.practice-summary h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.practice-summary h4 {
+  margin-top: 0.6rem;
+}
+.practice-summary p,
+.practice-summary li {
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.practice-summary p {
+  margin: 0 0 0.4rem;
+}
+.practice-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.practice-summary .elements .mark {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--red);
+}
+.practice-summary .elements .off {
+  color: var(--ink-soft);
+}
+.practice-summary .met li {
+  margin-bottom: 0.25rem;
+}
+.practice-summary .met .said {
+  font-style: italic;
+}
+.practice-summary .next {
+  margin-top: 0.6rem;
+  padding-left: 0.65rem;
+  border-left: 2px solid var(--red);
+}
+.practice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.practice-actions button {
+  flex: 1 1 auto;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+}
+
 /* A film, a page or a conversation wants more room than a card does. */
 @media (min-width: 1001px) {
   #side:has(#stop[data-stop='film']),

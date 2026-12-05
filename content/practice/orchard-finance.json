@@ -1,0 +1,95 @@
+{
+  "id": "orchard-finance",
+  "title": "The finance director who was not asked",
+  "tab": "Finance",
+  "level": "Harder: the person who pays, not the person who asked",
+  "customer": { "name": "Orchard Row's finance director", "role": "Finance Director", "company": "Orchard Row Clinics (invented)" },
+  "situation": "Orchard Row is a group of clinics. Scans travel from the clinics to an outside reading service, and its records sit with a cloud vendor. The head of IT wants private connections and has sent you to the finance director, who approves the spend, did not ask for the meeting, and believes the internet is good enough.",
+  "unclear": "You have lost me. Say that in plain terms?",
+  "start": "open",
+  "beats": {
+    "open": {
+      "customer": "My head of IT wants to spend money on private connections. The internet costs us almost nothing and it works. Convince me.",
+      "replies": [
+        { "move": "ask-need", "say": "I would rather not try to convince you yet. What made your head of IT ask?", "to": "trigger", "covers": ["need"], "note": "Declined to sell, and asked what started it." },
+        { "move": "dismiss", "say": "The internet is not reliable enough for health data.", "to": "audits", "note": "Ran down what the customer has." },
+        { "move": "pitch", "say": "Let me show you what our platform offers.", "to": "brochure", "note": "Answered 'convince me' with a product.", "cues": ["let me show you"] }
+      ]
+    },
+    "audits": {
+      "customer": "We have run on it for six years and passed every audit. Try again.",
+      "replies": [
+        { "move": "acknowledge", "say": "Understood, and that counts for a lot. So what made your head of IT ask for something different?", "to": "trigger", "covers": ["need"], "note": "Recovered: granted what works and asked what started it.", "cues": ["what made", "something different"] },
+        { "move": "dismiss", "say": "Audits do not measure performance. It is still not reliable.", "to": "stalled", "cues": ["still"] }
+      ]
+    },
+    "brochure": {
+      "customer": "I did not ask for a brochure.",
+      "replies": [
+        { "move": "ask-need", "say": "No. What made your head of IT ask for this?", "to": "trigger", "covers": ["need"], "note": "Recovered by asking." },
+        { "move": "pitch", "say": "It will only take five minutes to go through the features.", "to": "stalled", "cues": ["five minutes", "go through"] }
+      ]
+    },
+    "stalled": {
+      "customer": "I think we are done. Send whatever you have to IT.",
+      "ending": "stalls"
+    },
+    "trigger": {
+      "customer": "Imaging. Scans go from the clinics to a specialist reading service, and some mornings they crawl. Radiologists wait. Patients wait.",
+      "replies": [
+        { "move": "ask-impact", "say": "What does a slow morning cost you?", "to": "cost", "note": "Asked what the problem costs, in their terms." },
+        { "move": "ask-dependency", "say": "Who is the reading service, and where do they receive those scans?", "to": "dependency", "covers": ["dependency"], "note": "Asked who it depends on, and where they are." },
+        { "move": "promise", "say": "We will eliminate those slow mornings.", "to": "promised", "note": "Promised a result before anything had been checked." }
+      ]
+    },
+    "cost": {
+      "customer": "Idle specialists and rebooked patients. I could put a figure on that. Nobody has asked me to.",
+      "replies": [
+        { "move": "ask-dependency", "say": "I may ask you to. First: who is the reading service, and where do they receive those scans?", "to": "dependency", "covers": ["dependency"], "note": "Asked who it depends on, and where they are." },
+        { "move": "promise", "say": "Whatever the figure is, we will eliminate it.", "to": "promised", "note": "Promised a result before anything had been checked." }
+      ]
+    },
+    "promised": {
+      "customer": "Will you. And if you do not, do I get my money back?",
+      "objection": "And if it does not work?",
+      "replies": [
+        { "move": "offer-verify", "say": "That was too fast. I cannot promise it until we find out where the scans go and why some mornings are slow.", "to": "dependency", "covers": ["verify"], "note": "Took the promise back and said what must be found out." },
+        { "move": "promise", "say": "It will work. I guarantee it.", "to": "stalled" }
+      ]
+    },
+    "dependency": {
+      "customer": "An outside reading service. I am told that they and our cloud vendor are both in data centres your company runs. I do not know what that means for me.",
+      "replies": [
+        { "move": "explore-connection", "say": "It means there may be a private path from your clinics' hub to both of them. Worth exploring; not yet worth buying.", "to": "price", "covers": ["connection"], "note": "Named the connection to explore, and did not oversell it." },
+        { "move": "promise", "say": "It means we can make the scans fast every morning.", "to": "promised", "note": "Turned a fact into a promise." }
+      ]
+    },
+    "price": {
+      "customer": "So what does it cost, and how do I know it is worth it?",
+      "objection": "What does it cost, and is it worth it?",
+      "replies": [
+        { "move": "cost-value", "say": "I will get you a real price. To know whether it is worth it, we would set it against the figure you said you could put on a slow morning. Could we build that comparison together?", "to": "prove", "covers": ["outcome"], "note": "Did not invent a price, and tied the value to the customer's own figure." },
+        { "move": "promise", "say": "It pays for itself within months.", "to": "whose-months", "note": "Quoted a payback nobody had measured." }
+      ]
+    },
+    "whose-months": {
+      "customer": "Whose months? You have not seen a single one of my numbers.",
+      "replies": [
+        { "move": "cost-value", "say": "You are right. I should not have said that. Could we set a real price against your own figure for a slow morning?", "to": "prove", "covers": ["outcome"], "note": "Recovered: withdrew the claim and went to the customer's own numbers." },
+        { "move": "promise", "say": "It is what our customers typically see. I am certain of it.", "to": "stalled" }
+      ]
+    },
+    "prove": {
+      "customer": "Fine. But I am not approving anything on a theory. Prove it.",
+      "objection": "Prove it.",
+      "replies": [
+        { "move": "offer-verify", "say": "Agreed. We confirm that both parties can connect, run one clinic's scans over a private path for a few weeks, and measure the mornings. Then you decide, with your own numbers.", "to": "close", "covers": ["verify"], "note": "Answered 'prove it' with a test the customer can judge." },
+        { "move": "promise", "say": "You have my word that it works.", "to": "stalled", "note": "Answered 'prove it' with assurance.", "cues": ["my word"] }
+      ]
+    },
+    "close": {
+      "customer": "A test, judged on my own numbers. That I can take to the board. Talk to my head of IT and come back with the price.",
+      "ending": "continues"
+    }
+  }
+}

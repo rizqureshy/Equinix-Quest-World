@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { PLACE } from '../brand';
 import type { EventBus, WorldEvents } from '../core/EventBus';
 import type { ProgramHost } from '../programs/Program';
 import { STOP_IDS, isStop, type Atrium, type StopId } from '../programs/Atrium';
@@ -49,11 +50,11 @@ export const STOPS: Record<StopId, StopDef> = {
     body: ['What you would want in your hand afterwards: a one-page brief, a guide for the conversation. They are ordinary files and they are yours.'],
   },
   conversation: {
-    name: 'Conversation room',
-    title: 'Practise the opening',
-    status: 'sample',
-    statusNote: 'Sample. This exchange is scripted. A live version would listen and answer in a voice; that is not built.',
-    body: ['The customer sits across from you and talks back. Try an opening and see where it leads. Nothing is scored.'],
+    name: 'Practice room',
+    title: 'Practise the conversation',
+    status: 'working',
+    statusNote: 'Working. The customer is scripted and follows what you type by key words, so it will sometimes not follow you. A live customer that listens and answers in a voice is not built.',
+    body: ['A customer sits across from you, answers what you say, and pushes back. Say it in your own words or pick a line. At the end you see what the conversation touched. Nothing is scored.'],
   },
   window: {
     name: 'Window',
@@ -111,7 +112,7 @@ export class AtriumTour {
         this.clear();
         this.active = true;
         // Held back until everything has arrived, like any card.
-        bus.emit('story:beat', { kind: 'chapter', label: 'Equinix QuestWorld', title: 'What this place can do', line: 'Each one works, in a small way. Click any of them.', delay: 0.6, fresh: true });
+        bus.emit('story:beat', { kind: 'chapter', label: PLACE, title: 'What this place can do', line: 'Each one works, in a small way. Click any of them.', delay: 0.6, fresh: true });
       } else if (e.phase === 'unloading') {
         this.active = false;
         this.clear();
