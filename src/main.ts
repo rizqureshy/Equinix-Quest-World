@@ -26,6 +26,7 @@ import { Overlay } from './ui/Overlay';
 import { Canvas } from './world/Canvas';
 import { PlayerMarker } from './world/PlayerMarker';
 import { FOG_DENSITY } from './world/palette';
+import { VisitStore, type SavedVisit } from './core/VisitStore';
 
 type Phase = 'title' | 'transition' | 'playing' | 'paused';
 
@@ -72,6 +73,14 @@ function boot(): void {
   const runtime = new QuestRuntime(genesisManifest, bus);
   // The shape of each quest as a story: chapters, and the beats between them.
   const tale = new Story(runtime, bus);
+  // One unfinished quest is remembered in this browser, so a reload does not lose the place.
+  const visits = new VisitStore(storage());
+  let visitDirty = false;
+  let pendingVisit: SavedVisit | null = null;
+  /** Room kept at the bottom of the view for Quinn's captions and the request line, in pixels. */
+  const CAPTION_ALLOWANCE = 13 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+  const probe = new THREE.Vector3();
+  let viewShift = 0;
   const quinn = new Quinn();
   world.scene.add(quinn.group);
 
@@ -103,6 +112,21 @@ function boot(): void {
     loadProgram: (id) => void host.load(id, player.position, player.yaw),
     unloadProgram: () => void host.unload(),
     resetProgram: () => (story.active ? story.restart() : quest.clearThreads()),
+    // Leaving or restarting a quest part-way through is the player's decision, asked for
+    // on screen, however the request arrived and whatever words it happened to contain.
+    confirmLoss: (change, proceed) => {
+      if (!story.atStake) return false;
+      const name = invisibleCityManifest.title.replace(/^The /, 'the ');
+      const where = tale.chapter ? ` You are in chapter ${tale.chapter.index} of ${tale.chapter.total}.` : '';
+      const question =
+        change === 'reset'
+          ? { title: `Start ${name} again?`, body: `${where} It would go back to the beginning.`.trim(), yes: 'Start again', no: 'Carry on' }
+          : change === 'replace'
+            ? { title: `Leave ${name}?`, body: `${where} Loading something else takes it away, and it starts from the beginning next time.`.trim(), yes: 'Leave it', no: 'Stay here' }
+            : { title: `Clear ${name} away?`, body: `${where} It starts from the beginning next time.`.trim(), yes: 'Clear it away', no: 'Stay here' };
+      hud.askConfirm(question, proceed);
+      return true;
+    },
     quest: {
       inspect: (id) => story.inspect(id),
       setLens: (on) => story.setLens(on),
@@ -157,6 +181,8 @@ function boot(): void {
 
   /** The player asks Quinn for something, in words, by whatever route. */
   function request(text: string, via: 'typed' | 'spoken' | 'chosen'): void {
+    // A new request answers an open question with "no": nothing is thrown away by moving on.
+    hud.closeConfirm();
     hud.setHeard(text);
     bus.emit('request', { text, via });
   }
@@ -164,7 +190,8 @@ function boot(): void {
   const hud = new Hud(
     settings,
     {
-      onEnter: () => void enter(),
+      onEnter: () => void enter(null),
+      onContinue: () => void enter(visits.load()),
       onResume: () => resume(),
       onLeave: () => void leave(),
       onMenu: () => togglePause(),
@@ -271,9 +298,12 @@ function boot(): void {
     }
   }
 
-  async function enter(): Promise<void> {
+  async function enter(back: SavedVisit | null): Promise<void> {
     if (phase !== 'title') return;
     phase = 'transition';
+    // Starting from the beginning is a choice: the place that was kept is let go.
+    if (!back) visits.clear();
+    hud.offerContinue(null);
     audio.start();
     audio.setVolume(settings.get('volume'));
     audio.setMuted(settings.get('muted'));
@@ -293,7 +323,15 @@ function boot(): void {
     focusWorld();
     audio.play('arrive');
     director.greet();
-    tale.begin(2.2);
+    if (back && back.quest === invisibleCityManifest.id && story.resumeWhenReady(back.data)) {
+      // Straight back to where they were: no opening, and the city arrives as it did before.
+      pendingVisit = back;
+      quest.skipOpening();
+      tale.begin(0, false);
+      void host.load(meridian.id, player.position, player.yaw);
+    } else {
+      tale.begin(2.2);
+    }
     // No camera movement: the white simply becomes a place.
     void hud.fade(false, settings.get('reducedMotion') ? 500 : 1400);
   }
@@ -336,6 +374,10 @@ function boot(): void {
     hud.setCoach(null);
     hud.setHeard(null);
     phase = 'title';
+    // Leaving from the menu is deliberate: the place in an unfinished quest goes too.
+    visits.clear();
+    pendingVisit = null;
+    hud.offerContinue(null);
     hud.showTitle();
     void hud.fade(false, 600);
   }
@@ -352,6 +394,7 @@ function boot(): void {
   // --- Input ------------------------------------------------------------------
   input.onAction((action) => {
     if (action === 'menu') {
+      if (hud.closeConfirm()) return;
       if (hud.actionsOpen) hud.toggleActions(false);
       else if (hud.askOpen) hud.closeAsk();
       else if (phase === 'playing' && story.closeCard()) audio.play('ui');
@@ -401,7 +444,9 @@ function boot(): void {
     beatLog.push(`${b.kind}: ${b.title}`);
     hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind));
   });
+  bus.on('quest:changed', () => (visitDirty = true));
   bus.on('quest:state', (e) => {
+    visitDirty = true;
     hud.refreshActions();
     // The story has moments that are better seen from further back. A player who has chosen
     // their own height is left where they are.
@@ -411,6 +456,7 @@ function boot(): void {
     else if (!story.active && e.to === 'awake') player.suggestLift(0.46);
   });
   bus.on('program', (e) => {
+    visitDirty = true;
     hud.refreshActions();
     // The view rises to take in what is arriving, and comes back down when it has gone.
     if (!settings.get('autoView')) return;
@@ -464,7 +510,9 @@ function boot(): void {
 
     const focusChanged = interactions.update(player.position, forward);
     const focused = interactions.focused;
-    hud.setPrompt(focused ? focused.prompt() : (story.offer()?.prompt ?? null));
+    // An open card carries its own action and the key for it; saying it twice is clutter.
+    const wanted = focused ? focused.prompt() : (story.offer()?.prompt ?? null);
+    hud.setPrompt(wanted !== null && wanted === story.card?.primary?.label ? null : wanted);
     if (focusChanged && focused) audio.play('focus');
 
     host.update(dt, simTime, reducedMotion);
@@ -479,6 +527,33 @@ function boot(): void {
     marker.update(player.position, player.yaw, player.lift);
     hud.setView(player.viewName);
     hud.updateBeats(dt);
+    // Keep the player's place in an unfinished quest, and let it go when there is none.
+    if (visitDirty) {
+      visitDirty = false;
+      if (!story.active) {
+        if (!pendingVisit) visits.clear();
+      } else if (host.readyId === meridian.id) {
+        pendingVisit = null;
+        const data = story.checkpoint();
+        const c = tale.chapter;
+        if (data) visits.save({ quest: invisibleCityManifest.id, chapter: c ? { index: c.index, total: c.total } : null, data });
+        else visits.clear();
+      }
+    }
+    // Raised, the ring that marks where the player stands sits low in the picture, where the
+    // captions are. The picture slides up just far enough to keep it in sight. The allowance
+    // for the captions is fixed, so the picture does not move each time Quinn speaks.
+    {
+      const h = engine.canvas.clientHeight;
+      let want = 0;
+      if (player.lift > 0.04) {
+        probe.set(player.position.x, 0, player.position.z).project(engine.camera);
+        const unshifted = (-probe.y * 0.5 + 0.5) * h + viewShift;
+        want = Math.min(h * 0.12, Math.max(0, unshifted + 46 - (h - CAPTION_ALLOWANCE)));
+      }
+      viewShift = reducedMotion ? want : viewShift + (want - viewShift) * (1 - Math.exp(-4 * dt));
+      engine.setViewShift(viewShift);
+    }
     // From high up everything is further from the eye; thin the haze so it does not all go white.
     (world.scene.fog as THREE.FogExp2).density = FOG_DENSITY * (1 - 0.55 * player.lift);
     // A carried thread ends in the player's hand, a little ahead and to the right of them.
@@ -550,6 +625,14 @@ function boot(): void {
   // Soft shadows and the floor's mirror image follow adaptive quality.
   engine.onTier((tier) => world.setQuality(tier));
   engine.onBeforeRender((renderer, camera) => world.renderReflection(renderer, camera));
+  {
+    // If the page was reloaded part-way through a quest, offer to go straight back to it.
+    const kept = visits.load();
+    if (kept && kept.quest === invisibleCityManifest.id) {
+      const where = kept.chapter ? `, chapter ${kept.chapter.index} of ${kept.chapter.total}` : '';
+      hud.offerContinue(`Continue ${invisibleCityManifest.title.replace(/^The /, 'the ')}${where}`);
+    }
+  }
   hud.showTitle();
   engine.start();
 
@@ -589,6 +672,8 @@ function boot(): void {
       hasPath: () => current().guides.hasPath,
       questId: () => runtime.manifest.id,
       beat: () => hud.currentBeat,
+      visit: () => visits.load(),
+      confirming: () => hud.confirmOpen,
       beats: () => [...beatLog],
       chapter: () => tale.chapter,
       /** Quest 001, for the smoke test: the same calls the player's actions make. */

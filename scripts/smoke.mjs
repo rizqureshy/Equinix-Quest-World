@@ -180,7 +180,10 @@ try {
   await advance(2.5);
   check('O steps the view to the next height, from above, and it is now the player choice', (await view()).name === 'above' && (await view()).suggested === false && (await view()).pitch < -0.9 && /from above/.test((await page.locator('#btn-view').textContent()) ?? ''), JSON.stringify(await view()));
   await page.mouse.move(640, 360);
-  await page.mouse.wheel(0, -900);
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, -900);
+    await advance(0.2);
+  }
   await advance(2.5);
   check('scrolling brings it back down', (await view()).target < 0.3 && (await view()).eye[1] < 4, JSON.stringify(await view()));
   await page.click('#btn-view');
@@ -370,7 +373,7 @@ try {
   await page.keyboard.press('e');
   await advance(0.4);
   check('a card opens beside it', (await card())?.id === 'meridian' && (await page.locator('#card').isVisible()));
-  check('and offers to send a payment request', /Send a payment request/.test((await prompt()) ?? ''), await prompt());
+  check('and offers to send a payment request, on the card itself with its key', /^E ?Send a payment request/.test((await page.locator('#card-primary').textContent()) ?? '') && (await prompt()) === null, `${await page.locator('#card-primary').textContent()} | ${await prompt()}`);
   await page.keyboard.press('e');
   await advance(0.5);
   check('E sends the payment request', (await state()) === 'follow_data' && (await story()).sending === true);
@@ -566,6 +569,47 @@ try {
   check('and the world is white again, with nothing kept', (await state()) === 'canvas' && (await program()).phase === 'empty' && (await qw(() => window.__qw.status())).completedThisVisit === false);
   const stored = await qw(() => Object.keys(window.localStorage));
   check('only preferences are stored in the browser', stored.length === 1 && stored[0] === 'questworld.settings.v1', stored.join(','));
+
+  console.log("Keeping the player's place");
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  await advance(3);
+  await ask('the Invisible City');
+  await advance(8);
+  await qw(() => window.__qw.story.inspect('meridian'));
+  await advance(0.5);
+  await qw(() => window.__qw.story.send());
+  await advance(10);
+  await ask('show me the whole city');
+  await advance(1);
+  check('inside the Invisible City, "the city" is this one: nothing is swapped', (await program()).ready === 'invisible-city' && (await state()) === 'follow_data' && !(await qw(() => window.__qw.confirming())), JSON.stringify(await program()));
+  await ask('Clear it away');
+  await advance(0.5);
+  check('clearing a quest part-way through is asked about first', (await qw(() => window.__qw.confirming())) && (await program()).ready === 'invisible-city' && (await page.locator('#confirm').isVisible()));
+  check('and staying is the answer that has the focus', await qw(() => document.activeElement?.id === 'btn-confirm-no'));
+  await shot('19-confirm');
+  await page.keyboard.press('Escape');
+  await advance(0.5);
+  check('Escape keeps everything as it was, without pausing', !(await qw(() => window.__qw.confirming())) && (await program()).ready === 'invisible-city' && (await qw(() => window.__qw.phase())) === 'playing' && (await state()) === 'follow_data');
+  check('the place in the quest is kept in the browser, and nothing typed is in it', (await qw(() => window.__qw.visit()))?.chapter?.index === 2 && !/whole city|Clear it away/i.test(await qw(() => JSON.stringify(window.localStorage))), await qw(() => JSON.stringify(window.__qw.visit())));
+  await page.reload();
+  await page.waitForFunction(() => window.__qw !== undefined);
+  check('after a reload the title offers to continue, and that has the focus', /Continue the Invisible City, chapter 2 of 7/.test((await page.locator('#btn-continue').textContent()) ?? '') && (await qw(() => document.activeElement?.id === 'btn-continue')), await page.locator('#btn-continue').textContent());
+  await shot('20-continue');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  await page.waitForFunction(() => window.__qw.voice().ready, null, { timeout: 20000 }).catch(() => {});
+  await advance(7);
+  const back = await story();
+  check('continuing goes straight back to the same chapter, with what was done', (await program()).ready === 'invisible-city' && (await state()) === 'follow_data' && back.paymentsSent === 1 && back.inspected.includes('meridian') && (await qw(() => window.__qw.chapter()))?.index === 2, JSON.stringify(back));
+  check('the chapter is announced again, and the opening is not replayed', (await beats()).join() === 'chapter: Meridian Financial,chapter: Follow the payment', (await beats()).join());
+  await advance(1.5);
+  check('Quinn says what the next step is', await captionShown(), await caption());
+  await ask('Clear it away');
+  await advance(0.5);
+  await page.click('#btn-confirm-yes');
+  await advance(5);
+  check('agreeing clears it away, and the kept place goes with it', (await program()).phase === 'empty' && (await state()) === 'canvas' && (await qw(() => window.__qw.visit())) === null);
 
   const q = await qw(() => window.__qw.quality());
   console.log(`\n  render: tier ${q.tier}, ${q.drawCalls} draw calls, ${q.triangles} triangles (software rendering here; frame rate is not meaningful)`);

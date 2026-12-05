@@ -140,6 +140,25 @@ export class Engine {
     return tier === 'high' ? Math.min(device, 2) : tier === 'medium' ? Math.min(device, 1.25) : 1;
   }
 
+  private viewShift = 0;
+  private shiftFor = '';
+
+  /**
+   * Slides the whole picture up by a number of pixels without changing what is in it, so
+   * that something low in the view is not left behind the captions.
+   */
+  setViewShift(pixels: number): void {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const shift = Math.round(pixels);
+    const key = `${w}x${h}:${shift}`;
+    if (key === this.shiftFor) return;
+    this.shiftFor = key;
+    this.viewShift = shift;
+    if (shift === 0) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(w, h, 0, shift, w, h);
+  }
+
   private buildComposer(): void {
     if (!this.scene) return;
     const w = Math.max(1, this.container.clientWidth);
@@ -149,6 +168,8 @@ export class Engine {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.shiftFor = '';
+    this.setViewShift(this.viewShift);
 
     this.composer?.dispose();
     const target = new THREE.WebGLRenderTarget(w * ratio, h * ratio, {

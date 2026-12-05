@@ -2,6 +2,8 @@ import type { Settings } from '../core/Settings';
 
 export interface HudHandlers {
   onEnter(): void;
+  /** Enter, and go straight back to the quest that was left part-way through. */
+  onContinue(): void;
   onResume(): void;
   onLeave(): void;
   onMenu(): void;
@@ -90,6 +92,20 @@ export class Hud {
     /** Whether this browser can take spoken requests at all. */
     speechSupported: boolean,
   ) {
+    // The title card and the side sheet keep clear of the top row and the bottom stack,
+    // whatever height those have grown to, so the page is told where their edges are.
+    const top = el<HTMLDivElement>('top');
+    const dock = el<HTMLDivElement>('dock');
+    const measure = (): void => {
+      this.hud.style.setProperty('--top-edge', `${top.offsetTop + top.offsetHeight}px`);
+      this.hud.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      const watch = new ResizeObserver(measure);
+      watch.observe(top);
+      watch.observe(dock);
+    }
+
     // Title
     const optSound = el<HTMLInputElement>('opt-sound');
     const optMotion = el<HTMLInputElement>('opt-motion');
@@ -98,6 +114,7 @@ export class Hud {
     optSound.addEventListener('change', () => settings.set('muted', !optSound.checked));
     optMotion.addEventListener('change', () => settings.set('reducedMotion', optMotion.checked));
     el<HTMLButtonElement>('btn-enter').addEventListener('click', () => handlers.onEnter());
+    el<HTMLButtonElement>('btn-continue').addEventListener('click', () => handlers.onContinue());
 
     // Top bar
     this.btnView.addEventListener('click', () => {
@@ -200,7 +217,23 @@ export class Hud {
     this.hud.hidden = true;
     this.toggleActions(false);
     this.closeAsk(false);
-    el<HTMLButtonElement>('btn-enter').focus();
+    this.closeConfirm();
+    const resume = el<HTMLButtonElement>('btn-continue');
+    (resume.hidden ? el<HTMLButtonElement>('btn-enter') : resume).focus();
+  }
+
+  /**
+   * Offers to pick up a quest that was left part-way through, or withdraws the offer. With
+   * the offer showing, starting from the beginning is the second choice, not the first.
+   */
+  offerContinue(label: string | null): void {
+    const resume = el<HTMLButtonElement>('btn-continue');
+    const enter = el<HTMLButtonElement>('btn-enter');
+    resume.hidden = label === null;
+    resume.textContent = label ?? '';
+    enter.textContent = label === null ? 'Enter' : 'Start from the beginning';
+    enter.classList.toggle('primary', label === null);
+    if (!this.title.hidden) (label === null ? enter : resume).focus();
   }
 
   hideTitle(): void {
@@ -374,6 +407,55 @@ export class Hud {
       });
       this.askSuggestions.append(button);
     }
+  }
+
+  private confirmBox = el<HTMLDivElement>('confirm');
+  private confirmYes: (() => void) | null = null;
+
+  /**
+   * Asks the player before something of theirs is thrown away. The world carries on behind
+   * the question, and the safe answer has the focus: Enter or Escape keeps things as they are.
+   */
+  askConfirm(question: { title: string; body: string; yes: string; no: string }, onYes: () => void): void {
+    el<HTMLParagraphElement>('confirm-title').textContent = question.title;
+    el<HTMLParagraphElement>('confirm-body').textContent = question.body;
+    const yes = el<HTMLButtonElement>('btn-confirm-yes');
+    const no = el<HTMLButtonElement>('btn-confirm-no');
+    yes.textContent = question.yes;
+    no.textContent = question.no;
+    if (!this.confirmWired) {
+      this.confirmWired = true;
+      yes.addEventListener('click', () => {
+        const run = this.confirmYes;
+        this.closeConfirm();
+        run?.();
+      });
+      no.addEventListener('click', () => this.closeConfirm());
+      this.confirmBox.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          this.closeConfirm();
+        }
+      });
+    }
+    this.confirmYes = onYes;
+    this.confirmBox.hidden = false;
+    no.focus();
+  }
+
+  private confirmWired = false;
+
+  get confirmOpen(): boolean {
+    return !this.confirmBox.hidden;
+  }
+
+  /** Puts the question away without doing anything. True if there was one. */
+  closeConfirm(): boolean {
+    if (this.confirmBox.hidden) return false;
+    this.confirmBox.hidden = true;
+    this.confirmYes = null;
+    this.focusWorld();
+    return true;
   }
 
   /** The disclosure shown before the microphone is ever used. */

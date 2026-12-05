@@ -45,6 +45,12 @@ export interface CompanionEffects {
   /** Puts the loaded program back to how it arrived. False if it has nothing to reset. */
   resetProgram(): boolean;
   /**
+   * Called before a change that would throw away what the player has done in a quest. If
+   * something is at stake the scene asks the player and returns true: `proceed` then runs
+   * only if they agree. Returns false when nothing would be lost.
+   */
+  confirmLoss?(change: 'unload' | 'replace' | 'reset', proceed: () => void): boolean;
+  /**
    * The tools of whichever quest is in force. Each returns false when the quest refuses,
    * for whatever reason; the quest's own deterministic rules decide, never the caller.
    */
@@ -123,30 +129,66 @@ export class CompanionGateway {
    * Loads a program into the Canvas. Only programs on the engine's own list can be named;
    * one thing changes at a time; if another program is present it is taken away first.
    */
-  loadProgram(programId: string): ActionResult {
-    if (typeof programId !== 'string' || !this.effects.programs().some((p) => p.id === programId)) {
-      return { ok: false, reason: 'unknown_program' };
-    }
-    if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
-    if (this.effects.loadedProgram() === programId) return { ok: false, reason: 'already_loaded' };
-    this.effects.loadProgram(programId);
-    return { ok: true, data: undefined };
+  /** What is in the Canvas right now, if anything. */
+  get loadedProgram(): string | null {
+    return this.effects.loadedProgram();
+  }
+
+  loadProgram(programId: string, done?: () => void): ActionResult {
+    const refusal = (): ActionResult | null => {
+      if (typeof programId !== 'string' || !this.effects.programs().some((p) => p.id === programId)) {
+        return { ok: false, reason: 'unknown_program' };
+      }
+      if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
+      if (this.effects.loadedProgram() === programId) return { ok: false, reason: 'already_loaded' };
+      return null;
+    };
+    const no = refusal();
+    if (no) return no;
+    const replacing = this.effects.loadedProgram() !== null;
+    return this.guarded(replacing ? 'replace' : null, () => {
+      if (refusal()) return false;
+      this.effects.loadProgram(programId);
+      return true;
+    }, done);
   }
 
   /** Takes away whatever is loaded, returning the world to white. */
-  unloadProgram(): ActionResult {
-    if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
-    if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
-    this.effects.unloadProgram();
-    return { ok: true, data: undefined };
+  unloadProgram(done?: () => void): ActionResult {
+    const refusal = (): ActionResult | null => {
+      if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
+      if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
+      return null;
+    };
+    const no = refusal();
+    if (no) return no;
+    return this.guarded('unload', () => {
+      if (refusal()) return false;
+      this.effects.unloadProgram();
+      return true;
+    }, done);
   }
 
   /** Puts the loaded program back to how it arrived, without unloading it. */
-  resetProgram(): ActionResult {
+  resetProgram(done?: () => void): ActionResult {
     if (this.effects.programBusy()) return { ok: false, reason: 'busy' };
     if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
-    if (!this.effects.resetProgram()) return { ok: false, reason: 'nothing_to_reset' };
-    return { ok: true, data: undefined };
+    const result = this.guarded('reset', () => !this.effects.programBusy() && this.effects.resetProgram(), done);
+    return !result.ok && result.reason === 'refused' ? { ok: false, reason: 'nothing_to_reset' } : result;
+  }
+
+  /**
+   * Makes a change at once when nothing of the player's would be lost by it, and otherwise
+   * only after they have agreed. `done` runs when the change has actually been made.
+   */
+  private guarded(change: 'unload' | 'replace' | 'reset' | null, make: () => boolean, done?: () => void): ActionResult {
+    const go = (): boolean => {
+      if (!make()) return false;
+      done?.();
+      return true;
+    };
+    if (change && this.effects.confirmLoss?.(change, () => void go())) return { ok: false, reason: 'awaiting_confirmation' };
+    return go() ? { ok: true, data: undefined } : { ok: false, reason: 'refused' };
   }
 
   // --- Quest tools -----------------------------------------------------------------

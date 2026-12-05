@@ -30,6 +30,10 @@ export class Story {
       // Starting a quest over starts its story over.
       const again = e.via === 'quest-reset' || (e.via === 'quest-entered' && m !== this.home);
       if (again) this.forget(m);
+      if (e.via === 'quest-restored') {
+        this.recap();
+        return;
+      }
       this.open(e.via === 'quest-entered' ? 2.4 : 0.9, again);
     });
   }
@@ -39,9 +43,11 @@ export class Story {
   }
 
   /** Call when the experience begins: the home quest's first chapter opens. */
-  begin(delay = 1.2): void {
+  begin(delay = 1.2, announce = true): void {
     this.home = this.quest.manifest;
-    this.open(delay);
+    if (announce) this.open(delay);
+    // Coming straight back to another quest: the home quest's opening counts as told.
+    else this.opened.add(`${this.home.id}:${this.quest.state}`);
   }
 
   /** Leaving altogether: every story can be told again. */
@@ -58,6 +64,27 @@ export class Story {
       if (this.opened.has(`${m.id}:${c.state}`)) found = { index: i + 1, total: chapters.length, title: c.title, line: c.line };
     });
     return found;
+  }
+
+  /**
+   * The player has come back to a quest part-way through: every chapter up to where they
+   * were counts as told, and the one they are in is announced again so they know where they are.
+   */
+  private recap(): void {
+    const m = this.quest.manifest;
+    const chapters = chaptersOf(m);
+    const order = Object.keys(m.states);
+    const at = order.indexOf(this.quest.state);
+    let last = -1;
+    chapters.forEach((c, i) => {
+      if (order.indexOf(c.state) <= at) {
+        this.opened.add(`${m.id}:${c.state}`);
+        last = i;
+      }
+    });
+    if (last < 0) return;
+    const label = `${m.title} · Chapter ${NUMBER_WORDS[last] ?? last + 1}`;
+    this.bus.emit('story:beat', { kind: 'chapter', label, title: chapters[last].title, line: chapters[last].line, delay: 1.2, fresh: true });
   }
 
   private open(delay: number, fresh = false): void {

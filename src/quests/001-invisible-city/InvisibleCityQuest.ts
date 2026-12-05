@@ -67,6 +67,16 @@ export interface QuestStatusView {
   lens: boolean;
 }
 
+/** A visit part-way through, as kept in the browser so that a reload does not lose it. */
+export interface Checkpoint {
+  state: string;
+  model: unknown;
+  said: string[];
+  arrivals: number;
+  segmentSeen: boolean;
+  sellerOffered: boolean;
+}
+
 export interface StoryCheck {
   /** The elements currently marked, by the words heard or by the player's own judgement. */
   marked: Set<StoryElement>;
@@ -159,10 +169,75 @@ export class InvisibleCityQuest {
       }
     } else if (phase === 'ready') {
       this.setNudges(true);
-      this.bus.emit('companion:cue', { key: 'ready', delay: 0.4 });
+      const back = this.pending;
+      this.pending = null;
+      if (!back || !this.resume(back)) this.bus.emit('companion:cue', { key: 'ready', delay: 0.4 });
     } else if (phase === 'unloading') {
       this.end();
     }
+  }
+
+  // --- Coming back after the page was reloaded ----------------------------------------
+
+  private pending: Checkpoint | null = null;
+
+  /**
+   * Where this visit has got to, as plain data: the chapter, what has been looked at and
+   * what has been connected. Nothing the player typed or said is in it. Null when there is
+   * nothing worth coming back to.
+   */
+  checkpoint(): Checkpoint | null {
+    if (!this.ready || !this.atStake) return null;
+    return {
+      state: this.quest.state,
+      model: this.model.save(),
+      said: [...this.said],
+      arrivals: this.arrivals,
+      segmentSeen: this.segmentSeen,
+      sellerOffered: this.sellerOffered,
+    };
+  }
+
+  /** Asks for a saved visit to be put back as soon as the city has next finished arriving. */
+  resumeWhenReady(saved: unknown): boolean {
+    if (typeof saved !== 'object' || saved === null) return false;
+    const c = saved as Partial<Checkpoint>;
+    if (typeof c.state !== 'string' || !Object.hasOwn(invisibleCityManifest.states, c.state)) return false;
+    this.pending = c as Checkpoint;
+    return true;
+  }
+
+  /** Puts a saved visit back. Everything in it is checked: it has been outside the program. */
+  private resume(saved: Checkpoint): boolean {
+    if (!this.model.restore(saved.model)) return false;
+    if (!this.quest.restore(saved.state)) {
+      this.model.reset();
+      return false;
+    }
+    this.said = new Set(Array.isArray(saved.said) ? saved.said.filter((k): k is string => typeof k === 'string').slice(0, 200) : []);
+    this.arrivals = typeof saved.arrivals === 'number' && saved.arrivals > 0 ? Math.min(999, Math.floor(saved.arrivals)) : 0;
+    this.segmentSeen = saved.segmentSeen === true;
+    this.sellerOffered = saved.sellerOffered === true;
+    // The picture follows the model, exactly as it does when the player makes the changes.
+    this.city.view.lens = this.model.lensEnabled;
+    this.syncView();
+    if (this.model.role === 'seller') {
+      this.city.view.wider = true;
+      this.host.obstacles.push(...this.city.widerObstacles);
+    }
+    if (this.quest.state === 'hint') this.pointAtNextDoor(1.6);
+    // Quinn says where things stand by giving the next step, as for anyone who asks.
+    else this.bus.emit('companion:call', {});
+    this.changed();
+    return true;
+  }
+
+  /** Quinn goes and stands over the building next door. Nothing about it has changed yet. */
+  private pointAtNextDoor(delay: number): void {
+    this.highlight('payments');
+    const over = this.city.anchor('payments');
+    this.stationed = true;
+    this.bus.emit('companion:cue', { key: 'hidden', delay, interrupt: false, station: { x: over.x, y: over.y + 0.9, z: over.z } });
   }
 
   /** The city is going: nothing of this visit to it is kept. */
@@ -390,11 +465,7 @@ export class InvisibleCityQuest {
     const state = this.quest.state;
     if (state === 'follow_data' && this.arrivals > 0 && this.segmentSeen) {
       this.quest.dispatch('route-understood');
-      // Quinn goes and stands over the building next door. Nothing about it has changed yet.
-      this.highlight('payments');
-      const over = this.city.anchor('payments');
-      this.stationed = true;
-      this.bus.emit('companion:cue', { key: 'hidden', delay: 2.6, interrupt: false, station: { x: over.x, y: over.y + 0.9, z: over.z } });
+      this.pointAtNextDoor(2.6);
     } else if (state === 'lens') {
       const others = (['cloud', 'ai', 'recovery'] as const).some((p) => this.model.hasInspected(p, true));
       if (this.model.hasInspected('payments', true) && others) {
@@ -535,6 +606,11 @@ export class InvisibleCityQuest {
 
   // --- Reset ------------------------------------------------------------------------------------
 
+  /** True while the player has done something here that leaving or restarting would throw away. */
+  get atStake(): boolean {
+    return this.active && this.quest.state !== 'complete' && (!this.model.pristine || this.quest.state !== 'loaded');
+  }
+
   /** Puts the city back to how it arrived. False when there is nothing to put back. */
   restart(): boolean {
     if (!this.ready) return false;
@@ -549,6 +625,7 @@ export class InvisibleCityQuest {
   /** Leaving QuestWorld altogether: everything goes at once. */
   reset(): void {
     this.active = false;
+    this.pending = null;
     this.clearState();
   }
 

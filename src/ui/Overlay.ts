@@ -27,6 +27,35 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return node;
 };
 
+export interface TagBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  depth: number;
+}
+
+/**
+ * Finds a place for each name tag so that none covers another and none runs off the side.
+ * A tag is anchored by the middle of its bottom edge. Nearer things keep their place; a tag
+ * that would cover one already placed is lifted just clear of it.
+ */
+export function placeTags<T extends TagBox>(tags: readonly T[], width: number, gap = 4): T[] {
+  const placed: T[] = [];
+  for (const tag of [...tags].sort((a, b) => a.depth - b.depth)) {
+    const half = tag.w / 2;
+    const x = width > tag.w + 16 ? Math.min(width - half - 8, Math.max(half + 8, tag.x)) : width / 2;
+    let y = tag.y;
+    for (let tries = 0; tries < placed.length + 1; tries++) {
+      const hit = placed.find((o) => Math.abs(o.x - x) < (o.w + tag.w) / 2 + gap && y > o.y - o.h - gap && y - tag.h < o.y + gap);
+      if (!hit) break;
+      y = hit.y - hit.h - gap;
+    }
+    placed.push({ ...tag, x, y });
+  }
+  return placed;
+}
+
 /**
  * What a quest shows on top of the world: names that sit beside the things they name, one
  * small card for whatever is being looked at, and a quiet line saying who the player is.
@@ -34,7 +63,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
  */
 export class Overlay {
   private labelLayer = el('div', { id: 'spatial', 'aria-hidden': 'true' });
-  private labels = new Map<string, { root: HTMLElement; key: string }>();
+  private labels = new Map<string, { root: HTMLElement; key: string; w: number; h: number }>();
+  /** Where the read-once things go: the card and the list after the player's answer. */
+  private side = el('div', { id: 'side' });
 
   private status = el('aside', { id: 'quest-status', 'aria-label': 'Where you are in this quest' });
   private chapter = el('p', { id: 'quest-chapter' });
@@ -110,7 +141,10 @@ export class Overlay {
 
     // Underneath the rest of the HUD, so that a card never covers the action list, the
     // request line or Quinn's captions.
-    root.prepend(this.labelLayer, this.status, this.card, this.story);
+    this.side.append(this.card, this.story);
+    root.prepend(this.labelLayer, this.side);
+    // Where the player is in the quest sits in the top row, which reflows around it.
+    (root.querySelector('#top') ?? root).prepend(this.status);
   }
 
   get cardOpen(): boolean {
@@ -129,17 +163,18 @@ export class Overlay {
   update(camera: THREE.Camera, width: number, height: number, labels: LabelSpec[], card: CardView | null, status: QuestStatusView | null, story: StoryCheck | null): void {
     this.updateLabels(camera, width, height, labels, card?.id ?? null);
     this.updateStatus(status);
-    this.updateCard(camera, width, height, card);
+    this.updateCard(card);
     this.updateStory(story);
   }
 
   private updateLabels(camera: THREE.Camera, width: number, height: number, labels: LabelSpec[], cardId: string | null): void {
     const live = new Set<string>();
+    const shown: { root: HTMLElement; x: number; y: number; w: number; h: number; depth: number }[] = [];
     for (const spec of labels) {
       live.add(spec.id);
       let entry = this.labels.get(spec.id);
       if (!entry) {
-        entry = { root: el('div', { class: 'tag' }), key: '' };
+        entry = { root: el('div', { class: 'tag' }), key: '', w: 0, h: 0 };
         this.labelLayer.append(entry.root);
         this.labels.set(spec.id, entry);
       }
@@ -152,12 +187,19 @@ export class Overlay {
         title.append(document.createTextNode(spec.title));
         entry.root.append(title);
         if (spec.sub) entry.root.append(el('span', { class: 'tag-sub' }, spec.sub));
+        entry.w = entry.root.offsetWidth;
+        entry.h = entry.root.offsetHeight;
       }
+      // The card is read to one side now, so the tag stays to show which thing it is about.
+      entry.root.classList.toggle('is-open', spec.id === cardId);
       const p = this.project(spec.at, camera, width, height);
-      // The thing being looked at is named by its card; its tag steps aside.
-      const alpha = p && spec.id !== cardId ? spec.alpha * Math.min(1, Math.max(0, (84 - p.depth) / 20)) : 0;
+      const onScreen = p !== null && p.x > -20 && p.x < width + 20 && p.y > 0 && p.y < height + 20;
+      const alpha = p && onScreen ? spec.alpha * Math.min(1, Math.max(0, (84 - p.depth) / 20)) : 0;
       entry.root.style.opacity = alpha.toFixed(2);
-      if (p && alpha > 0.01) entry.root.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (p && alpha > 0.01) shown.push({ root: entry.root, x: p.x, y: p.y, w: entry.w || 120, h: entry.h || 30, depth: p.depth });
+    }
+    for (const place of placeTags(shown, width)) {
+      place.root.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, entry] of this.labels) {
       if (!live.has(id)) {
@@ -187,7 +229,7 @@ export class Overlay {
     this.legend.hidden = !status.lens;
   }
 
-  private updateCard(camera: THREE.Camera, width: number, height: number, card: CardView | null): void {
+  private updateCard(card: CardView | null): void {
     const key = card ? JSON.stringify([card.id, card.title, card.tag, card.body, card.note, card.primary?.label, card.secondary?.label]) : '';
     if (key !== this.cardKey) {
       this.cardKey = key;
@@ -201,7 +243,9 @@ export class Overlay {
         this.cardNote.hidden = !card.note;
         this.cardNote.textContent = card.note ?? '';
         this.cardPrimary.hidden = !card.primary;
-        this.cardPrimary.textContent = card.primary?.label ?? '';
+        // The E key does what the card offers, so the card says so and no second prompt is needed.
+        this.cardPrimary.replaceChildren(el('kbd', { 'aria-hidden': 'true' }, 'E'), document.createTextNode(card.primary?.label ?? ''));
+        this.cardPrimary.setAttribute('aria-label', card.primary?.label ?? '');
         this.cardSecondary.hidden = !card.secondary;
         this.cardSecondary.textContent = card.secondary?.label ?? '';
       }
@@ -209,17 +253,6 @@ export class Overlay {
     if (!card) return;
     this.cardRun.primary = card.primary?.run ?? null;
     this.cardRun.secondary = card.secondary?.run ?? null;
-
-    // The card sits beside the thing it describes, and stays on screen wherever that is.
-    const w = this.card.offsetWidth || 300;
-    const h = this.card.offsetHeight || 200;
-    const p = this.project(card.at, camera, width, height);
-    let x = p ? p.x + 26 : width - w - 20;
-    let y = p ? p.y - h * 0.35 : height * 0.3;
-    if (p && x + w > width - 16) x = p.x - 26 - w;
-    x = Math.min(width - w - 16, Math.max(16, x));
-    y = Math.min(height - h - 210, Math.max(64, y));
-    this.card.style.transform = `translate(${x.toFixed(0)}px, ${Math.max(64, y).toFixed(0)}px)`;
   }
 
   private updateStory(story: StoryCheck | null): void {

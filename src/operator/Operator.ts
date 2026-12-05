@@ -30,7 +30,7 @@ export class Operator {
       this.gateway.submitReflection(text);
       return this.last.intent;
     }
-    const intent = parseRequest(text);
+    const intent = parseRequest(text, undefined, undefined, this.gateway.loadedProgram);
     this.last = { text, intent };
     const refuse = (ok: boolean): void => {
       if (!ok) this.say('op-not-now');
@@ -52,22 +52,23 @@ export class Operator {
       case 'inspect':
         refuse(this.gateway.inspectEntity(intent.entity).ok);
         break;
+      // Quinn speaks when the thing is done. If the player is first being asked whether they
+      // mean it, the question on screen is enough and Quinn waits for the answer.
       case 'load': {
-        const result = this.gateway.loadProgram(intent.program);
-        if (result.ok) this.say(`load-${intent.program}`);
-        else this.say(result.reason === 'busy' ? 'op-busy' : result.reason === 'already_loaded' ? 'op-already' : 'op-unknown');
+        const result = this.gateway.loadProgram(intent.program, () => this.say(`load-${intent.program}`));
+        if (!result.ok && result.reason !== 'awaiting_confirmation') {
+          this.say(result.reason === 'busy' ? 'op-busy' : result.reason === 'already_loaded' ? 'op-already' : 'op-unknown');
+        }
         break;
       }
       case 'unload': {
-        const result = this.gateway.unloadProgram();
-        if (result.ok) this.say('clearing');
-        else this.say(result.reason === 'busy' ? 'op-busy' : 'op-nothing');
+        const result = this.gateway.unloadProgram(() => this.say('clearing'));
+        if (!result.ok && result.reason !== 'awaiting_confirmation') this.say(result.reason === 'busy' ? 'op-busy' : 'op-nothing');
         break;
       }
       case 'reset': {
-        const result = this.gateway.resetProgram();
-        if (result.ok) this.say('threads-cleared');
-        else this.say(result.reason === 'busy' ? 'op-busy' : 'op-nothing-to-reset');
+        const result = this.gateway.resetProgram(() => this.say('threads-cleared'));
+        if (!result.ok && result.reason !== 'awaiting_confirmation') this.say(result.reason === 'busy' ? 'op-busy' : 'op-nothing-to-reset');
         break;
       }
       case 'list':

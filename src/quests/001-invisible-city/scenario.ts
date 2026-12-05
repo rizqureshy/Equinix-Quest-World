@@ -109,6 +109,16 @@ export const DISCOVERY_PROMPTS = [
   'What do you depend on that you have never checked the path to?',
 ] as const;
 
+export interface ModelSave {
+  lens: boolean;
+  role: Role;
+  lastRoute: RouteMode | null;
+  sent: number;
+  inspected: string[];
+  withLens: string[];
+  links: string[];
+}
+
 /**
  * The state of the simulation. Every change goes through a method here, and each method
  * enforces the rules itself, so nothing outside can put the model into a state it forbids.
@@ -197,6 +207,41 @@ export class InvisibleCityModel {
     this.paymentsSent += 1;
     this.lastRoute = mode;
     return this.route(mode);
+  }
+
+  /** What has been looked at and connected, as plain data. Nothing the player wrote or said. */
+  save(): ModelSave {
+    return {
+      lens: this.lensEnabled,
+      role: this.role,
+      lastRoute: this.lastRoute,
+      sent: this.paymentsSent,
+      inspected: [...this.inspected],
+      withLens: [...this.inspectedWithLens],
+      links: [...this.links],
+    };
+  }
+
+  /**
+   * Puts back what `save` gave. The data has been outside the program, so every part is
+   * checked and anything the rules would not allow is dropped. False if it is not a save at all.
+   */
+  restore(data: unknown): boolean {
+    if (typeof data !== 'object' || data === null) return false;
+    const d = data as Record<string, unknown>;
+    const list = <T extends string>(value: unknown, allowed: readonly T[]): T[] =>
+      Array.isArray(value) ? allowed.filter((a) => value.includes(a)) : [];
+    this.reset();
+    this.role = d.role === 'seller' ? 'seller' : 'cto';
+    this.lastRoute = d.lastRoute === 'existing' || d.lastRoute === 'alternative' ? d.lastRoute : null;
+    this.paymentsSent = typeof d.sent === 'number' && Number.isFinite(d.sent) ? Math.max(0, Math.min(999, Math.floor(d.sent))) : 0;
+    for (const id of list(d.inspected, ENTITY_IDS)) this.inspected.add(id);
+    for (const id of list(d.withLens, ENTITY_IDS)) this.inspectedWithLens.add(id);
+    // Links go back through the same rule as any other, so capacity and eligibility still hold.
+    this.lensEnabled = true;
+    for (const id of list(d.links, PARTICIPANTS)) if (this.canConnect(id) === null) this.links.add(id);
+    this.lensEnabled = d.lens === true;
+    return true;
   }
 
   /** True when nothing has been done yet: there is nothing for a reset to put back. */

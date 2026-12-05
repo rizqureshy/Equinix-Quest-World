@@ -25,13 +25,18 @@ export interface ProgramWords {
   id: string;
   /** Words or phrases that mean this program. Lower case. */
   words: string[];
+  /**
+   * Words that mean this program only while the player is standing in it. Inside the
+   * Invisible City, "the city" is the one around them, not a request for a different one.
+   */
+  here?: string[];
 }
 
 /** How each loadable program may be referred to. */
 export const PROGRAM_WORDS: ProgramWords[] = [
   {
     id: 'city',
-    words: ['interconnection', 'simulation', 'city', 'metropolis', 'town', 'exercise', 'districts', 'threads'],
+    words: ['interconnection', 'simulation', 'city', 'metropolis', 'town', 'exercise', 'districts', 'threads', 'miniature city', 'small city', 'little city', 'model city', 'city in small', 'first city', 'other city', 'city of threads'],
   },
   {
     id: 'colonnade',
@@ -40,6 +45,7 @@ export const PROGRAM_WORDS: ProgramWords[] = [
   {
     id: 'invisible-city',
     words: ['invisible city', 'invisible', 'business', 'what you found', 'quest', 'first quest', 'quest one', 'quest 001'],
+    here: ['city', 'simulation', 'exercise', 'town', 'metropolis'],
   },
 ];
 
@@ -63,7 +69,12 @@ const normalise = (text: string): string =>
 
 const has = (text: string, phrases: string[]): boolean => phrases.some((p) => text.includes(` ${p} `) || text.includes(` ${p}s `));
 
-const UNLOAD = ['unload', 'clear', 'remove', 'take it away', 'take it all away', 'take everything away', 'take that away', 'send it away', 'put it away', 'make it disappear', 'take me back', 'go back', 'back to white', 'white world', 'white space', 'just white', 'empty', 'close', 'exit', 'leave', 'end', 'stop the simulation', 'get rid of', 'make it go away', 'blank'];
+const UNLOAD = ['unload', 'take it away', 'take it all away', 'take everything away', 'take that away', 'send it away', 'put it away', 'make it disappear', 'take me back', 'go back', 'back to white', 'white world', 'white space', 'just white', 'stop the simulation', 'get rid of', 'make it go away', 'clear it', 'clear this', 'clear everything', 'clear the world'];
+// Everyday words that only mean "take it away" when little else is said, or when they are
+// said of the whole place. "Close the card" and "the end of the route" are about other things.
+const UNLOAD_LOOSE = ['clear', 'remove', 'empty', 'close', 'exit', 'leave', 'end', 'blank'];
+const WHOLE = ['it', 'this', 'that', 'everything', 'all', 'the world', 'the place', 'the program', 'here'];
+const PARTS = ['card', 'panel', 'box', 'menu', 'window', 'caption', 'captions', 'route', 'line', 'list'];
 const RESET = ['reset', 'start over', 'start again', 'start it again', 'start it over', 'play it again', 'play again', 'begin again', 'from the beginning', 'restart', 'again from the start', 'disconnect', 'undo everything'];
 const THREADS = ['thread', 'connection', 'link', 'line'];
 const LIST = ['what can you', 'what can i', 'what do you have', "what's available", 'what is available', 'what else', 'options', 'list', 'menu', 'show me what'];
@@ -92,9 +103,18 @@ function longest(text: string, lists: readonly ProgramWords[]): string | null {
  * Turns a typed or spoken request into one of the things Quinn can do.
  * `programs` lists what may be loaded; a request for anything else is unknown.
  */
-export function parseRequest(raw: string, programs: readonly ProgramWords[] = PROGRAM_WORDS, entities: readonly ProgramWords[] = ENTITY_WORDS): Intent {
+export function parseRequest(
+  raw: string,
+  allPrograms: readonly ProgramWords[] = PROGRAM_WORDS,
+  entities: readonly ProgramWords[] = ENTITY_WORDS,
+  /** The program the player is standing in, if any: it decides what "the city" means. */
+  loaded: string | null = null,
+): Intent {
   const text = normalise(raw);
   if (text.trim().length === 0) return { type: 'unknown' };
+  const here = allPrograms.find((p) => p.id === loaded)?.here ?? [];
+  const programs = allPrograms.map((p) => (p.id === loaded ? { ...p, words: [...p.words, ...here] } : { ...p, words: p.words.filter((w) => !here.includes(w)) }));
+  const words = text.trim().split(' ').length;
 
   if (has(text, QUIET)) return { type: 'quiet' };
   if (has(text, RECALL)) return { type: 'recall' };
@@ -113,6 +133,10 @@ export function parseRequest(raw: string, programs: readonly ProgramWords[] = PR
   const mentionsThreads = has(text, THREADS);
   if (has(text, RESET) || (mentionsThreads && has(text, ['clear', 'remove', 'cut', 'take away', 'undo']))) return { type: 'reset' };
   if (has(text, UNLOAD)) return { type: 'unload' };
+  // The loose words count when they are nearly all that was said, when they are said of the
+  // whole place ("end this", "close it all") or of a program by name.
+  const ofTheWhole = UNLOAD_LOOSE.some((verb) => WHOLE.some((whole) => text.includes(` ${verb} ${whole} `)));
+  if (has(text, UNLOAD_LOOSE) && !has(text, PARTS) && (words <= 3 || ofTheWhole || program !== null)) return { type: 'unload' };
 
   if (has(text, LIST) && !program) return { type: 'list' };
   if (has(text, HINT)) return { type: 'hint' };

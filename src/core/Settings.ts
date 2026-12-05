@@ -31,8 +31,9 @@ export const defaultSettings = (prefersReducedMotion = false): SettingsData => (
 });
 
 /**
- * Player preferences. This is the only thing the prototype remembers between visits,
- * and it stays in the browser (localStorage). No progress, identity or telemetry is stored.
+ * Player preferences. They stay in the browser (localStorage). The only other thing kept
+ * there is the player's place in one unfinished quest (see VisitStore), so that a reload
+ * does not lose it. No identity, telemetry or anything the player typed or said is stored.
  */
 export class Settings {
   private data: SettingsData;

@@ -112,6 +112,18 @@ export class QuestRuntime {
     this.bus.emit('quest:state', { from, to: this.current, via: 'quest-entered' });
   }
 
+  /**
+   * Puts the quest in force back at a state it had reached, after the page was reloaded.
+   * Refused for anything that is not one of that quest's own states.
+   */
+  restore(state: unknown): boolean {
+    if (typeof state !== 'string' || !Object.hasOwn(this.active.states, state)) return false;
+    const from = this.current;
+    this.current = state;
+    this.bus.emit('quest:state', { from, to: state, via: 'quest-restored' });
+    return true;
+  }
+
   /** Returns to the home quest, from its first state. */
   leave(): void {
     if (this.active !== this.home) this.enter(this.home);

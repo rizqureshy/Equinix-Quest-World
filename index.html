@@ -16,11 +16,15 @@
       <div id="veil" aria-hidden="true"></div>
 
       <div id="hud" hidden>
-        <div class="topbar" role="toolbar" aria-label="Controls">
-          <button id="btn-view" type="button" title="Change the height of the view (O)">View: eye level</button>
-          <button id="btn-sound" type="button" aria-pressed="true">Sound on</button>
-          <button id="btn-actions" type="button" aria-expanded="false" aria-controls="actions-panel">Actions</button>
-          <button id="btn-menu" type="button">Menu</button>
+        <!-- The top of the view is one row that reflows: where you are, a tip, the controls. -->
+        <div id="top">
+          <p id="coach" role="status"></p>
+          <div class="topbar" role="toolbar" aria-label="Controls">
+            <button id="btn-view" type="button" title="Change the height of the view (O)">View: eye level</button>
+            <button id="btn-sound" type="button" aria-pressed="true">Sound on</button>
+            <button id="btn-actions" type="button" aria-expanded="false" aria-controls="actions-panel">Actions</button>
+            <button id="btn-menu" type="button">Menu</button>
+          </div>
         </div>
 
         <section id="actions-panel" hidden aria-labelledby="actions-heading">
@@ -35,10 +39,17 @@
           <p class="beat-line"></p>
         </div>
 
-        <p id="coach" role="status"></p>
-        <p id="prompt" role="status"></p>
-
         <div id="dock">
+          <!-- Asked before anything of the player's is thrown away. Nothing happens until they answer. -->
+          <div id="confirm" hidden role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+            <p id="confirm-title"></p>
+            <p id="confirm-body"></p>
+            <div class="consent-buttons">
+              <button id="btn-confirm-no" type="button" class="primary">Stay here</button>
+              <button id="btn-confirm-yes" type="button"></button>
+            </div>
+          </div>
+          <p id="prompt" role="status"></p>
           <p id="heard" aria-live="polite"></p>
           <div id="captions" role="status" aria-live="polite">
             <span class="speaker"></span>
@@ -78,6 +89,7 @@
           <p class="eyebrow">Genesis &middot; first playable</p>
           <h1 id="title-heading">QUESTWORLD</h1>
           <p class="tagline">An infinite canvas.</p>
+          <button id="btn-continue" type="button" class="primary" hidden></button>
           <button id="btn-enter" type="button" class="primary">Enter</button>
           <div class="title-options">
             <label><input id="opt-sound" type="checkbox" checked /> Sound</label>
