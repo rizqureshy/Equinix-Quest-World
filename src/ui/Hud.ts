@@ -80,6 +80,7 @@ export class Hud {
   private beatQueue: { beat: BeatView; onShown: (() => void) | null; wait: number }[] = [];
   private beatPhase: 'idle' | 'up' | 'gap' = 'idle';
   private beatLeft = 0;
+  private crowdCheck = 0;
   private beatKind: BeatView['kind'] | null = null;
   private promptText: string | null = null;
   private coachText: string | null = null;
@@ -293,6 +294,11 @@ export class Hud {
     for (const q of this.beatQueue) q.wait -= dt;
     if (this.beatPhase !== 'idle') {
       this.beatLeft -= dt;
+      if (this.beatPhase === 'up') {
+        // The sheet may open or grow while the card is up, so this is looked at again.
+        this.crowdCheck -= dt;
+        if (this.crowdCheck <= 0) this.checkCrowding();
+      }
       if (this.beatLeft > 0) return;
       if (this.beatPhase === 'up') {
         this.beat.classList.add('is-empty');
@@ -302,6 +308,7 @@ export class Hud {
         return;
       }
       this.beatPhase = 'idle';
+      this.checkCrowding();
     }
     const next = this.beatQueue[0];
     if (!next || next.wait > 0) return;
@@ -316,7 +323,24 @@ export class Hud {
     this.beatLine.textContent = beat.line ?? '';
     this.beatLine.hidden = !beat.line;
     this.beat.classList.remove('is-empty');
+    this.checkCrowding();
     next.onShown?.();
+  }
+
+  /**
+   * On a small screen a tall sheet and a title card want the same space. The card is only
+   * up for a few seconds, so the sheet steps back for it and returns when it has gone.
+   */
+  private checkCrowding(): void {
+    this.crowdCheck = 0.25;
+    const side = document.getElementById('side');
+    let crowded = false;
+    if (side && this.beatPhase !== 'idle') {
+      const a = this.beat.getBoundingClientRect();
+      const b = side.getBoundingClientRect();
+      crowded = b.height > 0 && a.left < b.right && a.right > b.left && a.top + 8 < b.bottom && a.bottom - 8 > b.top;
+    }
+    this.hud.classList.toggle('is-crowded', crowded);
   }
 
   /** The card on screen right now, for tests and diagnostics. */
@@ -330,6 +354,7 @@ export class Hud {
     this.beatPhase = 'idle';
     this.beatLeft = 0;
     this.beat.classList.add('is-empty');
+    this.hud.classList.remove('is-crowded');
   }
 
   setCoach(text: string | null): void {

@@ -66,6 +66,8 @@ export class Overlay {
   private labels = new Map<string, { root: HTMLElement; key: string; w: number; h: number }>();
   /** Where the read-once things go: the card and the list after the player's answer. */
   private side = el('div', { id: 'side' });
+  private sideBox: DOMRect | null = null;
+  private sideAge = 0;
 
   private status = el('aside', { id: 'quest-status', 'aria-label': 'Where you are in this quest' });
   private chapter = el('p', { id: 'quest-chapter' });
@@ -198,8 +200,19 @@ export class Overlay {
       entry.root.style.opacity = alpha.toFixed(2);
       if (p && alpha > 0.01) shown.push({ root: entry.root, x: p.x, y: p.y, w: entry.w || 120, h: entry.h || 30, depth: p.depth });
     }
+    // Where the side sheet is, measured now and then rather than on every frame.
+    if (--this.sideAge <= 0) {
+      this.sideAge = 12;
+      const box = this.side.getBoundingClientRect();
+      this.sideBox = box.height > 4 ? box : null;
+    }
+    const covered = this.sideBox;
     for (const place of placeTags(shown, width)) {
       place.root.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px) translate(-50%, -100%)`;
+      // A name that would sit half under the sheet is left out: half a label is worse than none.
+      if (covered && place.x + place.w / 2 > covered.left && place.x - place.w / 2 < covered.right && place.y > covered.top && place.y - place.h < covered.bottom) {
+        place.root.style.opacity = '0';
+      }
     }
     for (const [id, entry] of this.labels) {
       if (!live.has(id)) {

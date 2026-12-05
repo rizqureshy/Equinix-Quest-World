@@ -253,6 +253,7 @@ kbd {
 /* While a card is being read, the names in the world behind it step back. */
 body:has(#beat:not(.is-empty)) #spatial {
   opacity: 0;
+  transition-delay: 0s;
 }
 
 #beat.is-empty {
@@ -843,7 +844,8 @@ input[type='checkbox'] {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: opacity 500ms ease;
+  /* The names come back once the card has finished leaving, not while it is still fading. */
+  transition: opacity 500ms ease 450ms;
 }
 
 .tag {
@@ -1080,7 +1082,20 @@ input[type='checkbox'] {
     bottom: calc(max(var(--dock-h, 9rem), 11rem) + 2rem);
     width: min(30rem, calc(100vw - 1.6rem));
     max-height: calc(100vh - var(--top-edge, 4rem) - max(var(--dock-h, 9rem), 11rem) - 3rem);
-    transition: bottom 250ms ease;
+    transition:
+      bottom 250ms ease,
+      opacity 350ms ease;
+  }
+  /* Where a tall sheet and a title card would land on each other, the sheet waits its turn. */
+  #hud.is-crowded #side {
+    opacity: 0;
+  }
+  #hud.is-crowded #side > * {
+    pointer-events: none;
+  }
+  /* And the card arrives a moment later, so the two are never read through each other. */
+  #hud.is-crowded #beat:not(.is-empty) {
+    transition-delay: 220ms;
   }
   /* With a sheet open there is less room, so a title card says less. */
   #hud:has(#side > :not([hidden])) #beat {
