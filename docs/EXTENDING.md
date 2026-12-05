@@ -55,8 +55,17 @@ Quinn may say.
 2. **Write the behaviour** (code). Copy `GenesisQuest.ts`. A Quest registers interactables,
    exposes `perform(id)` as the single way progress changes, lists non-spatial `actions()` and
    the `suggestions()` shown in the ask box, and reacts to its program arriving and leaving.
-3. **Wire it** in `src/main.ts` where `genesisManifest` and `GenesisQuest` are constructed.
-   Choosing between Quests is not built yet. In this world the natural form is asking Quinn.
+3. **Wire it** in `src/main.ts`. Genesis is the home Quest: it is in force whenever nothing else
+   is. Any other Quest is carried by a program. When that program starts to load the Quest
+   calls `QuestRuntime.enter(manifest)`, and when it unloads, `leave()`; `main.ts` sends
+   input, actions and suggestions to whichever Quest is active. Quest 001
+   (`src/quests/001-invisible-city`, carried by `src/programs/meridian`) is the example to copy.
+   The player chooses a Quest by asking Quinn for its program.
+4. **Keep the rules out of the picture.** Quest 001 puts its scenario in a plain model
+   (`scenario.ts`: what exists, what can be connected, what it costs, which way a payment goes)
+   with no rendering in it. The program draws what the model says through a small `view`, and
+   the Quest translates between the player, the model and Quinn. The model is what the unit
+   tests exercise.
 
 Rules worth keeping:
 
@@ -64,6 +73,12 @@ Rules worth keeping:
   lists. Timing and proximity checks belong in the Quest's `perform`.
 - Every required action needs a non-spatial equivalent in `actions()`.
 - No scores, timers, quizzes or wrong answers. Let the player change things and see what follows.
+- Anything that changes the simulation in a way that matters is confirmed by the player. Give
+  the companion tools to show and preview, not to do (see `QuestTools` in `CompanionGateway.ts`).
+- Reset must put back everything: the model, the picture, the overlay, obstacles and any timers.
+  The smoke test loads Quest 001 twice and checks nothing is left behind; do the same for yours.
+- What a Quest shows on top of the world goes through `src/ui/Overlay.ts`: a name beside a thing,
+  one card for whatever is being looked at, one line saying who the player is. No dashboards.
 
 ## Change the Canvas
 
@@ -78,14 +93,16 @@ Rules worth keeping:
 
 ## Change or add to Quinn's voice
 
-Quinn's lines are recorded. `public/assets/voice/quinn.mp3` holds every line end to end, and
-`quinn.json` lists each line's exact text with its start and duration. `AudioEngine.speak(text)`
-plays the matching slice from Quinn's position and returns its length, which `ScriptedQuinn`
-uses to time the caption. A line with no take falls back to a tonal chirp and a reading-time
-caption.
+Quinn's lines are recorded, one audio file ("sprite") per Quest: `public/assets/voice/quinn.mp3`
+for Genesis and `quinn-001.mp3` for Quest 001, each holding its lines end to end. `quinn.json`
+lists the sprites in order (the home Quest first) and, for each, every line's exact text with
+its start and duration. `AudioEngine.speak(text)` plays the matching slice from Quinn's position
+and returns its length, which `ScriptedQuinn` uses to time the caption. A line with no take
+falls back to a tonal chirp and a reading-time caption. The home Quest's sprite is always held;
+another is decoded when `AudioEngine.wantVoice(questId, true)` is called and let go on `false`.
 
 To change a line: edit it in the quest manifest, record it, append or replace the audio, and
-update the index. `npm test` fails if any line or hint in the manifest has no take, and if the
+update the index. `npm test` fails if any line or hint in a manifest has no take, and if the
 index holds a take nothing uses. Record every change in `public/assets/manifest.json`. Use a
 library or designed voice, never a clone of a real person without their permission.
 
@@ -111,6 +128,9 @@ means replacing that file.
 - Guiding: `highlightObject`, `showPath`, `leadToward`, `offerHint`, `replayMoment`,
   `dismissCompanion`, `recallCompanion`
 - Operating: `loadProgram`, `unloadProgram`, `resetProgram`
+- Inside a Quest that offers them (Quest 001 does): `inspectEntity`, `toggleLens`, `replayRoute`,
+  `previewConnection`, `stepBack`, `submitReflection`. There is deliberately nothing here that
+  makes or removes a connection; the player does that.
 
 The engine validates every call against its own lists and the current state and returns
 `{ ok, data | reason }`. A companion cannot change quest progress, cannot load anything that is

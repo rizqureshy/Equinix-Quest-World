@@ -1,6 +1,6 @@
 # Decision log
 
-A concise record of assumptions, deviations and open questions for the Genesis milestone.
+A concise record of assumptions, deviations and open questions for Genesis and Quest 001.
 "Decided here" means decided for this prototype so that work could proceed; it does not mean
 approved. The Design Bible's own decision register remains the authority, as amended by
 [Refinement 1.1](QuestWorld_Design_Bible_Refinement_1.1.md).
@@ -9,6 +9,11 @@ On 4 December 2026 the owner redirected the creative identity from a dark futuri
 infinite white space in which things are loaded and unloaded on demand. The first build (a
 night-time plaza, a skyline, an "awakening") was removed, not kept as an alternative. Decisions
 that only concerned it are gone from this list; the ones below describe what exists now.
+
+On 5 December 2026 the owner handed over the Quest 001 experience and build brief (v1.1) with a
+storyboard, as the source of truth for Quest 001 and for the white world where it supersedes
+older material. Decisions 35 onward record how it was built and where the build departs from it.
+The brief and storyboard are not in this repository (see open item 9).
 
 ## Decided for this prototype
 
@@ -28,7 +33,7 @@ that only concerned it are gone from this list; the ones below describe what exi
 | 10 | Quality adapts downward automatically (high, medium, low) from measured frame time | No settings screen needed; ordinary laptops settle on something smooth | Real device profiling |
 | 11 | Guided movement turns the camera for the player | It only happens on the player's explicit request and any input cancels it; slower under reduced motion | Comfort testing |
 | 12 | Quinn's voice is ElevenLabs' premade "Jessica" voice (model eleven_v4) | Chosen without a brief: warm, bright, conversational, and a stock voice, so no real person is cloned | The owner hears it |
-| 13 | All of Quinn's lines live in one audio file with an index keyed by the line's text | One request instead of forty-six; a test fails if any line lacks a take | Lines are edited often enough to want per-line files |
+| 13 | Quinn's lines live in one audio file per Quest, with one index keyed by the line's text. The home Quest's file is always held; another is decoded only while its Quest is loaded | A few requests instead of over a hundred, and a long script does not sit in memory as uncompressed sound. A test fails if any line lacks a take or a take is unused | Lines are edited often enough to want per-line files |
 | 14 | The world is built first; the first activity demonstrates it | Owner's direction: QuestWorld is a place where a lot is possible | Never |
 
 ### The Canvas (new with Refinement 1.1)
@@ -54,27 +59,62 @@ that only concerned it are gone from this list; the ones below describe what exi
 | --- | --- | --- | --- |
 | 27 | Quinn's body is a red lacquer sphere in two steel rings | The refinement's reference images; the one round, red, moving thing in a world of white planes | Character design review |
 | 28 | The gateway gained `listPrograms`, `loadProgram`, `unloadProgram` and `resetProgram` | Quinn's new powers go through the same validated door as the old ones: the engine checks the identifier against its own list and the current state, and returns a result Quinn must wait for | Live agent tool design |
-| 29 | Requests are understood by a small local phrase matcher, not a language model | No service, no key, no data leaves the page, and it works offline. It recognises eight kinds of request and says honestly when it does not understand | A live agent is approved; it replaces this one file |
+| 29 | Requests are understood by a small local phrase matcher, not a language model | No service, no key, no data leaves the page, and it works offline. It recognises a short list of requests (thirteen kinds, five of them for Quest 001) and says honestly when it does not understand | A live agent is approved; it replaces this one file |
 | 30 | Asking is by typing (`T`), by tapping a suggestion, by the Actions list, or by speaking | The primary way to act is to ask, so asking must never depend on one ability or one device | Never |
 | 31 | Spoken requests use the browser's own speech recognition, are off by default, and need agreement to a plain-language disclosure first | It is the only way to offer "natural voice requests" with no backend. In most browsers it sends audio to the browser vendor, so it cannot be silently on. See open item 4 | Policy decision by the owner |
 | 32 | The microphone is used only while the player has pressed Speak; the button and Quinn both show listening; pressing again or closing the box stops it | Bible v1.0: explicit action, visible state, stop control | Never |
 | 33 | Sound is spatial (HRTF): Quinn's voice comes from Quinn, a program is heard arriving where it arrives | Refinement 1.1 priority. The empty Canvas is nearly silent so that these are noticed | Listening tests |
 | 34 | The interface is white, hairline and graphite, with three small buttons, captions and an ask box | "Avoid conventional dashboards, gaming menus and unnecessary visual clutter", while keeping the accessible controls v1.0 requires | Design review |
 
+### Quest 001: The Invisible City (new with the Quest 001 brief)
+
+| # | Decision | Why | Revisit when |
+| --- | --- | --- | --- |
+| 35 | Quest 001 is entered by asking Quinn for "the Invisible City". Genesis stays the home Quest: `QuestRuntime.enter` puts Quest 001 in force when its program loads and `leave` returns to Genesis when it unloads | The brief asks to build on the foundation and keep Genesis intact. In this world, choosing something is asking Quinn for it | There are enough Quests to need a way of choosing between them |
+| 36 | The scenario's rules live in one small model (`scenario.ts`) with no rendering in it; the program only draws what the model says, and the Quest holds no rules | The brief: "use a deterministic simulation model separate from rendering". It is also what makes the rules testable | Never |
+| 37 | Connecting and removing take the player's own confirmation on the inspect card. The companion gateway gained tools to inspect, toggle the Lens, replay a route, preview a connection, step back and pass on the reflection. It has no tool that makes or removes a connection | The brief: "consequential simulation actions require player confirmation". Leaving the tool out is stronger than checking a flag | A live agent design asks for a confirmed-by-player handshake |
+| 38 | A route is shown as the places it passes through. The packet takes the same time over every segment, so three segments take three times as long as one | The brief forbids invented latency or savings. The count of steps is the only honest quantity the scenario has | Subject matter review supplies approved claims |
+| 39 | The capacity is two abstract "connections", shown as two beads and in words. No currency | The brief: "abstract capacity credits, not real pricing" | Never |
+| 40 | Before the Lens nothing but Meridian is named. With it, each building has a name, a kind of reach in words and its own mark (■ source, ◆ same facility, ◇ through the platform, ? needs verification, ○ on the existing route, ● connected). Lines are grey solid (today's route), red dashed (could be connected), red solid (connected) and grey dotted (needs verification), with a legend | "Never signal with colour alone"; the brief's legend requirement | Accessibility review |
+| 41 | The Lens is offered by Quinn after the player has watched a payment and looked at one of the networks it crossed; `L` or asking turns it on, and it can be turned off again | The brief's order of discovery: the question comes before the instrument that answers it | Pilot shows the wait is unclear |
+| 42 | The story moves on when the player sends a payment after connecting something, whatever they connected. Only the payment link changes the route; Quinn says plainly when a link is real but not on the payment's path | The brief: no punishment, do not reward the number of connections, "why does it matter" comes from consequence | Subject matter review |
+| 43 | The city "awakens" in proportion to what was connected: the linked buildings light, and each gains one line saying what the link makes possible, worded as a possibility | The brief: the awakening reflects the player's choices and claims stay conditional | Subject matter review of the wording |
+| 44 | The seller view adds a ring of anonymous building clusters with dashed lines between them, around the same city. The player does not move | "Meridian is one customer among many" without a camera move the player did not ask for | Cinematic staging is designed |
+| 45 | The reflection is free text, compared in the page with word lists for five elements. Quinn replies with one thing to add (what must be verified, first). A panel lets the player mark the elements themselves. Only the set of elements is kept, and only until the Quest is reset | The brief: not a quiz, offer one improvement, do not retain reflection data by default. A word list cannot judge an answer, so the player has the last word | A live agent is approved, or a facilitator wants a different debrief |
+| 46 | Quinn's Quest 001 lines are adapted from the brief's proposed script and recorded in the same voice | Deterministic scripted cues for the core beats, as the brief asks | The owner hears them |
+| 47 | In the experience the instrument is called "the Lens", and the company is named once, in the line "You are an Equinix seller" | The brief calls it the Equinix Lens and casts the player as an Equinix seller, and also says the name and branding are conceptual and not cleared. This keeps the company name to the one place the story needs it | Brand review; it is a one-line change either way |
+
+## Departures from the Quest 001 brief
+
+- **No follow camera and no cinematic moves.** The brief's storyboard frames some beats as
+  camera shots. The player keeps control of the view throughout; Quinn, a moving packet and
+  lines drawn in the space do the directing.
+- **No `confirm_connection` tool for the companion** (decision 37). The player confirms.
+- **The reflection is checked by word lists, not understood** (decision 45). It will miss good
+  answers phrased unusually and accept poor ones that use the right words.
+- **Quinn's existing ElevenLabs Agent is not used.** The brief allows it for optional contextual
+  questions "if available". Nothing here connects to a live agent; Quinn is scripted and
+  answers a fixed list of requests. Whether to add one is open item 10.
+- **"The Lens", not "the Equinix Lens"**, in what the player sees and hears (decision 47).
+- **Scene 1 is the existing arrival.** There is no separate opening for Quest 001; it starts
+  from the Canvas, when asked for.
+- **The storyboard's exact compositions are not reproduced.** It was read as a narrative, as the
+  handoff asks.
+
 ## Deviations from the Bible, and why
 
 - **External generation services were used** on the owner's instruction (4 December 2026) before
   enterprise approval of those services. Only original, synthetic text and descriptions were
-  sent. One generated file is in use: Quinn's voice. Two earlier files (a sculpted model and a
+  sent. One generated asset is in use: Quinn's voice, recorded in three sessions (two on
+  4 December, and the Quest 001 script on 5 December after the owner said to). Two earlier files (a sculpted model and a
   paving texture made with Higgsfield for the first build) were retired with it and are no
   longer in the repository's working tree; the asset manifest records them.
 - **The browser's speech recognition is an external service** in most browsers. It is not used
   unless the player switches it on after reading what it does (decision 31).
 - **A hint path and a "walk me there" key** go slightly beyond "clues, not solutions". Both are
   opt-in and only the third and strongest hint draws a path.
-- **Quest 001 is represented, not built.** The city program carries the first Quest's central
-  idea (reach through a shared exchange) as an open exercise. Its story, roles and business
-  mapping are not written.
+- **The company name appears once in the interface** (decision 47), where decision 9 says it
+  does not. Decision 9 still holds everywhere else.
 
 ## Not verified
 
@@ -83,12 +123,20 @@ that only concerned it are gone from this list; the ones below describe what exi
   laptops until it is measured. The floor reflection draws the scene a second time; it is
   reduced at the medium tier and off at the low tier.
 - **Sound and voice, by ear.** The audio graph runs without errors and the recorded lines load
-  and are cut at silences, but nobody has listened to any of it. Quinn's voice, its level, the
+  and are cut at silences, but nobody has listened to any of it. The 71 lines recorded for
+  Quest 001 were cut from 24 longer takes by a script that matches pauses to sentence
+  boundaries; every cut was checked against the timing, none by ear. A line that starts or ends
+  a word early would only be found by listening. Quinn's voice, its level, the
   cut points and the spatial placement all need a human pass, preferably on headphones.
 - **Spoken requests.** Speech recognition cannot run in the headless test browser. The consent
   flow, the listening state and the fallback messages are tested; actual recognition is not.
   Firefox does not offer it at all, in which case the Speak button is not shown.
-- **Browsers other than Chromium, touch devices and screen readers.** Not tested.
+- **Browsers other than Chromium, touch devices and screen readers.** Not tested. The Quest 001
+  card and legend are ordinary HTML with labels, but have not been heard through a screen reader.
+- **Quest 001 with real people.** Whether the three realizations land, whether ten minutes is
+  right, and whether the reflection prompt invites an answer are untested.
+- **Quest 001's business content.** Written from the brief's synthetic scenario. No subject
+  matter expert has reviewed the wording of what each connection "could" make possible.
 - **Colour contrast and reduced-motion comfort** have not been reviewed by an accessibility
   specialist. A mostly white screen at full brightness may itself be uncomfortable for some
   people; there is no dimmer alternative yet.
@@ -108,8 +156,17 @@ that only concerned it are gone from this list; the ones below describe what exi
    design a bespoke one.
 6. **Review of the generated voice** and the service's terms before anything is shown beyond the
    core team.
-7. **Hosting.** Replit is proposed, not approved. As a stopgap for owner review, a workflow
-   (`.github/workflows/pages.yml`) can publish the build with GitHub Pages once Pages is switched
-   on in the repository settings. That is a public URL with no access control; it is not a pilot
-   environment.
-8. **Subject matter review** before Quest 001 maps anything to real products or sales practice.
+7. **Hosting.** Replit is proposed, not approved. A workflow (`.github/workflows/pages.yml`)
+   can publish the build with GitHub Pages. Until 5 December 2026 it ran on every push; because
+   the Quest 001 brief says "no external deployment until explicitly approved", it now runs
+   only when started by hand (Actions > Publish to GitHub Pages > Run workflow). The published
+   page therefore still shows Genesis without Quest 001 until the owner runs it. It is a public
+   URL with no access control; it is not a pilot environment.
+8. **Subject matter review** of Quest 001's wording before it is shown as sales enablement.
+9. **The brief and storyboard.** They are not committed here: the repository is public, the
+   brief refers to internal business direction, and the storyboard carries conceptual branding.
+   Say if they should be added, or kept in an approved private place.
+10. **A live Quinn.** Whether to put a live voice agent in front of the scripted Quinn. It needs
+    two decisions first: whether a player's voice may be sent to the provider, and a small
+    server to issue short-lived session credentials so that no key is in the page.
+11. **"Equinix" in the experience** (decision 47), and the name "Lens".

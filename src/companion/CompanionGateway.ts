@@ -44,6 +44,29 @@ export interface CompanionEffects {
   unloadProgram(): void;
   /** Puts the loaded program back to how it arrived. False if it has nothing to reset. */
   resetProgram(): boolean;
+  /**
+   * The tools of whichever quest is in force. Each returns false when the quest refuses,
+   * for whatever reason; the quest's own deterministic rules decide, never the caller.
+   */
+  quest: QuestTools;
+}
+
+/** What a quest lets a companion do on the player's behalf. None of it changes progress by itself. */
+export interface QuestTools {
+  /** Shows the player what is known about an entity. */
+  inspect(entityId: string): boolean;
+  /** Switches the quest's way of seeing on or off, where it has one. */
+  setLens(enabled: boolean): boolean;
+  /** Replays a demonstration the quest offers, such as a route. */
+  replayRoute(mode: 'current' | 'existing'): boolean;
+  /** Puts a choice in front of the player. It never makes the choice. */
+  previewConnection(entityId: string): boolean;
+  /** True while the quest is waiting for the player's own words. */
+  awaitingReflection(): boolean;
+  /** Hands the player's words to the quest. They go nowhere else. */
+  reflect(text: string): boolean;
+  /** Moves to the quest's next perspective, when it is offering one. */
+  stepBack(): boolean;
 }
 
 /**
@@ -124,6 +147,49 @@ export class CompanionGateway {
     if (this.effects.loadedProgram() === null) return { ok: false, reason: 'nothing_loaded' };
     if (!this.effects.resetProgram()) return { ok: false, reason: 'nothing_to_reset' };
     return { ok: true, data: undefined };
+  }
+
+  // --- Quest tools -----------------------------------------------------------------
+  // A companion may look, show and suggest. Anything consequential inside a quest (making
+  // or removing a connection, for instance) is confirmed by the player in the world, and
+  // there is deliberately no method here that does it for them.
+
+  inspectEntity(entityId: string): ActionResult {
+    const refusal = this.checkDestination(entityId);
+    if (refusal) return refusal;
+    return this.effects.quest.inspect(entityId) ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
+  }
+
+  toggleLens(enabled: boolean): ActionResult {
+    if (typeof enabled !== 'boolean') return { ok: false, reason: 'invalid_argument' };
+    return this.effects.quest.setLens(enabled) ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
+  }
+
+  replayRoute(mode: 'current' | 'existing' = 'current'): ActionResult {
+    if (mode !== 'current' && mode !== 'existing') return { ok: false, reason: 'invalid_argument' };
+    return this.effects.quest.replayRoute(mode) ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
+  }
+
+  /** Opens a possible connection for the player to consider. The player confirms it, or does not. */
+  previewConnection(entityId: string): ActionResult {
+    const refusal = this.checkDestination(entityId);
+    if (refusal) return refusal;
+    return this.effects.quest.previewConnection(entityId) ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
+  }
+
+  get awaitingReflection(): boolean {
+    return this.effects.quest.awaitingReflection();
+  }
+
+  /** Passes the player's own words to the quest that asked for them. Bounded, and never stored here. */
+  submitReflection(text: string): ActionResult {
+    if (typeof text !== 'string' || text.trim().length === 0) return { ok: false, reason: 'invalid_argument' };
+    if (!this.effects.quest.awaitingReflection()) return { ok: false, reason: 'not_available_in_current_state' };
+    return this.effects.quest.reflect(text.slice(0, 600)) ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
+  }
+
+  stepBack(): ActionResult {
+    return this.effects.quest.stepBack() ? { ok: true, data: undefined } : { ok: false, reason: 'not_available_in_current_state' };
   }
 
   getQuestStatus(): QuestStatus {

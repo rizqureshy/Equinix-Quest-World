@@ -44,7 +44,7 @@ export const genesisManifest: QuestManifest = {
       destinations: [],
       hints: [
         { text: "Nothing's here until you ask for it. That's the fun part." },
-        { text: 'Try asking me for the interconnection simulation.' },
+        { text: 'Try asking me for the Invisible City.' },
       ],
       on: { 'simulation-loaded': 'quiet' },
     },
@@ -91,6 +91,9 @@ export const genesisManifest: QuestManifest = {
     // Quinn as operator: answers to requests.
     'load-city': ['One city, coming up.'],
     'load-colonnade': ['The colonnade. Good choice.'],
+    'load-invisible-city': ['The Invisible City. Watch.'],
+    // Scene 1 of Quest 001: the invitation, offered once Quinn has shown what loading is.
+    'invite-001': ["I've been looking at a business with some rather interesting infrastructure.", 'Want to see what I found? Ask me for the Invisible City.'],
     'city-ready': [
       'There. A whole city, in small.',
       'Everything it could ever need. And nothing in it is reaching anything else.',
@@ -105,7 +108,8 @@ export const genesisManifest: QuestManifest = {
     'op-nothing': ["Nothing to clear. It's just us and the white."],
     'op-nothing-to-reset': ["There's nothing to put back."],
     'op-unknown': ["I can't load that one yet. Try the interconnection simulation, or the colonnade."],
-    'op-list': ['Right now I can load two things. The colonnade, and the interconnection simulation.', 'More soon.'],
+    'op-list': ['Right now I can load three things. The colonnade, the interconnection simulation, and the Invisible City.', 'More soon.'],
+    'op-not-now': ["I can't do that just now."],
     'op-unheard': ["I didn't catch that. Try again, or type it."],
 
     // The simulation.

@@ -37,6 +37,15 @@ const make = () => {
       calls.push('reset');
       return world.resettable;
     },
+    quest: {
+      inspect: () => false,
+      setLens: () => false,
+      replayRoute: () => false,
+      previewConnection: () => false,
+      awaitingReflection: () => false,
+      reflect: () => false,
+      stepBack: () => false,
+    },
   };
   const quest = new QuestRuntime(genesisManifest, new EventBus<WorldEvents>());
   const gateway = new CompanionGateway(quest, effects, ['a-moment']);
@@ -107,7 +116,7 @@ describe('CompanionGateway', () => {
     const first = gateway.offerHint();
     expect(first.ok && first.data.level).toBe(1);
     const second = gateway.offerHint();
-    expect(second.ok && second.data.text).toMatch(/interconnection simulation/);
+    expect(second.ok && second.data.text).toMatch(/Invisible City/);
     expect(calls).toEqual([]);
   });
 

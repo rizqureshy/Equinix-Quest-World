@@ -23,9 +23,35 @@ export class Operator {
   }
 
   handle(text: string): Intent {
+    // When a quest has asked the player a question, a full sentence is their answer to it,
+    // not a command, whatever words it happens to contain. Short phrases are still requests.
+    if (this.gateway.awaitingReflection && text.trim().split(/\s+/).length >= 6) {
+      this.last = { text: '(a reflection; not kept)', intent: { type: 'unknown' } };
+      this.gateway.submitReflection(text);
+      return this.last.intent;
+    }
     const intent = parseRequest(text);
     this.last = { text, intent };
+    const refuse = (ok: boolean): void => {
+      if (!ok) this.say('op-not-now');
+    };
     switch (intent.type) {
+      case 'lens':
+        refuse(this.gateway.toggleLens(intent.on).ok);
+        break;
+      case 'send':
+        refuse(this.gateway.replayRoute(intent.mode).ok);
+        break;
+      case 'seller':
+        refuse(this.gateway.stepBack().ok);
+        break;
+      case 'connect':
+        // Quinn opens the choice. Making it is the player's.
+        refuse(this.gateway.previewConnection(intent.entity).ok || this.gateway.inspectEntity(intent.entity).ok);
+        break;
+      case 'inspect':
+        refuse(this.gateway.inspectEntity(intent.entity).ok);
+        break;
       case 'load': {
         const result = this.gateway.loadProgram(intent.program);
         if (result.ok) this.say(`load-${intent.program}`);
@@ -57,7 +83,8 @@ export class Operator {
         this.gateway.recallCompanion();
         break;
       case 'unknown':
-        this.say('op-unknown');
+        if (this.gateway.awaitingReflection) this.gateway.submitReflection(text);
+        else this.say('op-unknown');
         break;
     }
     return intent;

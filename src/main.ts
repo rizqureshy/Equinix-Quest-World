@@ -15,9 +15,13 @@ import { SpeechInput } from './operator/SpeechInput';
 import { Colonnade } from './programs/Colonnade';
 import { ProgramHost } from './programs/Program';
 import { CityProgram } from './programs/city/CityProgram';
+import { MeridianProgram } from './programs/meridian/MeridianProgram';
 import { GenesisQuest } from './quests/000-genesis/GenesisQuest';
 import { WALK_RADIUS, genesisManifest } from './quests/000-genesis/manifest';
+import { InvisibleCityQuest } from './quests/001-invisible-city/InvisibleCityQuest';
+import { invisibleCityManifest } from './quests/001-invisible-city/manifest';
 import { Hud } from './ui/Hud';
+import { Overlay } from './ui/Overlay';
 import { Canvas } from './world/Canvas';
 
 type Phase = 'title' | 'transition' | 'playing' | 'paused';
@@ -47,7 +51,8 @@ function boot(): void {
 
   const city = new CityProgram();
   city.camera = engine.camera;
-  const host = new ProgramHost(world.scene, bus, [new Colonnade(), city]);
+  const meridian = new MeridianProgram();
+  const host = new ProgramHost(world.scene, bus, [new Colonnade(), city, meridian]);
 
   const input = new Input(engine.canvas);
   const player = new PlayerController(engine.camera, input, host.obstacles, WALK_RADIUS);
@@ -63,18 +68,22 @@ function boot(): void {
   const quinn = new Quinn();
   world.scene.add(quinn.group);
 
+  // Quest 000 is the home quest of the empty Canvas. Quest 001 is in force while its
+  // program is loaded; everything that asks "the quest" something asks whichever that is.
   let quest: GenesisQuest;
+  let story: InvisibleCityQuest;
   let director: ScriptedQuinn;
+  const current = (): GenesisQuest | InvisibleCityQuest => (story.active ? story : quest);
 
   const effects: CompanionEffects = {
-    highlight: (id) => quest.highlight(id),
+    highlight: (id) => current().highlight(id),
     showPath: (id) => {
-      quest.showPath(id);
-      const at = quest.entity(id);
+      current().showPath(id);
+      const at = current().entity(id);
       if (at) bus.emit('moment', { id: 'path', at });
     },
     lead: (id) => {
-      const e = quest.entity(id);
+      const e = current().entity(id);
       if (e) director.lead(e);
     },
     replay: () => false,
@@ -86,7 +95,16 @@ function boot(): void {
     // Things arrive in front of wherever the player is standing and looking.
     loadProgram: (id) => void host.load(id, player.position, player.yaw),
     unloadProgram: () => void host.unload(),
-    resetProgram: () => quest.clearThreads(),
+    resetProgram: () => (story.active ? story.restart() : quest.clearThreads()),
+    quest: {
+      inspect: (id) => story.inspect(id),
+      setLens: (on) => story.setLens(on),
+      replayRoute: (mode) => story.sendPayment(mode === 'existing' ? 'existing' : undefined),
+      previewConnection: (id) => story.previewConnection(id),
+      awaitingReflection: () => story.awaitingReflection,
+      reflect: (text) => story.reflect(text),
+      stepBack: () => story.seeLikeSeller(),
+    },
   };
   const gateway = new CompanionGateway(runtime, effects);
   if (settings.get('quinnQuiet')) gateway.dismissCompanion();
@@ -103,6 +121,17 @@ function boot(): void {
     () => audio.voiceReady,
     (on) => (director.nudges = on),
     (id) => gateway.loadProgram(id).ok,
+  );
+  story = new InvisibleCityQuest(
+    bus,
+    runtime,
+    world,
+    host,
+    meridian,
+    player,
+    interactions,
+    (on) => (director.nudges = on),
+    () => hud.openAsk(),
   );
   const operator = new Operator(bus, gateway);
   const speech = new SpeechInput();
@@ -133,7 +162,7 @@ function boot(): void {
       onMenu: () => togglePause(),
       onAction: (id) => runAction(id),
       listActions: () => {
-        const list: ({ id: string; label: string } | 'divider')[] = quest.actions().map((a) => ({ id: a.id, label: a.label }));
+        const list: ({ id: string; label: string } | 'divider')[] = current().actions().map((a) => ({ id: a.id, label: a.label }));
         if (list.length) list.push('divider');
         if (gateway.isDismissed) {
           list.push({ id: 'quinn-recall', label: 'Call Quinn back' });
@@ -147,7 +176,7 @@ function boot(): void {
         audio.play('ui');
         request(text, via);
       },
-      suggestions: () => quest.suggestions(),
+      suggestions: () => current().suggestions(),
       onMic: () => toggleListening(),
       onAskOpen: (open) => {
         if (!open && speech.listening) {
@@ -161,13 +190,19 @@ function boot(): void {
     focusWorld,
     speech.supported,
   );
+  const overlay = new Overlay(document.getElementById('hud')!, {
+    onCardClose: () => void story.closeCard(),
+    onStoryToggle: (element) => story.toggleStoryElement(element),
+    onStoryClose: () => story.dismissStoryCheck(),
+    focusWorld,
+  });
 
   function runAction(id: string): void {
     audio.play('ui');
     if (id === 'quinn-hint') bus.emit('companion:call', {});
     else if (id === 'quinn-quiet') gateway.dismissCompanion();
     else if (id === 'quinn-recall') gateway.recallCompanion();
-    else quest.actions().find((a) => a.id === id)?.run();
+    else current().actions().find((a) => a.id === id)?.run();
   }
 
   /**
@@ -264,6 +299,7 @@ function boot(): void {
     // Nothing about this visit is kept: the Canvas returns to white.
     director.reset();
     runtime.reset();
+    story.reset();
     quest.reset();
     interactions.clearFocus();
     player.cancelGuide();
@@ -281,13 +317,18 @@ function boot(): void {
     if (action === 'menu') {
       if (hud.actionsOpen) hud.toggleActions(false);
       else if (hud.askOpen) hud.closeAsk();
+      else if (phase === 'playing' && story.closeCard()) audio.play('ui');
       else togglePause();
       return;
     }
     if (phase !== 'playing') return;
-    if (action === 'interact') interactions.interact();
-    else if (action === 'companion') bus.emit('companion:call', {});
-    else if (action === 'guide') quest.guideToPrimary();
+    if (action === 'interact') {
+      // At a post, use it. Otherwise take up whatever the open card or Quinn is offering.
+      if (!interactions.interact()) story.offer()?.run();
+    } else if (action === 'lens') {
+      if (story.active && !story.toggleLens()) notice = { text: 'Quinn has not offered the Lens yet.', left: 4 };
+    } else if (action === 'companion') bus.emit('companion:call', {});
+    else if (action === 'guide') current().guideToPrimary();
     else if (action === 'mute') settings.set('muted', !settings.get('muted'));
     else if (action === 'ask') hud.openAsk();
     else if (action === 'voice') toggleListening();
@@ -301,11 +342,11 @@ function boot(): void {
     const rect = engine.canvas.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, engine.camera);
-    const id = quest.pick(raycaster.ray.origin, raycaster.ray.direction);
+    const id = current().pick(raycaster.ray.origin, raycaster.ray.direction);
     if (!id) return;
     // Click something within reach to use it; click something far away to walk to it.
     if (interactions.focused?.id === id) interactions.interact();
-    else quest.guideTo(id);
+    else current().guideTo(id);
   });
 
   // --- Wiring between systems ---------------------------------------------------
@@ -314,6 +355,10 @@ function boot(): void {
   bus.on('moment', (m) => audio.play(m.id, m.at));
   bus.on('quest:state', () => hud.refreshActions());
   bus.on('program', () => hud.refreshActions());
+  bus.on('quest:changed', () => {
+    hud.refreshActions();
+    hud.refreshSuggestions();
+  });
 
   settings.onChange((data, changed) => {
     if (changed === 'volume') audio.setVolume(data.volume);
@@ -353,11 +398,14 @@ function boot(): void {
 
     const focusChanged = interactions.update(player.position, forward);
     const focused = interactions.focused;
-    hud.setPrompt(focused ? focused.prompt() : null);
+    hud.setPrompt(focused ? focused.prompt() : (story.offer()?.prompt ?? null));
     if (focusChanged && focused) audio.play('focus');
 
     host.update(dt, simTime, reducedMotion);
     quest.update(dt, simTime, reducedMotion);
+    story.update(dt, simTime, reducedMotion);
+    // A quest's recordings are held only while that quest is in force.
+    audio.wantVoice(invisibleCityManifest.id, story.active);
     director.setWorking(host.busy);
     director.update(dt);
     quinn.update(dt, simTime, player.position, forward, reducedMotion);
@@ -373,13 +421,22 @@ function boot(): void {
     audio.setListener(ears, facing);
     audio.setVoicePosition(quinn.group.position);
     const cityHere = host.loaded === city;
-    audio.update({
-      life: cityHere ? city.life() * host.presence : 0,
-      whole: cityHere ? city.awake : 0,
-      carrying: quest.carrying,
-      nearness: quest.nearness,
-      source: cityHere ? city.centre : null,
-    });
+    if (story.active) {
+      audio.update({ life: meridian.life() * host.presence, whole: story.wholeness, carrying: 0, nearness: 0, source: meridian.centre });
+    } else {
+      audio.update({
+        life: cityHere ? city.life() * host.presence : 0,
+        whole: cityHere ? city.awake : 0,
+        carrying: quest.carrying,
+        nearness: quest.nearness,
+        source: cityHere ? city.centre : null,
+      });
+    }
+
+    // Names, the inspect card and the quest's one line of status sit on top of the world.
+    engine.camera.updateMatrixWorld();
+    overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, story.labels(), story.card, story.status(), story.storyCheck);
+    hud.setAskPlaceholder(story.awaitingReflection ? 'How would you open the conversation?' : null);
 
     // Tips: shown only until the player has clearly got it. A notice takes their place briefly.
     if (notice) {
@@ -408,6 +465,12 @@ function boot(): void {
     } else if (coachStage === 1) {
       hud.setCoach(null);
     }
+    // Inside a quest, one line says how to take the step Quinn has just offered.
+    if (!notice && coachStage > 0 && story.active) {
+      const tip = story.tip();
+      if (tip) hud.setCoach(tip);
+      else if (coachStage === 2) hud.setCoach(null);
+    }
   }
 
   engine.onUpdate((dt) => tick(dt));
@@ -433,7 +496,7 @@ function boot(): void {
         triangles: engine.renderer.info.render.triangles,
       }),
       audio: () => audio.probe(),
-      voice: () => ({ ready: audio.voiceReady, speechSupported: speech.supported, listening: speech.listening }),
+      voice: () => ({ ready: audio.voiceReady, held: audio.voicesHeld, speechSupported: speech.supported, listening: speech.listening }),
       program: () => ({ phase: host.phase, loaded: host.loaded?.id ?? null, ready: host.readyId, presence: host.presence }),
       city: () => ({
         links: city.graph.pairs(),
@@ -447,8 +510,34 @@ function boot(): void {
         return { x: p.x, z: p.z };
       },
       quinn: () => ({ state: quinn.state, visible: quinn.group.visible, ...quinn.floorPosition }),
-      highlight: () => quest.highlightedId,
-      hasPath: () => quest.guides.hasPath,
+      highlight: () => current().highlightedId,
+      hasPath: () => current().guides.hasPath,
+      questId: () => runtime.manifest.id,
+      /** Quest 001, for the smoke test: the same calls the player's actions make. */
+      story: {
+        snapshot: () => story.snapshot(),
+        post: (id: string) => {
+          const p = meridian.post(id as never);
+          return { x: p.x, z: p.z };
+        },
+        card: () => {
+          const c = story.card;
+          return c ? { id: c.id, title: c.title, tag: c.tag, body: c.body, note: c.note, primary: c.primary?.label ?? null, secondary: c.secondary?.label ?? null } : null;
+        },
+        labels: () => story.labels().map((l) => ({ id: l.id, title: l.title, sub: l.sub, reach: l.reach, alpha: l.alpha })),
+        status: () => story.status(),
+        offer: () => story.offer()?.prompt ?? null,
+        inspect: (id: string) => story.inspect(id),
+        send: (mode?: 'existing' | 'alternative') => story.sendPayment(mode),
+        lens: (on: boolean) => story.setLens(on),
+        connect: (id: string) => story.connect(id),
+        remove: (id: string) => story.remove(id),
+        seller: () => story.seeLikeSeller(),
+        reflect: (text: string) => story.reflect(text),
+        restart: () => story.restart(),
+        actions: () => story.actions().map((a) => a.id),
+        obstacles: () => host.obstacles.length,
+      },
       lastRequest: () => operator.last,
       settings: () => ({
         muted: settings.get('muted'),

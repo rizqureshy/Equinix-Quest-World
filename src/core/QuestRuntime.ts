@@ -60,14 +60,49 @@ export interface QuestManifest {
 export class QuestRuntime {
   private current: string;
   private hintLevel = new Map<string, number>();
-  private completedOnce = false;
+  private completed = new Set<string>();
+  private active: QuestManifest;
 
+  /**
+   * `home` is the quest of the empty world: the one that is in force whenever no other
+   * quest has been entered. Its lines stay available to Quinn everywhere.
+   */
   constructor(
-    readonly manifest: QuestManifest,
+    private home: QuestManifest,
     private bus: EventBus<WorldEvents>,
   ) {
-    validateManifest(manifest);
+    validateManifest(home);
+    this.active = home;
+    this.current = home.initialState;
+  }
+
+  /** The quest in force right now. */
+  get manifest(): QuestManifest {
+    return this.active;
+  }
+
+  /**
+   * Enters another quest, from its first state. Used when a program that carries a quest
+   * is loaded. Nothing of the previous quest's progress is kept.
+   */
+  enter(manifest: QuestManifest): void {
+    if (manifest !== this.home) validateManifest(manifest);
+    const from = this.current;
+    this.active = manifest;
     this.current = manifest.initialState;
+    this.hintLevel.clear();
+    this.bus.emit('quest:state', { from, to: this.current, via: 'quest-entered' });
+  }
+
+  /** Returns to the home quest, from its first state. */
+  leave(): void {
+    if (this.active !== this.home) this.enter(this.home);
+  }
+
+  /** Quinn's lines for a moment: the quest in force first, then the home quest. */
+  linesFor(key: string): string[] | undefined {
+    if (Object.hasOwn(this.active.lines, key)) return this.active.lines[key];
+    return Object.hasOwn(this.home.lines, key) ? this.home.lines[key] : undefined;
   }
 
   get state(): string {
@@ -84,7 +119,7 @@ export class QuestRuntime {
 
   /** True once the completion condition has been met at least once this visit. */
   get hasCompleted(): boolean {
-    return this.completedOnce;
+    return this.completed.has(this.active.id);
   }
 
   can(event: string): boolean {
@@ -102,9 +137,9 @@ export class QuestRuntime {
     const from = this.current;
     this.current = next;
     this.bus.emit('quest:state', { from, to: next, via: event });
-    if (this.isComplete && !this.completedOnce) {
-      this.completedOnce = true;
-      this.bus.emit('quest:complete', { questId: this.manifest.id });
+    if (this.isComplete && !this.completed.has(this.active.id)) {
+      this.completed.add(this.active.id);
+      this.bus.emit('quest:complete', { questId: this.active.id });
     }
     return true;
   }
@@ -129,9 +164,10 @@ export class QuestRuntime {
   }
 
   reset(): void {
-    this.current = this.manifest.initialState;
+    this.active = this.home;
+    this.current = this.home.initialState;
     this.hintLevel.clear();
-    this.completedOnce = false;
+    this.completed.clear();
   }
 }
 

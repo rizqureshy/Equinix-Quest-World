@@ -3,6 +3,7 @@ import { EventBus, type WorldEvents } from '../src/core/EventBus';
 import { QuestRuntime, validateManifest, type QuestManifest } from '../src/core/QuestRuntime';
 import voiceIndex from '../public/assets/voice/quinn.json';
 import { genesisManifest } from '../src/quests/000-genesis/manifest';
+import { invisibleCityManifest } from '../src/quests/001-invisible-city/manifest';
 
 const make = () => {
   const bus = new EventBus<WorldEvents>();
@@ -58,19 +59,29 @@ describe('Genesis manifest', () => {
     }
   });
 
-  it('has a recorded take for every line and hint Quinn can say', () => {
-    const index: { lines: { text: string; start: number; duration: number }[] } = voiceIndex;
-    const recorded = new Map(index.lines.map((l) => [l.text, l]));
-    const spoken = [
-      ...Object.values(genesisManifest.lines).flat(),
-      ...Object.values(genesisManifest.states).flatMap((s) => s.hints.map((h) => h.text)),
-    ];
-    expect(spoken.filter((text) => !recorded.has(text))).toEqual([]);
-    // And nothing left over from an earlier script.
-    expect(index.lines.map((l) => l.text).filter((text) => !spoken.includes(text))).toEqual([]);
-    for (const clip of index.lines) {
-      expect(clip.start).toBeGreaterThanOrEqual(0);
-      expect(clip.duration).toBeGreaterThan(0.2);
+  it('has a recorded take for every line and hint Quinn can say, in the sprite of the quest that says it', () => {
+    const index: { sprites: { id: string; file: string; lines: { text: string; start: number; duration: number }[] }[] } = voiceIndex;
+    // The home quest comes first: its sprite is the one that is always held.
+    expect(index.sprites.map((s) => s.id)).toEqual([genesisManifest.id, invisibleCityManifest.id]);
+    const everything = new Set(index.sprites.flatMap((s) => s.lines.map((l) => l.text)));
+    const allSpoken: string[] = [];
+    for (const [i, manifest] of [genesisManifest, invisibleCityManifest].entries()) {
+      const spoken = [...Object.values(manifest.lines).flat(), ...Object.values(manifest.states).flatMap((s) => s.hints.map((h) => h.text))];
+      allSpoken.push(...spoken);
+      const own = new Set(index.sprites[i].lines.map((l) => l.text));
+      // A line is recorded once. One a later quest shares with the home quest lives with the home quest.
+      const home = new Set(index.sprites[0].lines.map((l) => l.text));
+      expect(spoken.filter((text) => !own.has(text) && !home.has(text)), manifest.id).toEqual([]);
+    }
+    // Nothing left over from lines that have since been rewritten.
+    expect([...everything].filter((text) => !allSpoken.includes(text))).toEqual([]);
+    for (const sprite of index.sprites) {
+      let end = 0;
+      for (const clip of sprite.lines) {
+        expect(clip.start, clip.text).toBeGreaterThanOrEqual(end);
+        expect(clip.duration, clip.text).toBeGreaterThan(0.2);
+        end = clip.start + clip.duration;
+      }
     }
   });
 

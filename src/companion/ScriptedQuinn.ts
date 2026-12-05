@@ -124,7 +124,7 @@ export class ScriptedQuinn {
 
   /** Queues the lines stored under `key` in the quest manifest. */
   say(key: string, opts: { unprompted?: boolean } = {}): void {
-    const lines = this.quest.manifest.lines[key];
+    const lines = this.quest.linesFor(key);
     if (!lines) return;
     if (opts.unprompted !== false && this.quiet && key !== 'dismissed') return;
     this.queue.push(...lines);
@@ -247,7 +247,7 @@ export class ScriptedQuinn {
     // One unprompted nudge if the player seems stuck; after that, Quinn waits to be asked.
     // Time only counts while Quinn has been silent and nothing is being changed.
     if (this.busy || this.working || this.listening) this.idleTime = 0;
-    const stuckState = this.nudges && this.quest.state !== 'awake';
+    const stuckState = this.nudges && !this.quest.isComplete;
     if (stuckState && !this.quiet && !this.busy) {
       this.idleTime += dt;
       if (!this.nudged && this.idleTime > NUDGE_AFTER && this.quest.hintsDelivered === 0) {

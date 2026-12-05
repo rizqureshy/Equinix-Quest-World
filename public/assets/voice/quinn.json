@@ -1,236 +1,592 @@
 {
  "voice": "Quinn",
- "file": "quinn.mp3",
- "lines": [
+ "sprites": [
   {
-   "text": "Hey! You're here.",
-   "start": 0.1,
-   "duration": 1.31
+   "id": "quest-000-first-light",
+   "file": "quinn.mp3",
+   "lines": [
+    {
+     "text": "Hey! You're here.",
+     "start": 0.1,
+     "duration": 1.31
+    },
+    {
+     "text": "I'm Quinn. I look after this place.",
+     "start": 1.91,
+     "duration": 2.18
+    },
+    {
+     "text": "Not that there's much to look after yet. Have a look around.",
+     "start": 4.59,
+     "duration": 3.18
+    },
+    {
+     "text": "Watch this.",
+     "start": 8.27,
+     "duration": 0.67
+    },
+    {
+     "text": "There. Somewhere to stand.",
+     "start": 9.44,
+     "duration": 1.69
+    },
+    {
+     "text": "I can load almost anything here. Places, problems, whole cities.",
+     "start": 11.63,
+     "duration": 5.06
+    },
+    {
+     "text": "Go on. Ask me for something.",
+     "start": 17.19,
+     "duration": 1.76
+    },
+    {
+     "text": "One city, coming up.",
+     "start": 19.45,
+     "duration": 1.51
+    },
+    {
+     "text": "The colonnade. Good choice.",
+     "start": 21.46,
+     "duration": 2.06
+    },
+    {
+     "text": "The Invisible City. Watch.",
+     "start": 24.02,
+     "duration": 2.35
+    },
+    {
+     "text": "I've been looking at a business with some rather interesting infrastructure.",
+     "start": 26.87,
+     "duration": 3.98
+    },
+    {
+     "text": "Want to see what I found? Ask me for the Invisible City.",
+     "start": 31.35,
+     "duration": 3.21
+    },
+    {
+     "text": "There. A whole city, in small.",
+     "start": 35.06,
+     "duration": 2.97
+    },
+    {
+     "text": "Everything it could ever need. And nothing in it is reaching anything else.",
+     "start": 38.53,
+     "duration": 4.92
+    },
+    {
+     "text": "Have a look around. Whenever you need me, just call.",
+     "start": 43.95,
+     "duration": 3.1
+    },
+    {
+     "text": "There it is. Walk through, if you like.",
+     "start": 47.55,
+     "duration": 2.09
+    },
+    {
+     "text": "Clearing it away.",
+     "start": 50.14,
+     "duration": 0.97
+    },
+    {
+     "text": "Back to white. Ask me for something else whenever you like.",
+     "start": 51.61,
+     "duration": 3.17
+    },
+    {
+     "text": "Threads gone. Same city, quiet again.",
+     "start": 55.28,
+     "duration": 3.3
+    },
+    {
+     "text": "One thing at a time. Give me a second.",
+     "start": 59.08,
+     "duration": 2.32
+    },
+    {
+     "text": "It's already here. Look around.",
+     "start": 61.9,
+     "duration": 1.93
+    },
+    {
+     "text": "Nothing to clear. It's just us and the white.",
+     "start": 64.33,
+     "duration": 3.14
+    },
+    {
+     "text": "There's nothing to put back.",
+     "start": 67.97,
+     "duration": 1.37
+    },
+    {
+     "text": "I can't load that one yet. Try the interconnection simulation, or the colonnade.",
+     "start": 69.84,
+     "duration": 4.42
+    },
+    {
+     "text": "Right now I can load three things. The colonnade, the interconnection simulation, and the Invisible City.",
+     "start": 74.76,
+     "duration": 6.65
+    },
+    {
+     "text": "More soon.",
+     "start": 81.91,
+     "duration": 0.91
+    },
+    {
+     "text": "I can't do that just now.",
+     "start": 83.32,
+     "duration": 1.5
+    },
+    {
+     "text": "I didn't catch that. Try again, or type it.",
+     "start": 85.32,
+     "duration": 2.95
+    },
+    {
+     "text": "Oh. It came with you. I think it's looking for somewhere to land.",
+     "start": 88.77,
+     "duration": 3.91
+    },
+    {
+     "text": "Back in its cup. Take it again whenever you like.",
+     "start": 93.18,
+     "duration": 2.92
+    },
+    {
+     "text": "There. Those two can reach each other now.",
+     "start": 96.6,
+     "duration": 2.4
+    },
+    {
+     "text": "See that? You never connected those two. They found each other through the middle.",
+     "start": 99.5,
+     "duration": 4.28
+    },
+    {
+     "text": "Gone. See who went quiet?",
+     "start": 104.28,
+     "duration": 1.87
+    },
+    {
+     "text": "There. Everyone can reach everyone.",
+     "start": 106.65,
+     "duration": 2.44
+    },
+    {
+     "text": "Nothing new was built just now. It was all already here. It only needed to be reachable.",
+     "start": 109.59,
+     "duration": 5.71
+    },
+    {
+     "text": "And that's just the first thing this world can do.",
+     "start": 115.8,
+     "duration": 2.33
+    },
+    {
+     "text": "Ask me to clear it when you're done. The canvas is yours.",
+     "start": 118.63,
+     "duration": 3.22
+    },
+    {
+     "text": "I'll stay out of your way. Call if you want me.",
+     "start": 122.35,
+     "duration": 2.31
+    },
+    {
+     "text": "Back. What did I miss?",
+     "start": 125.16,
+     "duration": 1.76
+    },
+    {
+     "text": "I've got nothing to add. You're doing fine.",
+     "start": 127.42,
+     "duration": 2.56
+    },
+    {
+     "text": "Nothing's here until you ask for it. That's the fun part.",
+     "start": 130.48,
+     "duration": 3.62
+    },
+    {
+     "text": "Try asking me for the Invisible City.",
+     "start": 134.6,
+     "duration": 2.31
+    },
+    {
+     "text": "See the little posts? Each one is holding a thread.",
+     "start": 137.41,
+     "duration": 3.07
+    },
+    {
+     "text": "A thread needs two ends. Take one, and carry it to another post.",
+     "start": 140.98,
+     "duration": 4.58
+    },
+    {
+     "text": "Start with the one in the middle. I'll light the way.",
+     "start": 146.06,
+     "duration": 2.42
+    },
+    {
+     "text": "It's looking for another post. Any of them will do.",
+     "start": 148.98,
+     "duration": 2.91
+    },
+    {
+     "text": "Try somewhere that can't be reached yet.",
+     "start": 152.39,
+     "duration": 2.01
+    },
+    {
+     "text": "Carry it over there and connect it. I'll light the way.",
+     "start": 154.9,
+     "duration": 3.22
+    },
+    {
+     "text": "Take it in. You did that.",
+     "start": 158.62,
+     "duration": 2.45
+    },
+    {
+     "text": "Try taking a thread away. See who goes quiet.",
+     "start": 161.57,
+     "duration": 3.21
+    }
+   ]
   },
   {
-   "text": "I'm Quinn. I look after this place.",
-   "start": 1.91,
-   "duration": 2.18
-  },
-  {
-   "text": "Not that there's much to look after yet. Have a look around.",
-   "start": 4.59,
-   "duration": 3.18
-  },
-  {
-   "text": "Watch this.",
-   "start": 8.27,
-   "duration": 0.67
-  },
-  {
-   "text": "There. Somewhere to stand.",
-   "start": 9.44,
-   "duration": 1.69
-  },
-  {
-   "text": "I can load almost anything here. Places, problems, whole cities.",
-   "start": 11.63,
-   "duration": 5.06
-  },
-  {
-   "text": "Go on. Ask me for something.",
-   "start": 17.19,
-   "duration": 1.76
-  },
-  {
-   "text": "One city, coming up.",
-   "start": 19.45,
-   "duration": 1.51
-  },
-  {
-   "text": "The colonnade. Good choice.",
-   "start": 21.46,
-   "duration": 2.06
-  },
-  {
-   "text": "There. A whole city, in small.",
-   "start": 24.02,
-   "duration": 2.96
-  },
-  {
-   "text": "Everything it could ever need. And nothing in it is reaching anything else.",
-   "start": 27.48,
-   "duration": 4.92
-  },
-  {
-   "text": "Have a look around. Whenever you need me, just call.",
-   "start": 32.9,
-   "duration": 3.1
-  },
-  {
-   "text": "There it is. Walk through, if you like.",
-   "start": 36.5,
-   "duration": 2.09
-  },
-  {
-   "text": "Clearing it away.",
-   "start": 39.09,
-   "duration": 0.97
-  },
-  {
-   "text": "Back to white. Ask me for something else whenever you like.",
-   "start": 40.56,
-   "duration": 3.17
-  },
-  {
-   "text": "Threads gone. Same city, quiet again.",
-   "start": 44.23,
-   "duration": 3.3
-  },
-  {
-   "text": "One thing at a time. Give me a second.",
-   "start": 48.03,
-   "duration": 2.32
-  },
-  {
-   "text": "It's already here. Look around.",
-   "start": 50.85,
-   "duration": 1.93
-  },
-  {
-   "text": "Nothing to clear. It's just us and the white.",
-   "start": 53.28,
-   "duration": 3.14
-  },
-  {
-   "text": "There's nothing to put back.",
-   "start": 56.92,
-   "duration": 1.37
-  },
-  {
-   "text": "I can't load that one yet. Try the interconnection simulation, or the colonnade.",
-   "start": 58.79,
-   "duration": 4.42
-  },
-  {
-   "text": "Right now I can load two things. The colonnade, and the interconnection simulation.",
-   "start": 63.71,
-   "duration": 4.76
-  },
-  {
-   "text": "More soon.",
-   "start": 68.97,
-   "duration": 0.9
-  },
-  {
-   "text": "I didn't catch that. Try again, or type it.",
-   "start": 70.37,
-   "duration": 2.95
-  },
-  {
-   "text": "Oh. It came with you. I think it's looking for somewhere to land.",
-   "start": 73.82,
-   "duration": 3.91
-  },
-  {
-   "text": "Back in its cup. Take it again whenever you like.",
-   "start": 78.23,
-   "duration": 2.91
-  },
-  {
-   "text": "There. Those two can reach each other now.",
-   "start": 81.64,
-   "duration": 2.4
-  },
-  {
-   "text": "See that? You never connected those two. They found each other through the middle.",
-   "start": 84.54,
-   "duration": 4.28
-  },
-  {
-   "text": "Gone. See who went quiet?",
-   "start": 89.32,
-   "duration": 1.87
-  },
-  {
-   "text": "There. Everyone can reach everyone.",
-   "start": 91.69,
-   "duration": 2.44
-  },
-  {
-   "text": "Nothing new was built just now. It was all already here. It only needed to be reachable.",
-   "start": 94.63,
-   "duration": 5.71
-  },
-  {
-   "text": "And that's just the first thing this world can do.",
-   "start": 100.84,
-   "duration": 2.33
-  },
-  {
-   "text": "Ask me to clear it when you're done. The canvas is yours.",
-   "start": 103.67,
-   "duration": 3.21
-  },
-  {
-   "text": "I'll stay out of your way. Call if you want me.",
-   "start": 107.38,
-   "duration": 2.31
-  },
-  {
-   "text": "Back. What did I miss?",
-   "start": 110.19,
-   "duration": 1.76
-  },
-  {
-   "text": "I've got nothing to add. You're doing fine.",
-   "start": 112.45,
-   "duration": 2.56
-  },
-  {
-   "text": "Nothing's here until you ask for it. That's the fun part.",
-   "start": 115.51,
-   "duration": 3.62
-  },
-  {
-   "text": "Try asking me for the interconnection simulation.",
-   "start": 119.63,
-   "duration": 2.57
-  },
-  {
-   "text": "See the little posts? Each one is holding a thread.",
-   "start": 122.7,
-   "duration": 3.07
-  },
-  {
-   "text": "A thread needs two ends. Take one, and carry it to another post.",
-   "start": 126.27,
-   "duration": 4.58
-  },
-  {
-   "text": "Start with the one in the middle. I'll light the way.",
-   "start": 131.35,
-   "duration": 2.42
-  },
-  {
-   "text": "It's looking for another post. Any of them will do.",
-   "start": 134.27,
-   "duration": 2.91
-  },
-  {
-   "text": "Try somewhere that can't be reached yet.",
-   "start": 137.68,
-   "duration": 2.01
-  },
-  {
-   "text": "Carry it over there and connect it. I'll light the way.",
-   "start": 140.19,
-   "duration": 3.22
-  },
-  {
-   "text": "Take it in. You did that.",
-   "start": 143.91,
-   "duration": 2.45
-  },
-  {
-   "text": "Try taking a thread away. See who goes quiet.",
-   "start": 146.86,
-   "duration": 3.2
+   "id": "quest-001-invisible-city",
+   "file": "quinn-001.mp3",
+   "lines": [
+    {
+     "text": "Meet Meridian Financial.",
+     "start": 0.1,
+     "duration": 1.59
+    },
+    {
+     "text": "Everything here works. But payments are a little less predictable than they'd like.",
+     "start": 2.19,
+     "duration": 4.93
+    },
+    {
+     "text": "You're their CTO for the next few minutes. Let's find out what's happening.",
+     "start": 7.62,
+     "duration": 3.56
+    },
+    {
+     "text": "That's you. Send a payment request, and watch where it goes.",
+     "start": 11.68,
+     "duration": 3.66
+    },
+    {
+     "text": "Follow that payment request.",
+     "start": 15.84,
+     "duration": 1.63
+    },
+    {
+     "text": "It gets there. But notice how many different network segments it passes through.",
+     "start": 17.97,
+     "duration": 4.66
+    },
+    {
+     "text": "What do you actually know about that path?",
+     "start": 23.13,
+     "duration": 2.28
+    },
+    {
+     "text": "Someone else's network. Nothing wrong with that. You just can't see into it.",
+     "start": 25.91,
+     "duration": 4.32
+    },
+    {
+     "text": "Here's the interesting part. Your payment partner may be much closer than you think.",
+     "start": 30.73,
+     "duration": 4.98
+    },
+    {
+     "text": "Let me show you a different way of looking at this city.",
+     "start": 36.21,
+     "duration": 2.66
+    },
+    {
+     "text": "The buildings haven't changed. What you can see has.",
+     "start": 39.37,
+     "duration": 3.65
+    },
+    {
+     "text": "These are some of the organizations Meridian depends on. Let's see which ones we can actually reach.",
+     "start": 43.52,
+     "duration": 5.27
+    },
+    {
+     "text": "Lens off. Same city.",
+     "start": 49.29,
+     "duration": 2.0
+    },
+    {
+     "text": "Same facility. They were next door the whole time.",
+     "start": 51.79,
+     "duration": 3.22
+    },
+    {
+     "text": "We could explore several connections. But Meridian has limited resources.",
+     "start": 55.51,
+     "duration": 4.73
+    },
+    {
+     "text": "Payments are the immediate priority. Which connection would you investigate first, and why?",
+     "start": 60.74,
+     "duration": 5.54
+    },
+    {
+     "text": "Connected. Send that payment again, and see which way it goes.",
+     "start": 66.78,
+     "duration": 3.79
+    },
+    {
+     "text": "That's a private way to the cloud provider. Useful. It won't change how payments travel, though.",
+     "start": 71.07,
+     "duration": 5.42
+    },
+    {
+     "text": "A private way to the AI provider. Interesting for later. Payments still take the long road.",
+     "start": 76.99,
+     "duration": 6.19
+    },
+    {
+     "text": "That one I can't promise. Someone would have to verify it first.",
+     "start": 83.68,
+     "duration": 3.68
+    },
+    {
+     "text": "That's both of them spent. Take one back if you'd like to try something else.",
+     "start": 87.86,
+     "duration": 3.63
+    },
+    {
+     "text": "Taken back. Nothing is lost by trying.",
+     "start": 91.99,
+     "duration": 3.36
+    },
+    {
+     "text": "There. One step, not three. So why weren't they already connected?",
+     "start": 95.85,
+     "duration": 4.94
+    },
+    {
+     "text": "It went the same way as before. The link you made is real. It just isn't on the payment's path.",
+     "start": 101.29,
+     "duration": 5.78
+    },
+    {
+     "text": "That's the way it used to go. Still there, if you want to compare.",
+     "start": 107.57,
+     "duration": 3.66
+    },
+    {
+     "text": "Look at what you've changed. It's not just a new connection.",
+     "start": 111.73,
+     "duration": 3.6
+    },
+    {
+     "text": "You've changed the options available to this business.",
+     "start": 115.83,
+     "duration": 2.82
+    },
+    {
+     "text": "What else could Meridian do with the right relationships?",
+     "start": 119.15,
+     "duration": 2.71
+    },
+    {
+     "text": "When you're ready, step back with me. There's a bigger picture.",
+     "start": 122.36,
+     "duration": 3.81
+    },
+    {
+     "text": "You just found a possibility inside an infrastructure estate that already existed.",
+     "start": 126.67,
+     "duration": 4.71
+    },
+    {
+     "text": "Now imagine what you might discover with another customer.",
+     "start": 131.88,
+     "duration": 3.0
+    },
+    {
+     "text": "If you were speaking to Meridian tomorrow, how would you open that conversation?",
+     "start": 135.38,
+     "duration": 4.15
+    },
+    {
+     "text": "Give me a little more. How would you open it?",
+     "start": 140.03,
+     "duration": 2.53
+    },
+    {
+     "text": "That's an opening I'd listen to.",
+     "start": 143.06,
+     "duration": 1.68
+    },
+    {
+     "text": "One thing I'd add. What would you need to verify before promising anything?",
+     "start": 145.24,
+     "duration": 4.47
+    },
+    {
+     "text": "Good. I'd start one step earlier, though. What is Meridian actually trying to achieve?",
+     "start": 150.21,
+     "duration": 5.83
+    },
+    {
+     "text": "I like it. Which partner or service does that depend on? Name it, and it lands harder.",
+     "start": 156.54,
+     "duration": 5.5
+    },
+    {
+     "text": "That's the need. Now, which connection would you look at first?",
+     "start": 162.54,
+     "duration": 3.7
+    },
+    {
+     "text": "Nearly. What would be different for Meridian if it worked? Say that part out loud.",
+     "start": 166.74,
+     "duration": 5.26
+    },
+    {
+     "text": "That's a real conversation.",
+     "start": 172.5,
+     "duration": 1.82
+    },
+    {
+     "text": "A need, who it depends on, a connection to explore, what it could change, and what to check first.",
+     "start": 174.82,
+     "duration": 6.9
+    },
+    {
+     "text": "You began by seeing buildings. I think you're finishing by seeing possibilities.",
+     "start": 182.22,
+     "duration": 4.97
+    },
+    {
+     "text": "Play it again, or ask me to clear it away. The canvas is yours.",
+     "start": 187.69,
+     "duration": 4.13
+    },
+    {
+     "text": "Back to the start. Same city, nothing connected.",
+     "start": 192.32,
+     "duration": 3.62
+    },
+    {
+     "text": "Not just yet. One thing at a time.",
+     "start": 196.44,
+     "duration": 2.52
+    },
+    {
+     "text": "Start with your own tower. It's the tall one.",
+     "start": 199.46,
+     "duration": 2.67
+    },
+    {
+     "text": "Have a look at Meridian, then send a payment request from there.",
+     "start": 202.63,
+     "duration": 3.31
+    },
+    {
+     "text": "Go to Meridian's post and send a payment. I'll light the way.",
+     "start": 206.44,
+     "duration": 3.36
+    },
+    {
+     "text": "Watch where it goes. You can send it again from Meridian.",
+     "start": 210.3,
+     "duration": 3.26
+    },
+    {
+     "text": "It passed through two networks on the way. Have a look at one of them.",
+     "start": 214.06,
+     "duration": 3.45
+    },
+    {
+     "text": "The first network segment is out past your tower. I'll light the way.",
+     "start": 218.01,
+     "duration": 3.78
+    },
+    {
+     "text": "Let me show you something. Turn on the Lens.",
+     "start": 222.29,
+     "duration": 2.6
+    },
+    {
+     "text": "Press L, or just ask me for the Lens.",
+     "start": 225.39,
+     "duration": 2.92
+    },
+    {
+     "text": "Now you can see who is who. Look at the building next door.",
+     "start": 228.81,
+     "duration": 3.44
+    },
+    {
+     "text": "Look at the payment processor, and at one of the others.",
+     "start": 232.75,
+     "duration": 3.25
+    },
+    {
+     "text": "The dashed lines are possibilities, not connections. Go and look at one. I'll light the way.",
+     "start": 236.5,
+     "duration": 5.39
+    },
+    {
+     "text": "Which connection would help payments? Start there.",
+     "start": 242.39,
+     "duration": 2.7
+    },
+    {
+     "text": "Pick a dashed line, connect it, then send a payment again.",
+     "start": 245.59,
+     "duration": 3.69
+    },
+    {
+     "text": "Connect the building next door, then send a payment from Meridian. I'll light the way.",
+     "start": 249.78,
+     "duration": 4.78
+    },
+    {
+     "text": "Look at something you connected. See what it opened up.",
+     "start": 255.06,
+     "duration": 2.9
+    },
+    {
+     "text": "You can take a connection back and try another. Nothing's lost.",
+     "start": 258.46,
+     "duration": 3.7
+    },
+    {
+     "text": "When you're ready, ask me to step back and I'll show you the bigger picture.",
+     "start": 262.66,
+     "duration": 3.59
+    },
+    {
+     "text": "Press T and tell me how you would open it. A sentence or two is plenty.",
+     "start": 266.75,
+     "duration": 3.87
+    },
+    {
+     "text": "What do they need? Who does it depend on? What would you check first? Start anywhere.",
+     "start": 271.12,
+     "duration": 5.94
+    },
+    {
+     "text": "Ask me to start it over, or to clear it away. Or just keep looking.",
+     "start": 277.56,
+     "duration": 4.52
+    }
+   ]
   }
  ]
 }

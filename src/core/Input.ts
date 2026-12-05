@@ -1,4 +1,4 @@
-export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute' | 'ask' | 'voice';
+export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute' | 'ask' | 'voice' | 'lens';
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyE: 'interact',
@@ -12,6 +12,7 @@ const ACTION_KEYS: Record<string, InputAction> = {
   KeyT: 'ask',
   Slash: 'ask',
   KeyV: 'voice',
+  KeyL: 'lens',
 };
 
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);

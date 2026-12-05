@@ -1,6 +1,16 @@
 interface SpokenLine {
+  /** The sprite this line is in. */
+  set: string;
   start: number;
   duration: number;
+}
+
+interface VoiceSet {
+  /** The file as downloaded. Kept, so that a sprite can be let go and decoded again. */
+  bytes: ArrayBuffer | null;
+  buffer: AudioBuffer | null;
+  wanted: boolean;
+  decoding: boolean;
 }
 
 export interface Point3 {
@@ -31,8 +41,8 @@ export interface SoundFrame {
  * simulation has its own sound, which comes from where it stands and grows as its parts
  * reach each other. Quinn's voice comes from Quinn.
  *
- * Quinn's voice is one local recording (a generated voice, see public/assets/manifest.json)
- * indexed by the exact text of each line. If it is missing, or a line has no recording,
+ * Quinn's voice is a set of local recordings (a generated voice, see public/assets/manifest.json),
+ * one sprite per quest, indexed by the exact text of each line. If it is missing, or a line has no recording,
  * a short synthesized chirp stands in. Sound is never the only channel: every cue here
  * has a visual or text counterpart, and every spoken line is captioned.
  */
@@ -56,26 +66,35 @@ export class AudioEngine {
   private sourcePanner!: PannerNode;
   /** Where one-shot sounds are sent while a placed moment is being built. */
   private placed: AudioNode | null = null;
-  private voiceBytes: ArrayBuffer | null = null;
-  private voiceBuffer: AudioBuffer | null = null;
+  /** Quinn's recordings, one sprite per quest. Only the home quest's is held all the time. */
+  private voiceSets = new Map<string, VoiceSet>();
   private voiceLines = new Map<string, SpokenLine>();
   private voiceGain!: GainNode;
   private speaking: AudioBufferSourceNode | null = null;
   private voiceFailed = false;
+  private voiceHome: string | null = null;
 
   /**
-   * Fetches Quinn's recorded voice. Safe to call before any user gesture: the file is only
-   * downloaded here, and decoded once sound is allowed to start.
+   * Fetches Quinn's recorded voice. Safe to call before any user gesture: the files are only
+   * downloaded here, and decoded once sound is allowed to start. The first sprite in the
+   * index belongs to the home quest and stays decoded; any other is decoded while its quest
+   * is in force (see `wantVoice`) and let go afterwards, so that a long script does not sit
+   * in memory as uncompressed sound.
    */
   async preloadVoice(baseUrl: string): Promise<void> {
     try {
       const index = (await (await fetch(`${baseUrl}quinn.json`)).json()) as {
-        file: string;
-        lines: { text: string; start: number; duration: number }[];
+        sprites: { id: string; file: string; lines: { text: string; start: number; duration: number }[] }[];
       };
-      const bytes = await (await fetch(`${baseUrl}${index.file}`)).arrayBuffer();
-      for (const line of index.lines) this.voiceLines.set(line.text, { start: line.start, duration: line.duration });
-      this.voiceBytes = bytes;
+      await Promise.all(
+        index.sprites.map(async (sprite, i) => {
+          const bytes = await (await fetch(`${baseUrl}${sprite.file}`)).arrayBuffer();
+          for (const line of sprite.lines) this.voiceLines.set(line.text, { set: sprite.id, start: line.start, duration: line.duration });
+          const known = this.voiceSets.get(sprite.id);
+          this.voiceSets.set(sprite.id, { bytes, buffer: null, wanted: i === 0 || known?.wanted === true, decoding: false });
+          if (i === 0) this.voiceHome = sprite.id;
+        }),
+      );
       this.decodeVoice();
     } catch {
       // No recording available: Quinn falls back to the synthesized chirp, captions carry the words.
@@ -83,19 +102,45 @@ export class AudioEngine {
     }
   }
 
+  /** Says whether a quest's recordings should be ready to play. The home quest's always are. */
+  wantVoice(id: string, wanted: boolean): void {
+    const set = this.voiceSets.get(id) ?? { bytes: null, buffer: null, wanted: false, decoding: false };
+    this.voiceSets.set(id, set);
+    if (id === this.voiceHome || set.wanted === wanted) return;
+    set.wanted = wanted;
+    if (wanted) this.decodeVoice();
+    else set.buffer = null;
+  }
+
   private decodeVoice(): void {
-    if (!this.ctx || !this.voiceBytes || this.voiceBuffer) return;
-    const bytes = this.voiceBytes;
-    this.voiceBytes = null;
-    this.ctx.decodeAudioData(bytes).then(
-      (buffer) => (this.voiceBuffer = buffer),
-      () => (this.voiceFailed = true),
-    );
+    const ctx = this.ctx;
+    if (!ctx) return;
+    for (const set of this.voiceSets.values()) {
+      if (!set.wanted || !set.bytes || set.buffer || set.decoding) continue;
+      set.decoding = true;
+      // Decoding detaches the bytes it is given, so it is handed a copy and the download is kept.
+      ctx.decodeAudioData(set.bytes.slice(0)).then(
+        (buffer) => {
+          set.decoding = false;
+          if (set.wanted) set.buffer = buffer;
+        },
+        () => {
+          set.decoding = false;
+          set.bytes = null;
+          if (set === this.voiceSets.get(this.voiceHome ?? '')) this.voiceFailed = true;
+        },
+      );
+    }
+  }
+
+  /** The quests whose recordings are decoded and ready to play right now. */
+  get voicesHeld(): string[] {
+    return [...this.voiceSets].filter(([, set]) => set.buffer !== null).map(([id]) => id);
   }
 
   /** True once Quinn's recording can be played, or once it is known that it never will be. */
   get voiceReady(): boolean {
-    return this.voiceBuffer !== null || this.voiceFailed;
+    return this.voiceFailed || (this.voiceHome !== null && this.voiceSets.get(this.voiceHome)?.buffer != null);
   }
 
   /**
@@ -105,13 +150,14 @@ export class AudioEngine {
   speak(text: string): number | null {
     const ctx = this.ctx;
     const line = this.voiceLines.get(text);
-    if (!ctx || ctx.state !== 'running' || !line || !this.voiceBuffer) {
+    const buffer = line ? this.voiceSets.get(line.set)?.buffer : null;
+    if (!ctx || ctx.state !== 'running' || !line || !buffer) {
       this.chirp(text);
       return null;
     }
     this.stopSpeech();
     const source = ctx.createBufferSource();
-    source.buffer = this.voiceBuffer;
+    source.buffer = buffer;
     source.connect(this.voiceGain);
     source.start(ctx.currentTime + 0.02, line.start, line.duration);
     source.onended = () => {

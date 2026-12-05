@@ -1,4 +1,4 @@
-# QuestWorld: Genesis
+# QuestWorld
 
 A small, playable first slice of QuestWorld: an infinite white space, the Canvas, into which
 places, simulations and exercises are loaded when you ask for them and taken away when you are
@@ -11,8 +11,15 @@ around you. Its five districts cannot reach one another. Carry threads between t
 everyone can reach everyone, see how few it takes, then send the whole city away and stand in
 the white again.
 
-The world comes first. It is being built as a place where a lot is possible, and this first
-activity is the practical demonstration of that, not the point of it.
+That is Genesis (Quest 000). When it is done, or whenever you like, ask Quinn for **the
+Invisible City**. That is Quest 001, the first business adventure: you become the CTO of a
+fictional company whose payments work but are less predictable than they would like, follow one
+payment through the networks it crosses, look at the same city through the Lens, decide where to
+spend a small amount of connection capacity, watch what your choice changes, and finish by
+looking at it all as a seller would. It is described [below](#quest-001-the-invisible-city).
+
+The world comes first. It is being built as a place where a lot is possible, and the Quests are
+practical demonstrations of that.
 
 > **Status: working concept.** Not an approved product, brand or deployment. All content is
 > synthetic. The name and any company association are placeholders pending rights and brand review.
@@ -21,7 +28,8 @@ activity is the practical demonstration of that, not the point of it.
 The creative source of truth is the
 [Design Bible v1.0](docs/Equinix_QuestWorld_Design_Bible_v1.0.md) as amended by
 [Refinement 1.1: The Canvas](docs/QuestWorld_Design_Bible_Refinement_1.1.md). Where they differ,
-the refinement wins.
+the refinement wins. Quest 001 follows the owner's Quest 001 experience and build brief (v1.1),
+which is not in this repository.
 
 ## Run it
 
@@ -46,8 +54,8 @@ Other commands:
 | --- | --- |
 | `npm run build` | Typechecks and writes a static site to `dist/` |
 | `npm run preview` | Serves the built `dist/` locally (http://localhost:4173) |
-| `npm test` | Unit tests: quest rules, the companion gateway, request understanding, program loading, navigation, settings |
-| `npm run smoke` | Plays the whole experience in a headless browser and checks the results (needs Playwright; see the top of `scripts/smoke.mjs`) |
+| `npm test` | Unit tests: quest rules, the Quest 001 scenario model, the companion gateway, request understanding, program loading, navigation, settings, voice coverage |
+| `npm run smoke` | Plays Genesis and Quest 001 through in a headless browser and checks the results (needs Playwright; see the top of `scripts/smoke.mjs`) |
 
 ## How to play
 
@@ -64,15 +72,19 @@ The main way to make something happen is to ask Quinn for it.
 | Click something far away | Walk to it |
 | `Q` | Call Quinn. Each call gives a slightly stronger hint |
 | `G` | Walk me to the next place of interest |
+| `L` | The Lens on or off (Quest 001, once Quinn has offered it) |
 | `M` | Sound on or off |
 | `Esc` | Menu: volume, reduced motion, larger captions, quiet Quinn, spoken requests, leave |
 
 Things Quinn understands, however you phrase them:
 
-- "Load the interconnection simulation", "show me the city", "the invisible city"
+- "Load the interconnection simulation", "show me the city"
 - "Load the colonnade", "give me somewhere to stand"
+- "Load the Invisible City", "show me what you found", "the first quest"
 - "Clear it away", "take me back to the white", "unload"
-- "Clear the threads", "start over"
+- "Clear the threads", "start over", "start it again"
+- In the Invisible City: "send a payment", "turn on the Lens", "show me the cloud provider",
+  "what if we connected the payment processor?", "step back"
 - "What can you load?"
 - "I'm stuck", "give me a hint"
 - "Be quiet", "come back"
@@ -85,6 +97,45 @@ speaking or any spatial skill.
 
 Useful address parameters: `?quality=high|medium|low` fixes the render quality instead of adapting;
 `?debug` exposes a small diagnostics object (`window.__qw`) used by the smoke test.
+
+## Quest 001: The Invisible City
+
+**To play it:** press Enter at the title, then press `T` and ask for "the Invisible City" (or
+pick it from the suggestions, or from **Actions**). It can be asked for at any time, with or
+without finishing Genesis first. It takes about ten minutes. **To replay:** ask Quinn to "start
+it again". **To leave:** ask Quinn to "clear it away"; you are back in the white, and Genesis
+carries on where it was.
+
+Everything in it is invented. Meridian Financial, its partners, the two connections it can
+afford and the Lens itself are fictions made for this exercise. Nothing in it is a claim about a
+real company, footprint, product, price or performance figure.
+
+| Scene | What happens | What you do |
+| --- | --- | --- |
+| 1. Arrival | The empty Canvas and Quinn | Ask for the Invisible City |
+| 2. Load the simulation | A white city arrives around you. You are Meridian's CTO | Walk to the tall tower and look at it (`E`) |
+| 3. Follow the data | A payment request travels through two networks that are not yours | Send a payment request; look at one of the networks |
+| 4. Something is hidden | Quinn has noticed something about the building next door | Wait for the offer |
+| 5. The Lens | The same buildings, now with names, and dashed lines for what could be connected | Press `L`; look at the payment processor and one other |
+| 6. Connect with purpose | Two connections are affordable; payments are the priority | Open a building's card and connect it; change your mind freely |
+| 7. The city awakens | Send the payment again. Only one of the possible choices changes its route | Send, compare with the old way, look at what you connected |
+| 8. See like a seller | The picture widens to many customers. Quinn asks how you would open the conversation | Press `T` and answer in a sentence or two |
+
+A few things that are deliberate:
+
+- **Three realizations carry it**: they were next door the whole time; why were they not already
+  connected; what else could be made possible.
+- **Nothing is marked wrong.** Connecting the cloud or the AI provider is a real connection with
+  its own use. It simply does not change how payments travel, and Quinn says so.
+- **No invented numbers.** A route is shown as the steps it passes through, never as
+  milliseconds, percentages or savings.
+- **You make the connections.** Quinn can show, preview and explain, but cannot connect or
+  remove anything; that takes your confirmation on the card.
+- **The last question is not a quiz.** Your answer is compared, in the page, with five things a
+  good opening tends to contain (the business need, what it depends on, a connection to
+  explore, what it could change, what must be verified). Quinn replies with one thing to add,
+  you can mark the list yourself, and the words you typed are not kept.
+- **The whole Quest works without sound, speech or any external service.**
 
 ## What is in this milestone
 
@@ -104,7 +155,8 @@ The five things Refinement 1.1 asks Genesis to put first:
 - **Spatial sound.** The empty Canvas is close to silent. Quinn's voice, a program arriving, a
   thread being taken or set down and the city coming alive are all heard from where they are
   (HRTF panning, so headphones help). Everything audible is also visible or captioned.
-- **Loading and unloading an interactive simulation.** Two programs can be loaded: the Colonnade
+- **Loading and unloading an interactive simulation.** Three programs can be loaded: the Invisible
+  City (Quest 001, above), the Colonnade
   (a walk of white frames, purely a place) and the interconnection simulation (a miniature city
   of five districts on plinths). In the city, take a thread from one district's post and carry it
   to another. Districts that can reach one another, directly or through others, come alive. Four
@@ -122,12 +174,14 @@ Also here:
 - Quality that steps down automatically on slower machines (reflections and shadow resolution
   first).
 
-One file was generated with an external service: Quinn's voice (ElevenLabs, a stock library
-voice, not a clone of anyone). It is a concept asset, recorded with its source in
-[public/assets/manifest.json](public/assets/manifest.json), and the experience runs without it.
+One thing was generated with an external service: Quinn's voice (ElevenLabs, a stock library
+voice, not a clone of anyone), as two audio files, one per Quest. It is a concept asset,
+recorded with its source in [public/assets/manifest.json](public/assets/manifest.json), and the
+experience runs without it.
 
-Not in this milestone: a live (freely conversational) Quinn, the full Quest 001, more programs,
-VR, approved hosting, analytics. See [docs/DECISIONS.md](docs/DECISIONS.md).
+Not in this milestone: a live (freely conversational) Quinn, a follow camera or cinematic
+staging for Quest 001, more Quests, VR, approved hosting, analytics. See
+[docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## How it is organised
 
@@ -135,12 +189,16 @@ VR, approved hosting, analytics. See [docs/DECISIONS.md](docs/DECISIONS.md).
 docs/                  Design Bible v1.0, Refinement 1.1, decision log, extension guide
 src/core/              Engine loop, input, player, interactions, quest runtime, settings, events
 src/world/             The Canvas: floor, sky, light, reflection, the shared materialization effect
-src/programs/          What can be loaded: the program host, the Colonnade, the city simulation
+src/programs/          What can be loaded: the program host, the Colonnade, the city simulation,
+                       and the Invisible City (src/programs/meridian)
 src/operator/          Understanding a request, optional speech input, Quinn acting on it
 src/companion/         Quinn's body, the scripted director, and the engine-controlled gateway
 src/quests/000-genesis Quest 000 "First Light": manifest (data) and behaviour (code)
+src/quests/001-invisible-city
+                       Quest 001: the scenario and its rules (scenario.ts), manifest, behaviour
 src/audio/             Spatial Web Audio, and playback of Quinn's recorded lines
-src/ui/                Title, captions, the ask box, prompt, action list, menu
+src/ui/                Title, captions, the ask box, prompt, action list, menu, and the quest
+                       overlay (labels beside things, the inspect card, the legend)
 public/assets/         Asset manifest and Quinn's voice
 tests/                 Unit tests
 scripts/smoke.mjs      End-to-end browser test
@@ -155,7 +213,8 @@ The prototype only fetches its own static files from wherever it is hosted. It h
 and collects nothing. The only thing stored is the player's own preferences (volume, mute,
 reduced motion, caption size, quiet Quinn, whether spoken requests are allowed) in the browser's
 local storage. What you ask Quinn is matched against a short list in the page and is not stored
-or sent anywhere.
+or sent anywhere. The same is true of the answer you give at the end of Quest 001: it is read
+once, in the page, to see which of five elements it touches, and then discarded.
 
 **Spoken requests are off by default.** They use the browser's built-in speech recognition, which
 in most browsers sends the audio to the browser maker's service to be turned into text. The

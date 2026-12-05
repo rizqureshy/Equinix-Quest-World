@@ -13,6 +13,12 @@ export type Intent =
   | { type: 'hint' }
   | { type: 'quiet' }
   | { type: 'recall' }
+  // Requests that only mean something inside a quest. The quest decides whether to honour them.
+  | { type: 'lens'; on: boolean }
+  | { type: 'send'; mode: 'current' | 'existing' }
+  | { type: 'inspect'; entity: string }
+  | { type: 'connect'; entity: string }
+  | { type: 'seller' }
   | { type: 'unknown' };
 
 export interface ProgramWords {
@@ -25,12 +31,27 @@ export interface ProgramWords {
 export const PROGRAM_WORDS: ProgramWords[] = [
   {
     id: 'city',
-    words: ['interconnection', 'simulation', 'city', 'invisible city', 'metropolis', 'town', 'quest', 'exercise', 'network', 'districts'],
+    words: ['interconnection', 'simulation', 'city', 'metropolis', 'town', 'exercise', 'districts', 'threads'],
   },
   {
     id: 'colonnade',
     words: ['colonnade', 'frames', 'arches', 'arch', 'gallery', 'corridor', 'hall', 'columns', 'architecture', 'somewhere to stand', 'something to look at'],
   },
+  {
+    id: 'invisible-city',
+    words: ['invisible city', 'invisible', 'business', 'what you found', 'quest', 'first quest', 'quest one', 'quest 001'],
+  },
+];
+
+/** How the things inside a quest may be referred to. The quest refuses any it does not have. */
+export const ENTITY_WORDS: ProgramWords[] = [
+  { id: 'meridian', words: ['meridian', 'my company', 'our company', 'my tower', 'our tower', 'headquarters'] },
+  { id: 'payments', words: ['payment processor', 'processor', 'payment partner', 'payments partner', 'payment provider', 'next door', 'payment'] },
+  { id: 'cloud', words: ['cloud'] },
+  { id: 'recovery', words: ['recovery', 'disaster', 'backup'] },
+  { id: 'ai', words: ['ai', 'artificial intelligence'] },
+  { id: 'transit_a', words: ['first network', 'first segment', 'first relay', 'network segment', 'segment', 'relay', 'transit'] },
+  { id: 'transit_b', words: ['second network', 'second segment', 'second relay', 'other network', 'other relay'] },
 ];
 
 const normalise = (text: string): string =>
@@ -43,39 +64,61 @@ const normalise = (text: string): string =>
 const has = (text: string, phrases: string[]): boolean => phrases.some((p) => text.includes(` ${p} `) || text.includes(` ${p}s `));
 
 const UNLOAD = ['unload', 'clear', 'remove', 'take it away', 'take it all away', 'take everything away', 'take that away', 'send it away', 'put it away', 'make it disappear', 'take me back', 'go back', 'back to white', 'white world', 'white space', 'just white', 'empty', 'close', 'exit', 'leave', 'end', 'stop the simulation', 'get rid of', 'make it go away', 'blank'];
-const RESET = ['reset', 'start over', 'start again', 'restart', 'again from the start', 'disconnect', 'undo everything'];
+const RESET = ['reset', 'start over', 'start again', 'start it again', 'start it over', 'play it again', 'play again', 'begin again', 'from the beginning', 'restart', 'again from the start', 'disconnect', 'undo everything'];
 const THREADS = ['thread', 'connection', 'link', 'line'];
 const LIST = ['what can you', 'what can i', 'what do you have', "what's available", 'what is available', 'what else', 'options', 'list', 'menu', 'show me what'];
 const HINT = ['hint', 'help', 'stuck', 'what do i do', 'what now', 'what next', 'what should i', 'clue', 'how do i', "i don't know", 'lost'];
 const QUIET = ['be quiet', 'stay quiet', 'shut up', 'stop talking', 'leave me alone', 'go away', 'silence', 'hush'];
 const RECALL = ['come back', 'come here', 'where are you', 'talk to me'];
+const LENS_OFF = ['off', 'hide', 'remove', 'close', 'without', 'deactivate', 'disable', 'stop', 'away'];
+const PAYMENT = ['payment', 'transaction', 'request', 'packet', 'route'];
+const SEND = ['send', 'resend', 'replay', 'follow', 'run', 'again', 'trace', 'show', 'watch'];
+const OLD_WAY = ['old way', 'old route', 'existing', 'original', 'long way', 'used to', 'before'];
+const SELLER = ['seller', 'bigger picture', 'step back', 'zoom out', 'wider', 'whole ecosystem', 'see like'];
+const LINKING = ['connect', 'link', 'join', 'activate', 'disconnect', 'unlink', 'remove', 'take away'];
+
+/** The longest phrase in `lists` that the text contains, so "payment processor" beats "payment". */
+function longest(text: string, lists: readonly ProgramWords[]): string | null {
+  let best: { id: string; length: number } | null = null;
+  for (const item of lists) {
+    for (const word of item.words) {
+      if (has(text, [word]) && (!best || word.length > best.length)) best = { id: item.id, length: word.length };
+    }
+  }
+  return best ? best.id : null;
+}
 
 /**
  * Turns a typed or spoken request into one of the things Quinn can do.
  * `programs` lists what may be loaded; a request for anything else is unknown.
  */
-export function parseRequest(raw: string, programs: readonly ProgramWords[] = PROGRAM_WORDS): Intent {
+export function parseRequest(raw: string, programs: readonly ProgramWords[] = PROGRAM_WORDS, entities: readonly ProgramWords[] = ENTITY_WORDS): Intent {
   const text = normalise(raw);
   if (text.trim().length === 0) return { type: 'unknown' };
 
   if (has(text, QUIET)) return { type: 'quiet' };
   if (has(text, RECALL)) return { type: 'recall' };
 
+  // Inside a quest: the Lens, the payment request, stepping back.
+  if (has(text, ['lens'])) return { type: 'lens', on: !has(text, LENS_OFF) };
+  if (has(text, PAYMENT) && has(text, SEND)) return { type: 'send', mode: has(text, OLD_WAY) ? 'existing' : 'current' };
+  if (has(text, SELLER)) return { type: 'seller' };
+
+  const program = longest(text, programs);
+  const entity = program ? null : longest(text, entities);
+  // Naming something and a way of joining it asks to consider that connection, whichever way.
+  if (entity && has(text, LINKING)) return { type: 'connect', entity };
+
   // "Clear the threads" resets the exercise; "clear it" or "clear the city" takes it away.
   const mentionsThreads = has(text, THREADS);
   if (has(text, RESET) || (mentionsThreads && has(text, ['clear', 'remove', 'cut', 'take away', 'undo']))) return { type: 'reset' };
   if (has(text, UNLOAD)) return { type: 'unload' };
 
-  // The longest matching name wins, so "invisible city" beats "city".
-  let best: { id: string; length: number } | null = null;
-  for (const program of programs) {
-    for (const word of program.words) {
-      if (has(text, [word]) && (!best || word.length > best.length)) best = { id: program.id, length: word.length };
-    }
-  }
-  if (has(text, LIST) && !best) return { type: 'list' };
+  if (has(text, LIST) && !program) return { type: 'list' };
   if (has(text, HINT)) return { type: 'hint' };
-  if (best) return { type: 'load', program: best.id };
+  if (program) return { type: 'load', program };
+  // Naming something with nothing else to go on means: show me that.
+  if (entity) return { type: 'inspect', entity };
   if (has(text, LIST)) return { type: 'list' };
   return { type: 'unknown' };
 }

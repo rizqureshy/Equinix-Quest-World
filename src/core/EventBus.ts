@@ -25,6 +25,8 @@ export type WorldEvents = {
   'quest:state': { from: string; to: string; via: string };
   /** The quest's completion condition was met. */
   'quest:complete': { questId: string };
+  /** Something within the quest's current state changed: what can be done may be different now. */
+  'quest:changed': Record<string, never>;
   /** The player asked for Quinn. */
   'companion:call': Record<string, never>;
   /**

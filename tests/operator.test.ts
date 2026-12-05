@@ -15,12 +15,39 @@ describe('parseRequest', () => {
       'load an interconnection simulation.',
       'Quinn, can you show me the city?',
       'I want to try the exercise',
-      'the invisible city please',
       'SIMULATION',
       'bring up a town',
     ]) {
       expect(parseRequest(text), text).toEqual(load('city'));
     }
+  });
+
+  it('understands requests for the first Quest', () => {
+    for (const text of ['Load the Invisible City', 'the invisible city please', 'show me what you found', 'that business you mentioned', 'Load The Invisible City']) {
+      expect(parseRequest(text), text).toEqual(load('invisible-city'));
+    }
+  });
+
+  it('understands what can be asked for inside a quest', () => {
+    expect(parseRequest('Turn on the Lens')).toEqual({ type: 'lens', on: true });
+    expect(parseRequest('activate the equinix lens')).toEqual({ type: 'lens', on: true });
+    expect(parseRequest('lens off please')).toEqual({ type: 'lens', on: false });
+    expect(parseRequest('Turn off the Lens')).toEqual({ type: 'lens', on: false });
+    expect(parseRequest('Send a payment')).toEqual({ type: 'send', mode: 'current' });
+    expect(parseRequest('replay the transaction')).toEqual({ type: 'send', mode: 'current' });
+    expect(parseRequest('send the payment the old way')).toEqual({ type: 'send', mode: 'existing' });
+    expect(parseRequest('Show me the bigger picture')).toEqual({ type: 'seller' });
+    expect(parseRequest('look at the payment processor')).toEqual({ type: 'inspect', entity: 'payments' });
+    expect(parseRequest('what is the AI provider?')).toEqual({ type: 'inspect', entity: 'ai' });
+    expect(parseRequest('tell me about the second network')).toEqual({ type: 'inspect', entity: 'transit_b' });
+    expect(parseRequest('connect to the cloud')).toEqual({ type: 'connect', entity: 'cloud' });
+    expect(parseRequest('remove the cloud link')).toEqual({ type: 'connect', entity: 'cloud' });
+    expect(parseRequest('Start it again')).toEqual({ type: 'reset' });
+  });
+
+  it('still sends things away when asked to, whatever else is loaded', () => {
+    expect(parseRequest('send it away')).toEqual({ type: 'unload' });
+    expect(parseRequest('Clear it away')).toEqual({ type: 'unload' });
   });
 
   it('understands requests for the colonnade', () => {
@@ -92,6 +119,15 @@ describe('Operator', () => {
         const had = world.threads > 0;
         world.threads = 0;
         return had;
+      },
+      quest: {
+        inspect: () => false,
+        setLens: () => false,
+        replayRoute: () => false,
+        previewConnection: () => false,
+        awaitingReflection: () => false,
+        reflect: () => false,
+        stepBack: () => false,
       },
     };
     const gateway = new CompanionGateway(new QuestRuntime(genesisManifest, bus), effects);

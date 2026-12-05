@@ -2,11 +2,13 @@
 # One-time setup by the repository owner: Settings > Pages > Source: "GitHub Actions".
 # Publishing makes the prototype readable by anyone with the link. Remove this file,
 # or unpublish in Settings > Pages, to take it down.
+#
+# This runs only when started by hand (Actions > Publish to GitHub Pages > Run workflow).
+# It used to run on every push. The Quest 001 brief says "no external deployment until
+# explicitly approved", so publishing is now the owner's explicit act.
 name: Publish to GitHub Pages
 
 on:
-  push:
-    branches: [claude/gracious-franklin-ixpbqz, main]
   workflow_dispatch:
 
 permissions:

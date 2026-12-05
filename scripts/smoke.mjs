@@ -1,5 +1,6 @@
-// End-to-end smoke test: plays Genesis through in a real (headless) browser using
-// keyboard, mouse and the non-spatial action list, and checks the world responds.
+// End-to-end smoke test: plays Genesis and Quest 001 through in a real (headless) browser
+// using keyboard, mouse and the non-spatial action list, and checks the world responds.
+// No speech and no external service is involved.
 //
 //   npm run smoke
 //
@@ -287,6 +288,188 @@ try {
   await ask('clear the threads');
   await advance(1.5);
   check('asking Quinn clears every thread but keeps the city', (await city()).links.length === 0 && (await program()).ready === 'city' && (await state()) === 'quiet');
+  await advance(4);
+
+  console.log('Quest 001: the Invisible City');
+  const story = () => qw(() => window.__qw.story.snapshot());
+  const card = () => qw(() => window.__qw.story.card());
+  const questId = () => qw(() => window.__qw.questId());
+  const obstacles = () => qw(() => window.__qw.story.obstacles());
+  // The city is placed around wherever the player is standing when it is asked for.
+  const home = { x: 0, z: 0 };
+  const standBy = async (id) => {
+    const p = await qw((n) => window.__qw.story.post(n), id);
+    const len = Math.hypot(home.x - p.x, home.z - p.z) || 1;
+    const x = p.x + ((home.x - p.x) / len) * 1.3;
+    const z = p.z + ((home.z - p.z) / len) * 1.3;
+    const yawDeg = (Math.atan2(-(p.x - x), -(p.z - z)) * 180) / Math.PI;
+    await qw(([px, pz, yaw]) => window.__qw.teleport(px, pz, yaw), [x, z, yawDeg]);
+    await advance(0.3);
+  };
+  const goHome = async () => {
+    await qw(([x, z]) => window.__qw.teleport(x, z, 0), [home.x, home.z]);
+    await advance(0.3);
+  };
+  const choose = async (label) => {
+    await page.click('#btn-actions');
+    await page.locator('#actions-list button', { hasText: label }).first().click();
+    await advance(0.3);
+  };
+
+  // Escape puts an open card away. With no card open it would open the menu instead.
+  const putAway = async () => {
+    if (await card()) await page.keyboard.press('Escape');
+  };
+
+  await goHome();
+  await ask('Load the Invisible City');
+  check('the request is understood', (await qw(() => window.__qw.lastRequest())).intent.program === 'invisible-city');
+  await advance(3.2);
+  check('the Invisible City starts to arrive, and its quest with it', (await program()).loaded === 'invisible-city' && (await questId()) === 'quest-001-invisible-city' && (await state()) === 'loaded', `${await questId()} ${await state()}`);
+  await advance(6);
+  check('it is ready, with nothing done yet', (await program()).ready === 'invisible-city' && (await story()).credits === 2 && (await story()).links.length === 0 && !(await story()).lens);
+  await page.waitForFunction(() => window.__qw.voice().held.includes('quest-001-invisible-city'), null, { timeout: 20000 }).catch(() => {});
+  check("the quest's recorded lines are ready while it is loaded", (await qw(() => window.__qw.voice())).held.join() === 'quest-000-first-light,quest-001-invisible-city', (await qw(() => window.__qw.voice())).held.join());
+  check('Quinn introduces Meridian in captions', /Meridian|payments|CTO/.test(await caption()), await caption());
+  check('the player is told who they are', /CTO/.test((await page.locator('#quest-role').textContent()) ?? ''));
+  check('no legend before there is anything to read with it', await page.locator('#quest-legend').isHidden());
+  const baseObstacles = await obstacles();
+  await advance(9);
+  await page.keyboard.press('l');
+  await advance(0.2);
+  check('the Lens cannot be used before Quinn offers it', !(await story()).lens);
+  check('and nothing can be connected yet', (await qw(() => window.__qw.story.connect('payments'))) !== null && (await story()).credits === 2);
+  check('the companion has no way to make a connection for the player', await qw(() => { const names = Object.getOwnPropertyNames(Object.getPrototypeOf(window.__qw.gateway)); return names.includes('previewConnection') && !names.some((k) => /^(connect|confirm|remove|provision)/i.test(k)); }));
+  check('the gateway rejects things that are not in this city', (await qw(() => window.__qw.gateway.inspectEntity('nexus'))).ok === false && (await qw(() => window.__qw.gateway.previewConnection('dragon'))).ok === false);
+
+  await standBy('meridian');
+  check('Meridian can be looked at', /Look at Meridian Financial/.test((await prompt()) ?? ''), await prompt());
+  await page.keyboard.press('e');
+  await advance(0.4);
+  check('a card opens beside it', (await card())?.id === 'meridian' && (await page.locator('#card').isVisible()));
+  check('and offers to send a payment request', /Send a payment request/.test((await prompt()) ?? ''), await prompt());
+  await page.keyboard.press('e');
+  await advance(0.5);
+  check('E sends the payment request', (await state()) === 'follow_data' && (await story()).sending === true);
+  await advance(2.5);
+  await shot('13-payment-route');
+  await advance(5);
+  check('it arrives by the existing route', (await story()).arrivals === 1 && (await story()).lastRoute === 'existing');
+  await standBy('transit_a');
+  await page.keyboard.press('e');
+  await advance(0.5);
+  check('looking at a network it passed through moves the story on', (await state()) === 'hint' && (await card())?.id === 'transit_a');
+  check('nothing is named before the Lens', !/payment processor|cloud|recovery|AI/i.test((await qw(() => window.__qw.story.labels())).map((l) => l.title).join(' ')));
+  await page.keyboard.press('Escape');
+  check('Escape puts the card away without pausing', (await card()) === null && (await qw(() => window.__qw.phase())) === 'playing');
+  await goHome();
+  await advance(9);
+  check('Quinn offers the Lens', /Turn on the Lens/.test((await prompt()) ?? ''), await prompt());
+
+  await page.keyboard.press('l');
+  await advance(0.6);
+  check('L turns the Lens on', (await story()).lens === true && (await state()) === 'lens');
+  await advance(4);
+  check('the Lens sweeps the whole city', (await story()).lensProgress > 0.99);
+  check('a legend says what the lines mean', (await page.locator('#quest-legend').isVisible()) && (await page.locator('#quest-legend li').count()) === 4);
+  const named = await qw(() => window.__qw.story.labels());
+  check('the buildings now have names and a kind of reach', named.some((l) => l.title === 'Payment processor' && /facility/i.test(l.sub ?? '')), JSON.stringify(named.map((l) => [l.title, l.sub])));
+  check('each kind of reach has its own mark, not only a colour', (await page.locator('#spatial .tag .glyph').count()) >= 4);
+  await shot('14-lens');
+  await standBy('payments');
+  await page.keyboard.press('e');
+  await advance(0.5);
+  check('the payment processor turns out to be next door', /facility/i.test(JSON.stringify(await card())), JSON.stringify(await card()));
+  check('nothing is offered for connection until the player has looked around', (await card()).primary === null);
+  await choose('Look at the recovery provider');
+  await advance(0.5);
+  check('looking at a second participant opens the choice', (await state()) === 'connect');
+  check('the recovery provider cannot be connected, and says why', (await card()).primary === null && /verif/i.test(JSON.stringify(await card())) && (await qw(() => window.__qw.story.connect('recovery'))) === 'needs_verification' && (await story()).credits === 2, JSON.stringify(await card()));
+  check('the capacity is shown in words', /2 of 2/.test((await page.locator('#quest-capacity').textContent()) ?? ''), await page.locator('#quest-capacity').textContent());
+
+  await standBy('payments');
+  await page.keyboard.press('e');
+  await advance(0.5);
+  check('the card now offers the connection', /Connect Meridian to the payment processor/.test((await card()).primary ?? ''), JSON.stringify(await card()));
+  await page.click('#card-primary');
+  await advance(1);
+  check('confirming on the card makes the connection and spends one', (await story()).links.join() === 'payments' && (await story()).credits === 1);
+  check('asking for the same connection twice spends nothing more', (await qw(() => window.__qw.story.connect('payments'))) === 'already_linked' && (await story()).credits === 1);
+  check('the same card now offers to take it back', /Remove this link/.test((await card()).primary ?? ''));
+  await goHome();
+  await putAway();
+  await choose('Look at the AI provider');
+  await choose('Connect Meridian to the AI provider');
+  await advance(1);
+  check('a second connection, made from the action list', (await story()).links.join() === 'payments,ai' && (await story()).credits === 0, JSON.stringify(await story()));
+  check('a third is refused: the capacity is spent', (await qw(() => window.__qw.story.connect('cloud'))) === 'no_capacity' && (await story()).links.length === 2);
+  check('choosing is not the consequence: the story waits for a payment', (await state()) === 'connect');
+  await page.keyboard.press('e');
+  await advance(1);
+  check('a connection can be taken back, and the capacity returns', (await story()).links.join() === 'payments' && (await story()).credits === 1);
+  await putAway();
+  await choose('Send a payment request');
+  await advance(0.5);
+  check('the payment is sent again', (await story()).sending === true && (await story()).paymentsSent === 2);
+  await advance(1.2);
+  await shot('15-direct-route');
+  await advance(5);
+  check('this time it goes straight there', (await story()).lastRoute === 'alternative' && (await state()) === 'awaken', JSON.stringify(await story()));
+  await choose('Look at Meridian Financial');
+  check('the old way can still be sent, to compare', /old way/.test((await card()).secondary ?? ''), JSON.stringify(await card()));
+  await page.click('#card-secondary');
+  await advance(8);
+  check('before and after can be told apart', (await story()).lastRoute === 'existing' && (await story()).paymentsSent === 3);
+  await putAway();
+  await goHome();
+  await advance(24);
+  check('Quinn offers to step back', (await story()).sellerOffered === true && /see like a seller/.test((await prompt()) ?? ''), await prompt());
+  await shot('16-awake');
+
+  await page.keyboard.press('e');
+  await advance(1);
+  check('the player becomes a seller', (await state()) === 'seller' && (await story()).role === 'seller' && /seller/.test((await page.locator('#quest-role').textContent()) ?? ''));
+  await advance(6);
+  check('and the wider picture arrives around the city', (await story()).wider > 0.99 && (await obstacles()) > baseObstacles, `${(await story()).wider} ${await obstacles()} ${baseObstacles}`);
+  await shot('17-seller');
+  await advance(10);
+  await page.keyboard.press('t');
+  check('the request line asks for the opening', (await page.locator('#ask-input').getAttribute('placeholder')) === 'How would you open the conversation?');
+  await page.keyboard.type('Meridian needs predictable payments, and that depends on their processor, so I would explore a private connection.');
+  await page.keyboard.press('Enter');
+  await advance(1);
+  check('an answer in the player own words completes the quest', (await state()) === 'complete' && (await qw(() => window.__qw.status())).complete === true);
+  check('the words themselves are not kept', !/predictable/.test(JSON.stringify(await qw(() => window.__qw.lastRequest()))) && !/predictable/.test(JSON.stringify(await story())), JSON.stringify(await qw(() => window.__qw.lastRequest())));
+  check('the five elements are shown, with what was heard marked', (await page.locator('#story').isVisible()) && (await page.locator('#story-list button').count()) === 5 && (await page.locator('#story-list button[aria-pressed="true"]').count()) === (await story()).story.length && (await story()).story.includes('need'), JSON.stringify((await story()).story));
+  check('Quinn replies with one thing to add, not a score', /verify|opening|conversation/i.test(await caption()), await caption());
+  const marked = await page.locator('#story-list button[aria-pressed="true"]').count();
+  await page.locator('#story-list button[aria-pressed="false"]').first().click();
+  check('the player can mark an element themselves', (await page.locator('#story-list button[aria-pressed="true"]').count()) === marked + 1);
+  await shot('18-reflection');
+  await page.click('#story-close');
+  check('and put the list away', await page.locator('#story').isHidden());
+  await advance(14);
+
+  await ask('Start it again');
+  await advance(4);
+  const again = await story();
+  check('asking Quinn starts the quest over, with nothing left behind', (await state()) === 'loaded' && again.credits === 2 && again.links.length === 0 && !again.lens && again.role === 'cto' && again.paymentsSent === 0 && again.inspected.length === 0 && again.wider < 0.01 && again.story === null, JSON.stringify(again));
+  check('the wider picture has gone, and so has what it put in the way', (await obstacles()) === baseObstacles, `${await obstacles()} ${baseObstacles}`);
+  await page.keyboard.press('l');
+  await advance(0.2);
+  check('the Lens has to be offered again', !(await story()).lens);
+  await ask('Clear it away');
+  await advance(4);
+  check('clearing it away returns to white, and to the first quest', (await program()).phase === 'empty' && (await questId()) === 'quest-000-first-light' && (await state()) === 'canvas', `${await questId()} ${await state()}`);
+  check('nothing of the quest is left on screen', (await page.locator('#quest-status').isHidden()) && (await page.locator('#card').isHidden()) && (await page.locator('#story').isHidden()) && (await page.locator('#spatial .tag').count()) === 0 && (await prompt()) === null);
+  check('or in the way', (await obstacles()) === 0, String(await obstacles()));
+  check('and its recorded lines are let go', (await qw(() => window.__qw.voice())).held.join() === 'quest-000-first-light', (await qw(() => window.__qw.voice())).held.join());
+  await ask('the Invisible City');
+  await advance(6);
+  check('it can be loaded a second time, clean', (await program()).ready === 'invisible-city' && (await state()) === 'loaded' && (await story()).credits === 2 && (await story()).inspected.length === 0 && (await obstacles()) === baseObstacles, JSON.stringify(await story()));
+  await ask('Load the interconnection simulation');
+  await advance(9);
+  check('another program can replace it, and the first quest carries on', (await program()).ready === 'city' && (await questId()) === 'quest-000-first-light' && (await state()) === 'quiet' && (await story()).active === false, `${await questId()} ${await state()}`);
   await advance(4);
 
   console.log('Menu and settings');

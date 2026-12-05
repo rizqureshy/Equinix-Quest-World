@@ -47,6 +47,7 @@ export class Hud {
   private btnAsk = el<HTMLButtonElement>('btn-ask');
   private ask = el<HTMLFormElement>('ask');
   private askInput = el<HTMLInputElement>('ask-input');
+  private askPlaceholder = 'Ask Quinn for something';
   private askSuggestions = el<HTMLDivElement>('ask-suggestions');
   private btnMic = el<HTMLButtonElement>('btn-mic');
   private micLabel = this.btnMic.querySelector<HTMLElement>('.mic-label')!;
@@ -225,6 +226,15 @@ export class Hud {
     return !this.ask.hidden;
   }
 
+  /** What the request line invites, when it is not the usual "ask for something". */
+  setAskPlaceholder(text: string | null): void {
+    const next = text ?? 'Ask Quinn for something';
+    if (next === this.askPlaceholder) return;
+    this.askPlaceholder = next;
+    this.askInput.placeholder = next;
+    this.askInput.setAttribute('aria-label', next);
+  }
+
   openAsk(): void {
     if (this.hud.hidden) return;
     this.toggleActions(false);
@@ -272,7 +282,7 @@ export class Hud {
   setListening(listening: boolean): void {
     this.btnMic.setAttribute('aria-pressed', String(listening));
     this.micLabel.textContent = listening ? 'Listening. Stop' : 'Speak';
-    this.askInput.placeholder = listening ? 'Listening…' : 'Ask Quinn for something';
+    this.askInput.placeholder = listening ? 'Listening…' : this.askPlaceholder;
     if (listening) this.askInput.value = '';
   }
 

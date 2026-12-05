@@ -145,6 +145,8 @@ export class GenesisQuest {
       } else if (this.demoRunning) {
         this.demoRunning = false;
         this.bus.emit('companion:cue', { key: 'demo-done', delay: 0.3 });
+        // The first Quest is offered once, after a pause. Any request from the player cancels it.
+        this.bus.emit('companion:cue', { key: 'invite-001', delay: 9 });
         this.setBeat(Beat.Free);
       } else {
         this.bus.emit('companion:cue', { key: `${id}-ready`, delay: 0.3 });
@@ -406,6 +408,7 @@ export class GenesisQuest {
     if (this.host.busy) return [];
     const loaded = this.host.loaded?.id ?? null;
     const list: string[] = [];
+    if (loaded !== 'invisible-city') list.push('Load the Invisible City');
     if (loaded !== 'city') list.push('Load the interconnection simulation');
     if (loaded !== 'colonnade') list.push('Show me the colonnade');
     if (loaded === 'city' && this.city.graph.size > 0) list.push('Clear the threads');
