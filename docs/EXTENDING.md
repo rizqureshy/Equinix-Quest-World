@@ -82,8 +82,11 @@ Quinn may say.
    reaches that state, `Story` (`src/core/Story.ts`) announces it as a title card, numbered in
    the order the states are declared; restarting the Quest tells it again. Anything else worth
    putting on screen once, such as a thought the player has just earned or the ending, goes in
-   the manifest's `beats` and is shown with `story.beat(key, delay)`. Cards take no input and
-   nothing may wait for one. Keep every line short enough to read in a glance, and keep
+   the manifest's `beats` and is shown with `story.beat(key, delay)`. Only a Quest's first
+   chapter is a card; later ones are marked `quiet` and are said in the Quest's line of status
+   (and to a screen reader). Cards are held back while the Quest reports `watching` (something
+   is moving that the player should follow) or the world is changing, so declare what counts as
+   watching for a new Quest. Cards take no input and nothing may wait for one. Keep every line short enough to read in a glance, and keep
    numbers out of them: `tests/story.test.ts` checks both.
 5. **Keep the rules out of the picture.** Quest 001 puts its scenario in a plain model
    (`scenario.ts`: what exists, what can be connected, what it costs, which way a payment goes)

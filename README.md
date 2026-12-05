@@ -109,8 +109,17 @@ Invisible City "the city" means the one around you; the miniature one is "the sm
 the page reloads part-way through, the title screen offers "Continue the Invisible City,
 chapter N of 7" and takes you straight back with what you had looked at and connected.
 
-**The story.** Each Quest is told in chapters. A chapter opens with a title card that fades in
-for a few seconds near the top of the view; it takes no input and nothing waits for it.
+**The story.** Each Quest is told in chapters. A Quest opens with a title card, and the three
+things Meridian's CTO realizes and the ending are cards too; they take no input, nothing waits
+for them, and none goes up while something is moving that you are meant to watch. A chapter
+that turns part-way through is not a card: the line at the top left ("Chapter 2 of 7 · Follow
+the payment") changes and is marked for a moment.
+
+**The guided demo.** The title screen also offers **Guided demo**: the Invisible City with the
+walking done. You stay where the city reads best, each thing is shown to you in turn, and you
+only click: the button on a card, the pill at the bottom that says the next step, or any
+building to look at it. Which connection to make is still your choice. It ends without typing
+("Finish the demo"), or press `T` to answer Quinn in your own words. About three minutes.
 
 The **Actions** button (top right) lists everything that can be done right now as ordinary
 buttons, including each request to Quinn, so the experience can be completed without typing,
