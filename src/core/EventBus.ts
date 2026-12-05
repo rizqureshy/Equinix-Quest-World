@@ -28,7 +28,8 @@ export type WorldEvents = {
   /** Something within the quest's current state changed: what can be done may be different now. */
   'quest:changed': Record<string, never>;
   /** The player asked for Quinn. */
-  'companion:call': Record<string, never>;
+  /** Quinn is asked what to do next. `unprompted` when the world asks, not the player: a Quinn told to stay quiet then stays quiet. */
+  'companion:call': { unprompted?: boolean };
   /**
    * The quest asks the companion to deliver scripted lines, optionally from a fixed spot.
    * `station: null` releases the companion back to the player's side.

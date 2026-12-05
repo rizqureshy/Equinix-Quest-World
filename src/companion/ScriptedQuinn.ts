@@ -58,7 +58,7 @@ export class ScriptedQuinn {
     private voice: Voice,
   ) {
     bus.on('quest:state', () => this.onQuestState());
-    bus.on('companion:call', () => this.onCalled());
+    bus.on('companion:call', (call) => this.onCalled(call.unprompted === true));
     bus.on('companion:cue', (cue) => this.onCue(cue));
   }
 
@@ -181,9 +181,10 @@ export class ScriptedQuinn {
     this.lead(null);
   }
 
-  private onCalled(): void {
+  private onCalled(unprompted = false): void {
     if (this.quiet) {
-      this.gateway.recallCompanion();
+      // Only the player calls a quiet Quinn back. The world asking is not a reason to speak.
+      if (!unprompted) this.gateway.recallCompanion();
       return;
     }
     // Calling while Quinn is mid-sentence means "yes, yes, get to it".

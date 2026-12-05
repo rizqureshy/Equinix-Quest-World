@@ -227,7 +227,7 @@ export class InvisibleCityQuest {
     }
     if (this.quest.state === 'hint') this.pointAtNextDoor(1.6);
     // Quinn says where things stand by giving the next step, as for anyone who asks.
-    else this.bus.emit('companion:call', {});
+    else this.bus.emit('companion:call', { unprompted: true });
     this.changed();
     return true;
   }

@@ -603,8 +603,11 @@ try {
   const back = await story();
   check('continuing goes straight back to the same chapter, with what was done', (await program()).ready === 'invisible-city' && (await state()) === 'follow_data' && back.paymentsSent === 1 && back.inspected.includes('meridian') && (await qw(() => window.__qw.chapter()))?.index === 2, JSON.stringify(back));
   check('the chapter is announced again, and the opening is not replayed', (await beats()).join() === 'chapter: Meridian Financial,chapter: Follow the payment', (await beats()).join());
-  await advance(1.5);
-  check('Quinn says what the next step is', await captionShown(), await caption());
+  // Quinn was asked to stay quiet earlier in this run, and coming back does not undo that.
+  check('a Quinn who was asked to stay quiet is still quiet after coming back', (await qw(() => window.__qw.settings())).quinnQuiet === true && !/What did I miss/.test((await caption()) ?? ''), await caption());
+  await page.keyboard.press('q');
+  await advance(3);
+  check('and comes back when the player calls', await captionShown() && /What did I miss/.test((await caption()) ?? ''), await caption());
   await ask('Clear it away');
   await advance(0.5);
   await page.click('#btn-confirm-yes');
