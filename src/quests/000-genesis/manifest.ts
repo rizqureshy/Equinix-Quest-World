@@ -15,6 +15,12 @@ export const WALK_RADIUS = 90;
  * It is a seed of Quest 001, "The Invisible City": everything is already there, and nothing
  * in it reaches anything else until a connection is made. All content is original and synthetic.
  */
+/**
+ * What Quinn adds when asked what can be loaded, now that there is a tour as well. Like the
+ * lines under `load-atrium` and `atrium-*`, it is a caption only until recording it is approved.
+ */
+export const ATRIUM_ALSO = 'And I can show you round. Ask for the tour.';
+
 export const genesisManifest: QuestManifest = {
   id: 'quest-000-first-light',
   title: 'First Light',
@@ -103,6 +109,16 @@ export const genesisManifest: QuestManifest = {
       'See the posts? Each one is holding a thread. Go and pick one up.',
     ],
     'colonnade-ready': ['There it is. Walk through, if you like.'],
+    // The Atrium: Quinn shows what this place can do. Each line is said once, when its stop is first opened.
+    'load-atrium': ['Let me show you round.'],
+    'atrium-ready': ['Welcome to Equinix QuestWorld.', 'Everything here is something this place can do.', 'Click any one of them. Or let me take you round.'],
+    'atrium-simulation': ['A whole business, small enough to walk around.', "You don't read about its problem. You step in and find it."],
+    'atrium-film': ["A screening room. This one I filmed myself, in the Invisible City."],
+    'atrium-library': ['Things to take with you. They are yours. They download.'],
+    'atrium-conversation': ['A conversation to practise. The customer talks back.', 'This one is scripted. A live one would listen.'],
+    'atrium-window': ['A window. A page can open here without you leaving.'],
+    'atrium-trail': ["And this is you. Where you've been, what you noticed."],
+    'atrium-done': ["That's the tour. Ask me for any of it, whenever you like."],
     clearing: ['Clearing it away.'],
     cleared: ['Back to white. It never minds starting again.', 'Ask me for something else whenever you like.'],
     'threads-cleared': ['Threads gone. Same city, silent again.'],
@@ -111,7 +127,8 @@ export const genesisManifest: QuestManifest = {
     'op-nothing': ["Nothing to clear. It's just us and the white."],
     'op-nothing-to-reset': ["There's nothing to put back."],
     'op-unknown': ["I can't load that one yet. Try the interconnection simulation, or the colonnade."],
-    'op-list': ['Right now I can load three things. The colonnade, the interconnection simulation, and the Invisible City.', 'More soon.'],
+    // The last line came with the Atrium and is not recorded yet (see ATRIUM_ALSO).
+    'op-list': ['Right now I can load three things. The colonnade, the interconnection simulation, and the Invisible City.', 'More soon.', ATRIUM_ALSO],
     'op-not-now': ["I can't do that just now."],
     'op-unheard': ["I didn't catch that. Try again, or type it."],
 

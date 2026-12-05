@@ -154,12 +154,37 @@ the one the owner saw, so both were closed.
 - **The company name appears once in the interface** (decision 47), where decision 9 says it
   does not. Decision 9 still holds everywhere else.
 
+### The Atrium: what this place can do (new on 5 December, at the owner's request)
+
+The owner asked for a demonstration of the possibilities: "Welcome to the Equinix Quest World,
+let me take you what is possible here: simulations, training videos, downloadable assets,
+conversational trainings with a built-in browser". The owner approved a plan in which every
+part is honestly labelled, and chose to capture the film from the simulation.
+
+| # | Decision | Why | Revisit when |
+| --- | --- | --- | --- |
+| 65 | A fourth program, the Atrium: six plinths in an arc, each with a small white emblem and one red part, for a simulation, a film, files, a conversation, a window and a trail. It is reached from the title ("See what is possible") or by asking Quinn. It holds no content; the tour does | The owner's request. A place to stand and look at the range, in the world's own language, rather than a menu | More than about eight stops |
+| 66 | Every stop says in words whether it is **working** or a **sample**, on its name tag and on its sheet, with a sentence saying exactly what is real. The mark beside it is filled or open, so it is not colour alone. The conversation and the window are samples | Nobody should take a sample for a product, and nothing here may imply an approved service | Never |
+| 67 | The film in the Screening room is frames of the simulation itself, stepped one at a time and encoded (`npm run film`): 40 seconds, silent, with a captions track. Nothing was generated and no outside service was used | The owner chose this over a generated film. It is free, it is exact, and it can be remade whenever the simulation changes | Narration is approved |
+| 68 | The two PDFs in the Library are printed from pages in `content/handouts/`, written from the invented Meridian scenario. They repeat the brief's cautions (verify before promising; a shorter path is not a measured result) and state at the foot that everything in them is invented | Downloadable material was asked for. Real collateral may not be used | Real, reviewed material is supplied |
+| 69 | The practice conversation is a fixed tree of seven turns with an invented CTO. Each ending is one sentence saying what that opening did. Nothing is scored, counted or kept | The Bible: no quizzes. A live conversation needs decisions that have not been made (open item 10) | A live Quinn is approved |
+| 70 | The window shows a page that ships with QuestWorld, inside its own style scope. It does not load outside sites | Most sites refuse to be shown inside another page, and loading an arbitrary one would send a visitor's address to a third party. It is labelled a sample for that reason | An approved internal page is named |
+| 71 | The trail is a list in the page's memory: stops opened, realizations reached, a Quest finished. It is never stored, and the copy to download is made in the page | Decision 8. A record of a visit is the first thing that would become telemetry if it were kept | The owner approves keeping progress |
+| 72 | Opening a stop turns the view to it, a little past it where the sheet takes the side of the screen. It does not walk the visitor, and any input of their own stops the turn | With six things in an arc, the sheet would otherwise cover the one it is about. The turn answers the visitor's own click; it is not a camera taking control. This is the one place the view is turned for the visitor, which decision 49 otherwise rules out | Anyone finds it disorienting |
+| 73 | Quinn's lines in the Atrium are captions only. They are named in a unit test as awaiting a recording, so that no other line can go unrecorded unnoticed | Generated voice is a paid asset and needs the owner's approval each time | The owner approves recording them |
+| 74 | "Equinix" stands above "QuestWorld" on the title screen and the Atrium is introduced as "Equinix QuestWorld", by the owner's statement on 5 December ("This is Equinix Quest-World"). The line "Working concept with synthetic content. Not an approved product or deployment" stays on the title screen, and the handouts and the trail say the same | The owner named it. Brand and rights review is still the owner's to arrange (open items 2 and 11) | Brand review |
+| 75 | The engine can be held still and stepped by an exact amount of time from the diagnostics object (`?debug` only). The film is made this way | A film captured in real time under software rendering would be five frames a second | Never |
+
 ## Not verified
 
 - **The layout on real devices.** It was photographed in headless Chromium at three window
   sizes through the whole of Quest 001, and those pictures were looked at. It has not been
   seen on a phone, in Safari or Firefox, with large captions switched on at a narrow width, or
   with a long request typed into the ask box.
+- **The Atrium, by eye and by hand.** It was photographed at three window sizes and the long
+  test opens every stop. The film was encoded as H.264 and its frames were looked at, but the
+  test browser cannot play H.264, so nobody has yet watched it play in the sheet. The downloads
+  were fetched and checked to be PDFs; they have not been opened on a phone.
 - **Which of the two causes ended the owner's session.** Both were reproduced and closed
   (decisions 57 to 59); the owner has not yet said which they saw.
 
@@ -220,8 +245,12 @@ the one the owner saw, so both were closed.
 10. **A live Quinn.** Whether to put a live voice agent in front of the scripted Quinn. It needs
     two decisions first: whether a player's voice may be sent to the provider, and a small
     server to issue short-lived session credentials so that no key is in the page.
-11. **"Equinix" in the experience** (decision 47), and the name "Lens".
+11. **"Equinix" in the experience** (decision 47), and the name "Lens". On 5 December the owner
+    said "This is Equinix Quest-World", and the name now stands on the title screen and in the
+    Atrium (decision 74). Review of the name and the red by whoever owns the brand is still open.
 12. **Keeping the player's place in the browser** (decision 57). It was added without asking,
     to stop a reload costing the owner their place while testing. It holds no words and
     nothing identifying, but it is progress, which decision 8 said would not be stored. Keep
     it, or have it removed.
+13. **Quinn's voice in the Atrium** (decision 73). About thirteen short lines are captions only
+    until the owner approves recording them.

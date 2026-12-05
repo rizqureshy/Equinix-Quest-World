@@ -6,6 +6,8 @@ export interface HudHandlers {
   onContinue(): void;
   /** Enter the guided demo: the Invisible City, with the walking done. */
   onDemo(): void;
+  /** Enter the tour of what this place can do. */
+  onTour(): void;
   /** The player pressed the pill that says what the interact key would do. */
   onUse(): void;
   onResume(): void;
@@ -125,6 +127,7 @@ export class Hud {
     el<HTMLButtonElement>('btn-enter').addEventListener('click', () => handlers.onEnter());
     el<HTMLButtonElement>('btn-continue').addEventListener('click', () => handlers.onContinue());
     el<HTMLButtonElement>('btn-demo').addEventListener('click', () => handlers.onDemo());
+    el<HTMLButtonElement>('btn-tour').addEventListener('click', () => handlers.onTour());
 
     // Top bar
     this.btnView.addEventListener('click', () => {

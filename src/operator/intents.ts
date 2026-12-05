@@ -43,6 +43,10 @@ export const PROGRAM_WORDS: ProgramWords[] = [
     words: ['colonnade', 'frames', 'arches', 'arch', 'gallery', 'corridor', 'hall', 'columns', 'architecture', 'somewhere to stand', 'something to look at'],
   },
   {
+    id: 'atrium',
+    words: ['atrium', 'possible', 'possibilities', 'tour', 'show me around', 'look around', 'what this place can do', 'showcase', 'welcome'],
+  },
+  {
     id: 'invisible-city',
     words: ['invisible city', 'invisible', 'business', 'what you found', 'quest', 'first quest', 'quest one', 'quest 001'],
     here: ['city', 'simulation', 'exercise', 'town', 'metropolis'],

@@ -1,0 +1,20 @@
+@page { size: A4; margin: 18mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1d2530; margin: 0; }
+.eyebrow { font-size: 7.5pt; letter-spacing: 0.18em; text-transform: uppercase; color: #5b6470; margin: 0 0 4mm; }
+h1 { font-size: 24pt; font-weight: 300; letter-spacing: 0.01em; margin: 0 0 3mm; }
+.rule { width: 16mm; height: 0.6mm; background: #e5162b; margin: 0 0 6mm; }
+.lede { font-size: 12pt; line-height: 1.45; margin: 0 0 7mm; max-width: 150mm; }
+h2 { font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: #5b6470; font-weight: 600; margin: 6mm 0 2mm; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin-bottom: 1.4mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
+.box { border: 0.3mm solid rgba(29, 37, 48, 0.3); border-radius: 2.5mm; padding: 4mm 5mm 2.5mm; margin: 0 0 4mm; break-inside: avoid; }
+.box h2 { margin-top: 0; }
+.say { font-style: italic; }
+table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; }
+th, td { text-align: left; vertical-align: top; padding: 2.2mm 3mm 2.2mm 0; border-bottom: 0.2mm solid rgba(29, 37, 48, 0.2); }
+th { font-size: 7.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: #5b6470; font-weight: 600; }
+td:first-child { width: 34mm; font-weight: 600; }
+.foot { position: fixed; bottom: 0; left: 0; right: 0; font-size: 7.5pt; color: #5b6470; border-top: 0.2mm solid rgba(29, 37, 48, 0.2); padding-top: 2.5mm; }

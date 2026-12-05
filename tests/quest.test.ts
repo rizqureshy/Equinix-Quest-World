@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type WorldEvents } from '../src/core/EventBus';
 import { QuestRuntime, validateManifest, type QuestManifest } from '../src/core/QuestRuntime';
 import voiceIndex from '../public/assets/voice/quinn.json';
-import { genesisManifest } from '../src/quests/000-genesis/manifest';
+import { ATRIUM_ALSO, genesisManifest } from '../src/quests/000-genesis/manifest';
 import { invisibleCityManifest } from '../src/quests/001-invisible-city/manifest';
 
 const make = () => {
@@ -71,7 +71,13 @@ describe('Genesis manifest', () => {
       const own = new Set(index.sprites[i].lines.map((l) => l.text));
       // A line is recorded once. One a later quest shares with the home quest lives with the home quest.
       const home = new Set(index.sprites[0].lines.map((l) => l.text));
-      expect(spoken.filter((text) => !own.has(text) && !home.has(text)), manifest.id).toEqual([]);
+      // The Atrium's lines are captions only until the owner approves recording them: generated
+      // voice is a paid asset. They are named here so that no other line can go unrecorded unnoticed.
+      const awaiting = Object.entries(manifest.lines)
+        .filter(([key]) => key === 'load-atrium' || key.startsWith('atrium-'))
+        .flatMap(([, lines]) => lines);
+      if (manifest === genesisManifest) awaiting.push(ATRIUM_ALSO);
+      expect(spoken.filter((text) => !own.has(text) && !home.has(text)).sort(), manifest.id).toEqual([...awaiting].sort());
     }
     // Nothing left over from lines that have since been rewritten.
     expect([...everything].filter((text) => !allSpoken.includes(text))).toEqual([]);

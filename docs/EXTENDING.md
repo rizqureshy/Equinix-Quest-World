@@ -51,6 +51,20 @@ goes. A Quest may suggest another height at a moment when the world itself chang
 (`player.suggestLift`), never to steer the player's attention, and the player's own choice of
 height always wins.
 
+A program can also be a set of things to open rather than an exercise. The Atrium
+(`src/programs/Atrium.ts`) is only six plinths; `src/tour/AtriumTour.ts` says what each stop is
+and which is open, and `src/ui/StopPanel.ts` draws the open one in the side column. To add a
+stop: add its id to `STOP_IDS` and an emblem in `Atrium.build`, describe it in `STOPS` (name,
+title, `working` or `sample`, and a note that says exactly what is real), draw its content in
+`StopPanel`, give Quinn a line under `atrium-<id>` in the Genesis manifest, and add it to the
+tour section of the smoke test. Say `sample` unless the stop does the real thing. A stop that
+would need an outside service (a live voice, an embedded site, generated media) is a sample
+until that service has been approved.
+
+To remake the film after the simulation changes: `FFMPEG=/path/to/ffmpeg npm run film` (it
+steps the running simulation frame by frame, so it is slow under software rendering and exact
+everywhere). To remake the PDFs after editing `content/handouts/`: `npm run handouts`.
+
 Rules worth keeping:
 
 - One program at a time. The host swaps; a program never loads another.

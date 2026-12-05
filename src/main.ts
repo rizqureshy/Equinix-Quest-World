@@ -13,6 +13,7 @@ import { Settings, type StorageLike } from './core/Settings';
 import { Story } from './core/Story';
 import { Operator } from './operator/Operator';
 import { SpeechInput } from './operator/SpeechInput';
+import { Atrium } from './programs/Atrium';
 import { Colonnade } from './programs/Colonnade';
 import { ProgramHost } from './programs/Program';
 import { CityProgram } from './programs/city/CityProgram';
@@ -23,6 +24,8 @@ import { InvisibleCityQuest, type QuestStatusView } from './quests/001-invisible
 import { invisibleCityManifest } from './quests/001-invisible-city/manifest';
 import { Hud } from './ui/Hud';
 import { Overlay } from './ui/Overlay';
+import { StopPanel } from './ui/StopPanel';
+import { AtriumTour, STOPS } from './tour/AtriumTour';
 import { Canvas } from './world/Canvas';
 import { PlayerMarker } from './world/PlayerMarker';
 import { FOG_DENSITY } from './world/palette';
@@ -56,7 +59,8 @@ function boot(): void {
   const city = new CityProgram();
   city.camera = engine.camera;
   const meridian = new MeridianProgram();
-  const host = new ProgramHost(world.scene, bus, [new Colonnade(), city, meridian]);
+  const atrium = new Atrium();
+  const host = new ProgramHost(world.scene, bus, [new Colonnade(), city, meridian, atrium]);
 
   const input = new Input(engine.canvas);
   const player = new PlayerController(engine.camera, input, host.obstacles, WALK_RADIUS);
@@ -79,9 +83,19 @@ function boot(): void {
   let pendingVisit: SavedVisit | null = null;
   /** True for a visit entered as the guided demo. A demo keeps no place and clears none. */
   let demo = false;
+  /** True for a visit entered as the tour of what this place can do. It keeps no place either. */
+  let touring = false;
+  /** What this visit has done, one line each, for the Trail. Held in memory only. */
+  const trailLog: string[] = [];
+  const trail = (line: string): void => {
+    if (trailLog[trailLog.length - 1] !== line) trailLog.push(line);
+    if (trailLog.length > 60) trailLog.shift();
+  };
   /** Room kept at the bottom of the view for Quinn's captions and the request line, in pixels. */
   const CAPTION_ALLOWANCE = 13 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
   const probe = new THREE.Vector3();
+  /** How far past an open stop the view turns when the sheet beside it takes part of the screen. */
+  const FACE_PAST = (14 * Math.PI) / 180;
   let viewShift = 0;
   const quinn = new Quinn();
   world.scene.add(quinn.group);
@@ -195,6 +209,7 @@ function boot(): void {
       onEnter: () => void enter(null),
       onContinue: () => void enter(visits.load()),
       onDemo: () => void enter(null, true),
+      onTour: () => void enter(null, false, true),
       onUse: () => use(),
       onResume: () => resume(),
       onLeave: () => void leave(),
@@ -206,7 +221,7 @@ function boot(): void {
       },
       onAction: (id) => runAction(id),
       listActions: () => {
-        const list: ({ id: string; label: string } | 'divider')[] = current().actions().map((a) => ({ id: a.id, label: a.label }));
+        const list: ({ id: string; label: string } | 'divider')[] = allActions().map((a) => ({ id: a.id, label: a.label }));
         if (list.length) list.push('divider');
         // The height of the view, for anyone who would rather not scroll or drag.
         const view = player.viewName;
@@ -226,7 +241,12 @@ function boot(): void {
         audio.play('ui');
         request(text, via);
       },
-      suggestions: () => current().suggestions(),
+      suggestions: () => {
+        const list = current().suggestions();
+        // The tour can be asked for from anywhere that takes a request, except in the middle of an answer.
+        if (!tour.active && !host.busy && !story.awaitingReflection && phase === 'playing') list.push('Show me what is possible');
+        return list;
+      },
       onMic: () => toggleListening(),
       onAskOpen: (open) => {
         if (!open && speech.listening) {
@@ -247,6 +267,35 @@ function boot(): void {
     focusWorld,
   });
 
+  /** The tour of the Atrium: six stops, each showing one thing this place can do. */
+  const tour = new AtriumTour(bus, host, atrium, {
+    enterSimulation: () => {
+      // The same exercise as from the title, in its guided form.
+      demo = true;
+      story.setGuided(true);
+      bus.emit('companion:cue', { key: 'load-invisible-city', delay: 0.1 });
+      void host.load(meridian.id, player.position, player.yaw);
+    },
+    opened: (id) => trail(`Opened: ${STOPS[id].name}`),
+    face: (at) => {
+      // The view turns to the stop that was chosen; it does not walk, and any input of the
+      // visitor's own stops the turn. Where the sheet takes the right of the screen, the turn
+      // goes a little past the stop, so that it stands in the open part of the picture.
+      const dx = at.x - player.position.x;
+      const dz = at.z - player.position.z;
+      const past = window.innerWidth > 1000 ? Math.tan(FACE_PAST) : 0;
+      player.guideTo({ x: player.position.x + dx - dz * past, z: player.position.z + dz + dx * past }, { standOff: 1e6, lookAtY: at.y });
+    },
+  });
+  const stopPanel = new StopPanel(document.getElementById('side')!, {
+    onClose: () => void tour.close(),
+    onEnterSimulation: () => void tour.enterSimulation(),
+    trail: () => [...trailLog],
+    focusWorld,
+  });
+  /** What "everything that can be done right now" is, wherever the visitor is. */
+  const allActions = (): { id: string; label: string; run(): void }[] => (tour.active ? tour.actions() : current().actions());
+
   function runAction(id: string): void {
     audio.play('ui');
     if (id === 'quinn-hint') bus.emit('companion:call', {});
@@ -255,7 +304,7 @@ function boot(): void {
     else if (id === 'view-eye') player.chooseLift(VIEW_HEIGHTS.eye);
     else if (id === 'view-overview') player.chooseLift(VIEW_HEIGHTS.overview);
     else if (id === 'view-above') player.chooseLift(VIEW_HEIGHTS.above);
-    else current().actions().find((a) => a.id === id)?.run();
+    else allActions().find((a) => a.id === id)?.run();
   }
 
   /**
@@ -302,13 +351,14 @@ function boot(): void {
     }
   }
 
-  async function enter(back: SavedVisit | null, guided = false): Promise<void> {
+  async function enter(back: SavedVisit | null, guided = false, tourFirst = false): Promise<void> {
     if (phase !== 'title') return;
     phase = 'transition';
     demo = guided;
+    touring = tourFirst;
     story.setGuided(guided);
     // Starting from the beginning is a choice: the place that was kept is let go.
-    if (!back && !guided) visits.clear();
+    if (!back && !guided && !tourFirst) visits.clear();
     hud.offerContinue(null);
     audio.start();
     audio.setVolume(settings.get('volume'));
@@ -322,7 +372,7 @@ function boot(): void {
     player.snapLift(0);
     playTime = 0;
     // The demo needs no lesson in walking: only the quest's own tips are shown.
-    coachStage = guided ? 2 : 0;
+    coachStage = guided || tourFirst ? 2 : 0;
     coachTimer = 0;
     notice = null;
     phase = 'playing';
@@ -336,11 +386,11 @@ function boot(): void {
       quest.skipOpening();
       tale.begin(0, false);
       void host.load(meridian.id, player.position, player.yaw);
-    } else if (guided) {
-      // Straight to the Invisible City, as if Quinn had already been asked for it.
+    } else if (guided || tourFirst) {
+      // Straight to the Invisible City or the Atrium, as if Quinn had already been asked for it.
       quest.skipOpening();
       tale.begin(0, false);
-      void host.load(meridian.id, player.position, player.yaw);
+      void host.load(guided ? meridian.id : atrium.id, player.position, player.yaw);
     } else {
       tale.begin(2.2);
     }
@@ -387,9 +437,13 @@ function boot(): void {
     hud.setHeard(null);
     phase = 'title';
     // Leaving from the menu is deliberate: the place in an unfinished quest goes too.
-    if (!demo) visits.clear();
+    if (!demo && !touring) visits.clear();
     demo = false;
+    touring = false;
     story.setGuided(false);
+    tour.reset();
+    stopPanel.update(null);
+    trailLog.length = 0;
     pendingVisit = null;
     hud.offerContinue(null);
     hud.showTitle();
@@ -408,6 +462,10 @@ function boot(): void {
   /** At a post, use it. Otherwise take up whatever the open card or Quinn is offering. */
   function use(): void {
     if (phase !== 'playing') return;
+    if (tour.active) {
+      tour.offer()?.run();
+      return;
+    }
     if (demo && story.active) {
       const offered = story.offer();
       if (offered) {
@@ -424,7 +482,7 @@ function boot(): void {
       if (hud.closeConfirm()) return;
       if (hud.actionsOpen) hud.toggleActions(false);
       else if (hud.askOpen) hud.closeAsk();
-      else if (phase === 'playing' && story.closeCard()) audio.play('ui');
+      else if (phase === 'playing' && (story.closeCard() || tour.close())) audio.play('ui');
       else togglePause();
       return;
     }
@@ -452,6 +510,12 @@ function boot(): void {
     const rect = engine.canvas.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, engine.camera);
+    if (tour.active) {
+      // In the Atrium a click on a stop opens it. Nobody has to walk over.
+      const stop = tour.pick(raycaster.ray.origin, raycaster.ray.direction);
+      if (stop) tour.show(stop);
+      return;
+    }
     const id = current().pick(raycaster.ray.origin, raycaster.ray.direction);
     if (!id) return;
     // In the demo a click looks at the thing at once.
@@ -469,6 +533,10 @@ function boot(): void {
   const beatLog: string[] = [];
   bus.on('story:beat', (b) => {
     beatLog.push(`${b.kind}: ${b.title}`);
+    // The Trail: what was reached and what was realized. No words of the visitor's are in it.
+    if (b.kind === 'thought') trail(`Realized: "${b.title}"`);
+    else if (b.kind === 'ending') trail(`Finished: ${b.label}`);
+    else if (b.label !== 'Equinix QuestWorld') trail(`${b.label}: ${b.title}`);
     hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind));
   });
   bus.on('quest:changed', () => (visitDirty = true));
@@ -539,7 +607,13 @@ function boot(): void {
     const focused = interactions.focused;
     // An open card carries its own action and the key for it; saying it twice is clutter.
     // In the demo nobody walks up to things, so the pill only ever carries the story's next step.
-    const wanted = demo && story.active ? (story.offer()?.prompt ?? null) : focused ? focused.prompt() : (story.offer()?.prompt ?? null);
+    const wanted = tour.active
+      ? (tour.offer()?.prompt ?? null)
+      : demo && story.active
+        ? (story.offer()?.prompt ?? null)
+        : focused
+          ? focused.prompt()
+          : (story.offer()?.prompt ?? null);
     hud.setPrompt(wanted !== null && wanted === story.card?.primary?.label ? null : wanted);
     if (focusChanged && focused) audio.play('focus');
 
@@ -559,8 +633,8 @@ function boot(): void {
     // Keep the player's place in an unfinished quest, and let it go when there is none.
     if (visitDirty) {
       visitDirty = false;
-      if (demo) {
-        // A demo is short: it keeps no place, and leaves alone one kept from a real visit.
+      if (demo || touring) {
+        // A demo or a tour is short: it keeps no place, and leaves alone one kept from a real visit.
       } else if (!story.active) {
         if (!pendingVisit) visits.clear();
       } else if (host.readyId === meridian.id) {
@@ -614,7 +688,8 @@ function boot(): void {
 
     // Names, the inspect card and the quest's one line of status sit on top of the world.
     engine.camera.updateMatrixWorld();
-    overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, story.labels(), story.card, questStatus(), story.storyCheck);
+    overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, tour.active ? tour.labels() : story.labels(), story.card, questStatus(), story.storyCheck, tour.open);
+    stopPanel.update(tour.view);
     hud.setAskPlaceholder(story.awaitingReflection ? 'How would you open the conversation?' : null);
 
     // Tips: shown only until the player has clearly got it. A notice takes their place briefly.
@@ -645,8 +720,8 @@ function boot(): void {
       hud.setCoach(null);
     }
     // Inside a quest, one line says how to take the step Quinn has just offered.
-    if (!notice && coachStage > 0 && story.active) {
-      const tip = story.tip();
+    if (!notice && coachStage > 0 && (story.active || tour.active)) {
+      const tip = story.tip() ?? tour.tip();
       if (tip) hud.setCoach(tip);
       else if (coachStage === 2) hud.setCoach(null);
     }
@@ -705,6 +780,15 @@ function boot(): void {
       beat: () => hud.currentBeat,
       beatIsCard: () => hud.beatIsCard,
       demo: () => demo,
+      tour: {
+        snapshot: () => tour.snapshot(),
+        show: (id: string) => tour.show(id),
+        next: () => tour.next(),
+        offer: () => tour.offer()?.prompt ?? null,
+        enter: () => tour.enterSimulation(),
+        trail: () => [...trailLog],
+        start: () => enter(null, false, true),
+      },
       startDemo: () => enter(null, true),
       visit: () => visits.load(),
       confirming: () => hud.confirmOpen,
@@ -752,6 +836,9 @@ function boot(): void {
       advance: (seconds: number) => {
         for (let t = 0; t < seconds; t += 1 / 30) tick(1 / 30);
       },
+      // For capturing film: hold the clock, then move the world on by exactly one step at a time.
+      hold: (on: boolean) => (engine.held = on),
+      step: (dt: number) => tick(dt),
       teleport: (x: number, z: number, yawDeg = 0) => player.place(x, z, (yawDeg * Math.PI) / 180),
       look: (yawDeg: number, pitchDeg = 0) => {
         player.yaw = (yawDeg * Math.PI) / 180;

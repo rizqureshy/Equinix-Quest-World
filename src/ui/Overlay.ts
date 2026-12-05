@@ -162,8 +162,8 @@ export class Overlay {
     return { x: (this.point.x * 0.5 + 0.5) * width, y: (-this.point.y * 0.5 + 0.5) * height, depth };
   }
 
-  update(camera: THREE.Camera, width: number, height: number, labels: LabelSpec[], card: CardView | null, status: QuestStatusView | null, story: StoryCheck | null): void {
-    this.updateLabels(camera, width, height, labels, card?.id ?? null);
+  update(camera: THREE.Camera, width: number, height: number, labels: LabelSpec[], card: CardView | null, status: QuestStatusView | null, story: StoryCheck | null, openLabel: string | null = null): void {
+    this.updateLabels(camera, width, height, labels, card?.id ?? openLabel);
     this.updateStatus(status);
     this.updateCard(card);
     this.updateStory(story);

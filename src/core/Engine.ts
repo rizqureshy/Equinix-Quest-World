@@ -199,6 +199,12 @@ export class Engine {
     for (const fn of this.tierListeners) fn(tier);
   }
 
+  /**
+   * Holds the world's clock still while it goes on being drawn. For capturing a film one
+   * frame at a time, where every frame must be exactly as far apart as the last.
+   */
+  held = false;
+
   start(): void {
     if (this.running) return;
     this.running = true;
@@ -210,8 +216,9 @@ export class Engine {
     const now = performance.now();
     const rawDt = (now - this.last) / 1000;
     this.last = now;
-    // Clamp so a background tab or a hitch never becomes a giant simulation step.
-    const dt = Math.min(rawDt, 0.05);
+    // Clamp so a background tab or a hitch never becomes a giant simulation step. Held still,
+    // the picture is drawn but no time passes: whoever holds it steps the world themselves.
+    const dt = this.held ? 0 : Math.min(rawDt, 0.05);
     this.elapsed += dt;
     for (const fn of this.updaters) fn(dt, this.elapsed);
     this.renderer.info.reset();
