@@ -99,7 +99,7 @@ export class StopPanel {
       el('track', { kind: 'captions', srclang: 'en', label: 'English', src: assetUrl('atrium/invisible-city.vtt'), default: '' }),
     );
     this.video = video;
-    body.append(video, el('p', { class: 'stop-aside' }, 'Silent, with captions. Half a minute.'));
+    body.append(video, el('p', { class: 'stop-aside' }, 'Silent, with captions. Forty seconds.'));
   }
 
   private library(body: HTMLElement): void {

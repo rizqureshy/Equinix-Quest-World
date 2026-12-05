@@ -182,9 +182,10 @@ part is honestly labelled, and chose to capture the film from the simulation.
   seen on a phone, in Safari or Firefox, with large captions switched on at a narrow width, or
   with a long request typed into the ask box.
 - **The Atrium, by eye and by hand.** It was photographed at three window sizes and the long
-  test opens every stop. The film was encoded as H.264 and its frames were looked at, but the
-  test browser cannot play H.264, so nobody has yet watched it play in the sheet. The downloads
-  were fetched and checked to be PDFs; they have not been opened on a phone.
+  test opens every stop, plays the film for a moment and fetches both downloads. The film was
+  watched as a sheet of stills and seen playing in the sheet in headless Chromium, not watched
+  through by a person, and not tried in Safari or Firefox. The PDFs were looked at as pictures;
+  they have not been opened on a phone.
 - **Which of the two causes ended the owner's session.** Both were reproduced and closed
   (decisions 57 to 59); the owner has not yet said which they saw.
 
