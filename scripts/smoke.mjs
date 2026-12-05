@@ -606,8 +606,9 @@ try {
   // Quinn was asked to stay quiet earlier in this run, and coming back does not undo that.
   check('a Quinn who was asked to stay quiet is still quiet after coming back', (await qw(() => window.__qw.settings())).quinnQuiet === true && !/What did I miss/.test((await caption()) ?? ''), await caption());
   await page.keyboard.press('q');
+  await advance(0.8);
+  check('and comes back when the player calls', (await captionShown()) && /What did I miss/.test((await caption()) ?? '') && (await qw(() => window.__qw.settings())).quinnQuiet === false, await caption());
   await advance(3);
-  check('and comes back when the player calls', await captionShown() && /What did I miss/.test((await caption()) ?? ''), await caption());
   await ask('Clear it away');
   await advance(0.5);
   await page.click('#btn-confirm-yes');
