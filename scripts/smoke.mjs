@@ -176,16 +176,17 @@ try {
   check('nothing in the city reaches anything else yet', (await city()).links.length === 0 && (await city()).life < 0.01);
   check('a second chapter opens with the city', (await beats()).includes('chapter: A city in small'), (await beats()).join());
   check('the view has risen to take the city in, unasked', (await view()).suggested === true && Math.abs((await view()).target - 0.4) < 0.01 && (await view()).eye[1] > 2.5, JSON.stringify(await view()));
+  check('the View button names the height', /overview/.test((await page.locator('#btn-view').textContent()) ?? ''), await page.locator('#btn-view').textContent());
   await page.keyboard.press('o');
   await advance(2.5);
-  check('O steps the view to the next height, and it is now the player choice', (await view()).name === 'overview' && (await view()).suggested === false && /higher up/.test((await page.locator('#btn-view').textContent()) ?? ''), JSON.stringify(await view()));
-  await page.click('#btn-view');
-  await advance(2.5);
-  check('the View button goes on to the view from above', (await view()).name === 'above' && (await view()).pitch < -0.9, JSON.stringify(await view()));
+  check('O steps the view to the next height, from above, and it is now the player choice', (await view()).name === 'above' && (await view()).suggested === false && (await view()).pitch < -0.9 && /from above/.test((await page.locator('#btn-view').textContent()) ?? ''), JSON.stringify(await view()));
   await page.mouse.move(640, 360);
   await page.mouse.wheel(0, -900);
   await advance(2.5);
-  check('scrolling brings it back down', (await view()).target < 0.3, JSON.stringify(await view()));
+  check('scrolling brings it back down', (await view()).target < 0.3 && (await view()).eye[1] < 4, JSON.stringify(await view()));
+  await page.click('#btn-view');
+  await advance(2.5);
+  check('the View button raises it again', (await view()).name === 'overview' && (await view()).eye[1] > 4, JSON.stringify(await view()));
   await qw(() => window.__qw.setView(0.4));
   await advance(2);
   await advance(1);
@@ -376,10 +377,17 @@ try {
   check('E sends the payment request', (await state()) === 'follow_data' && (await story()).sending === true);
   await advance(1);
   check('the request is in plain sight as it leaves', (await story()).unseen < 0.05, String((await story()).unseen));
-  await advance(2.4);
-  check("between other people's networks it goes out of sight", (await story()).unseen > 0.8, String((await story()).unseen));
+  // Where exactly the fade falls depends on the pauses at each network, so watch for it.
+  let faintest = 0;
+  let spent = 0;
+  while (spent < 4.4 && faintest <= 0.8) {
+    await advance(0.2);
+    spent += 0.2;
+    faintest = Math.max(faintest, (await story()).unseen);
+  }
+  check("between other people's networks it goes out of sight", faintest > 0.8, String(faintest));
   await shot('13-payment-route');
-  await advance(4.4);
+  await advance(6.8 - spent);
   check('it arrives by the existing route', (await story()).arrivals === 1 && (await story()).lastRoute === 'existing');
   await standBy('transit_a');
   await page.keyboard.press('e');

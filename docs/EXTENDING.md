@@ -34,6 +34,12 @@ A program is anything Quinn can load: a place, a simulation, an exercise.
 5. **Give Quinn something to say** while loading it, if the generic line will not do (see voice,
    below).
 
+A program can also say how it is best seen: `viewHeight` on the `Program` (0 is eye level,
+0.5 an overview, 1 from above). The view eases there when the program arrives and back when it
+goes. A Quest may suggest another height at a moment when the world itself changes
+(`player.suggestLift`), never to steer the player's attention, and the player's own choice of
+height always wins.
+
 Rules worth keeping:
 
 - One program at a time. The host swaps; a program never loads another.
@@ -61,7 +67,14 @@ Quinn may say.
    input, actions and suggestions to whichever Quest is active. Quest 001
    (`src/quests/001-invisible-city`, carried by `src/programs/meridian`) is the example to copy.
    The player chooses a Quest by asking Quinn for its program.
-4. **Keep the rules out of the picture.** Quest 001 puts its scenario in a plain model
+4. **Give it a shape.** A state may carry `chapter: { title, line }`. The first time the player
+   reaches that state, `Story` (`src/core/Story.ts`) announces it as a title card, numbered in
+   the order the states are declared; restarting the Quest tells it again. Anything else worth
+   putting on screen once, such as a thought the player has just earned or the ending, goes in
+   the manifest's `beats` and is shown with `story.beat(key, delay)`. Cards take no input and
+   nothing may wait for one. Keep every line short enough to read in a glance, and keep
+   numbers out of them: `tests/story.test.ts` checks both.
+5. **Keep the rules out of the picture.** Quest 001 puts its scenario in a plain model
    (`scenario.ts`: what exists, what can be connected, what it costs, which way a payment goes)
    with no rendering in it. The program draws what the model says through a small `view`, and
    the Quest translates between the player, the model and Quinn. The model is what the unit
@@ -101,8 +114,14 @@ and returns its length, which `ScriptedQuinn` uses to time the caption. A line w
 falls back to a tonal chirp and a reading-time caption. The home Quest's sprite is always held;
 another is decoded when `AudioEngine.wantVoice(questId, true)` is called and let go on `false`.
 
+The voice is played close: a gentle lean toward Quinn's side, a little quieter with distance,
+the top rounded off, no head model (`voicePlacement` in `AudioEngine.ts`). Keep it that way; a
+voice that moves around the head sounded processed.
+
 To change a line: edit it in the quest manifest, record it, append or replace the audio, and
-update the index. `npm test` fails if any line or hint in a manifest has no take, and if the
+update the index. Record several lines in one take, separated by blank lines, and cut at the
+silences between them using the word timings the service returns; a take of one short line
+tends to come out clipped. The current voice and direction are in `public/assets/manifest.json`. `npm test` fails if any line or hint in a manifest has no take, and if the
 index holds a take nothing uses. Record every change in `public/assets/manifest.json`. Use a
 library or designed voice, never a clone of a real person without their permission.
 

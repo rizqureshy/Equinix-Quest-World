@@ -32,7 +32,7 @@ The brief and storyboard are not in this repository (see open item 9).
 | 9 | The interface says "QuestWorld" only; no company name or logo | Name and marks are pending rights and brand review | Brand review |
 | 10 | Quality adapts downward automatically (high, medium, low) from measured frame time | No settings screen needed; ordinary laptops settle on something smooth | Real device profiling |
 | 11 | Guided movement turns the camera for the player | It only happens on the player's explicit request and any input cancels it; slower under reduced motion | Comfort testing |
-| 12 | Quinn's voice is ElevenLabs' premade "Jessica" voice (model eleven_v4) | Chosen without a brief: warm, bright, conversational, and a stock voice, so no real person is cloned | The owner hears it |
+| 12 | Quinn's voice is the ElevenLabs library voice "Khadija - Warm, Youthful, Conversational" (model eleven_v4, directed `[warmly]`). It replaced the premade "Jessica" on 5 December | The owner heard Jessica and found it sharp and robotic. Three candidates were given the same lines and measured; this one had the least sibilance and the fullest low end. See decision 52 for what kind of voice it is | The owner hears it |
 | 13 | Quinn's lines live in one audio file per Quest, with one index keyed by the line's text. The home Quest's file is always held; another is decoded only while its Quest is loaded | A few requests instead of over a hundred, and a long script does not sit in memory as uncompressed sound. A test fails if any line lacks a take or a take is unused | Lines are edited often enough to want per-line files |
 | 14 | The world is built first; the first activity demonstrates it | Owner's direction: QuestWorld is a place where a lot is possible | Never |
 
@@ -63,7 +63,7 @@ The brief and storyboard are not in this repository (see open item 9).
 | 30 | Asking is by typing (`T`), by tapping a suggestion, by the Actions list, or by speaking | The primary way to act is to ask, so asking must never depend on one ability or one device | Never |
 | 31 | Spoken requests use the browser's own speech recognition, are off by default, and need agreement to a plain-language disclosure first | It is the only way to offer "natural voice requests" with no backend. In most browsers it sends audio to the browser vendor, so it cannot be silently on. See open item 4 | Policy decision by the owner |
 | 32 | The microphone is used only while the player has pressed Speak; the button and Quinn both show listening; pressing again or closing the box stops it | Bible v1.0: explicit action, visible state, stop control | Never |
-| 33 | Sound is spatial (HRTF): Quinn's voice comes from Quinn, a program is heard arriving where it arrives | Refinement 1.1 priority. The empty Canvas is nearly silent so that these are noticed | Listening tests |
+| 33 | Sound is spatial (HRTF) for the world: a program is heard arriving where it arrives. Quinn's voice is the exception since 5 December: it leans at most a third of the way toward Quinn's side, eases back a little with distance, has its top rounded off and is never passed through the head model | Refinement 1.1 priority. A head model on a voice that is always moving made it thin and processed, which the owner heard as robotic; a companion's voice should simply be close | Listening tests |
 | 34 | The interface is white, hairline and graphite, with three small buttons, captions and an ask box | "Avoid conventional dashboards, gaming menus and unnecessary visual clutter", while keeping the accessible controls v1.0 requires | Design review |
 
 ### Quest 001: The Invisible City (new with the Quest 001 brief)
@@ -84,11 +84,27 @@ The brief and storyboard are not in this repository (see open item 9).
 | 46 | Quinn's Quest 001 lines are adapted from the brief's proposed script and recorded in the same voice | Deterministic scripted cues for the core beats, as the brief asks | The owner hears them |
 | 47 | In the experience the instrument is called "the Lens", and the company is named once, in the line "You are an Equinix seller" | The brief calls it the Equinix Lens and casts the player as an Equinix seller, and also says the name and branding are conceptual and not cleared. This keeps the company name to the one place the story needs it | Brand review; it is a one-line change either way |
 
+### The view, the story and the second voice (new on 5 December, after the owner played it)
+
+| # | Decision | Why | Revisit when |
+| --- | --- | --- | --- |
+| 48 | The view has a height, from eye level (0) through an overview (0.5) to nearly overhead (1). Raised, the camera sits behind and above the player and looks down past them; a ring and arrowhead on the floor show where they stand and face. Scroll, pinch, `O`, `-`/`=`, Page Up/Down and a View button all change it | The owner: "we need a height as well for our viewer so we can have a top view of things". Walking and looking work the same at every height, so nothing is taken away | Comfort testing; touch devices |
+| 49 | The world suggests a height and the player's own choice always wins. Each program declares the height it reads best from; the view eases there when it arrives and back to eye level when it goes, and rises further for the seller's wider picture and the finished miniature city. Once the player sets a height, suggestions inside that program are ignored. A menu setting turns suggestions off | The owner: a zoomed-out view "so the user do not have to do a lot of movement themselves but still free to roam". The brief forbids taking control unexpectedly, so the rise is slow (about a second and a half), happens only at moments when the world itself is changing, never turns the player, and snaps instead of gliding under reduced motion | Pilot shows the rise is unwelcome, or is missed |
+| 50 | Looking is eased: the view follows the pointer over about a tenth of a second instead of instantly, and keyboard turning is slower | The owner found the camera jarring. The same change found a fault: the first instant of leaving eye level pointed the camera at the floor | Comfort testing |
+| 51 | Each Quest is told in chapters, declared on the states that open them. A chapter is announced once, as a title card that fades in near the top for about five seconds, takes no input and blocks nothing. Quest 001 also shows its three realizations as the CTO's own thoughts, each at the moment it is earned, and closes with an ending card. Quinn's script for both Quests was rewritten around a premise: the board will ask where the payments go | The owner asked for both experiences to be "more defined and slightly dramatic and story driven". Cards give the shape; the premise gives a reason to care. Nothing is unskippable because nothing waits | Pilot; subject matter review of the premise |
+| 52 | The new voice is a stock voice from the ElevenLabs library's "professional" category: a voice artist's own voice, offered through the library. The first was one of the service's premade voices | It measured best of the three tried. Nobody's voice was cloned for this project. Whether a library voice of this kind is acceptable is for the owner and the pending review (open item 5); the premade "Sarah" was tested alongside and can be recorded instead | The owner decides |
+| 53 | On the existing route the payment goes faint and grey between the two networks that are not Meridian's, and that stretch of the route is drawn broken. On a direct link it stays red and solid. Its pace is the same everywhere | The drama the brief allows is about visibility and choice, not speed: it forbids invented latency and forbids implying that other networks are bad. Quinn says "Nothing wrong with it. You just can't see inside" | Subject matter review |
+
 ## Departures from the Quest 001 brief
 
-- **No follow camera and no cinematic moves.** The brief's storyboard frames some beats as
-  camera shots. The player keeps control of the view throughout; Quinn, a moving packet and
-  lines drawn in the space do the directing.
+- **The view rises by itself at four moments, and nowhere else** (decision 49): when a program
+  arrives, when it leaves, when the miniature city is finished, and when the player steps back
+  to see like a seller. It never turns the player, it stops as soon as they choose a height, and
+  it can be switched off. There is still no follow camera and no cinematic that takes control.
+- **A premise the brief does not contain**: "tomorrow the board will ask where the payments go".
+  It is invented, like the rest of the scenario, to give the first chapter a reason to matter.
+- **The three realizations are put on screen as the CTO's thoughts.** The brief calls them the
+  emotional spine and leaves how they arrive to the build.
 - **No `confirm_connection` tool for the companion** (decision 37). The player confirms.
 - **The reflection is checked by word lists, not understood** (decision 45). It will miss good
   answers phrased unusually and accept poor ones that use the right words.
@@ -105,8 +121,10 @@ The brief and storyboard are not in this repository (see open item 9).
 
 - **External generation services were used** on the owner's instruction (4 December 2026) before
   enterprise approval of those services. Only original, synthetic text and descriptions were
-  sent. One generated asset is in use: Quinn's voice, recorded in three sessions (two on
-  4 December, and the Quest 001 script on 5 December after the owner said to). Two earlier files (a sculpted model and a
+  sent. One generated asset is in use: Quinn's voice. It was recorded in three sessions (two on
+  4 December, and the Quest 001 script on 5 December after the owner said to), then recorded
+  again in full on 5 December with a different voice after the owner found the first one sharp
+  (decisions 12 and 52). Two earlier files (a sculpted model and a
   paving texture made with Higgsfield for the first build) were retired with it and are no
   longer in the repository's working tree; the asset manifest records them.
 - **The browser's speech recognition is an external service** in most browsers. It is not used
@@ -122,12 +140,16 @@ The brief and storyboard are not in this repository (see open item 9).
   (about 5 fps, not representative). The scene is light, but no claim is made about corporate
   laptops until it is measured. The floor reflection draws the scene a second time; it is
   reduced at the medium tier and off at the low tier.
-- **Sound and voice, by ear.** The audio graph runs without errors and the recorded lines load
-  and are cut at silences, but nobody has listened to any of it. The 71 lines recorded for
-  Quest 001 were cut from 24 longer takes by a script that matches pauses to sentence
-  boundaries; every cut was checked against the timing, none by ear. A line that starts or ends
-  a word early would only be found by listening. Quinn's voice, its level, the
-  cut points and the spatial placement all need a human pass, preferably on headphones.
+- **Sound and voice, by ear.** The audio graph runs without errors and the recorded lines load,
+  but nobody has listened to the new recording. The 120 lines were cut from 43 takes at the
+  silences between them, using the word timings the service returned; every cut sits in at least
+  a fifth of a second of silence, and none was checked by ear. The new voice was chosen by
+  measuring spectra, which shows it is less bright and less sibilant than the old one, not that
+  it sounds right for Quinn. The direction `[warmly]`, the levels, the softer playback and the
+  sounds that go with the title cards all need a human pass, preferably on headphones.
+- **The raised view, by hand.** Its geometry is unit-tested and the smoke test changes height by
+  key, button and wheel, but pinch on a touch screen is untested and nobody has yet judged
+  whether the rise feels comfortable on a real display at a real frame rate.
 - **Spoken requests.** Speech recognition cannot run in the headless test browser. The consent
   flow, the listening state and the fallback messages are tested; actual recognition is not.
   Firefox does not offer it at all, in which case the Speak button is not shown.
@@ -152,8 +174,10 @@ The brief and storyboard are not in this repository (see open item 9).
    describe the idea in its own words.
 4. **Spoken requests and policy.** Keep the browser's recognition behind its disclosure, remove
    it, or replace it with an approved service.
-5. **Quinn's voice.** A stock voice was picked to get started (decision 12). Keep, replace, or
-   design a bespoke one.
+5. **Quinn's voice.** Now a library voice chosen by measurement after the first was found sharp
+   (decisions 12 and 52). Keep it, switch to the premade alternative that was tested, or design
+   a bespoke one. It is a voice artist's library voice rather than a premade one, which the
+   owner should decide on knowingly.
 6. **Review of the generated voice** and the service's terms before anything is shown beyond the
    core team.
 7. **Hosting.** Replit is proposed, not approved. A workflow (`.github/workflows/pages.yml`)

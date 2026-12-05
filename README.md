@@ -66,6 +66,7 @@ The main way to make something happen is to ask Quinn for it.
 | `T` or `/` | Ask Quinn for something, in words. Suggestions appear above the box |
 | `V` | Say it instead of typing it (only if you have switched spoken requests on) |
 | Drag (mouse or touch) | Look around |
+| Scroll, pinch, or `O` | Raise or lower the view: eye level, higher up, from above. `-` and `=` (or Page Up and Page Down) move it a step at a time; the **View** button does the same |
 | `W` `A` `S` `D` | Walk |
 | Arrow keys | Walk and turn, keyboard only |
 | `E`, `Enter` or click | Interact with what is in front of you |
@@ -91,6 +92,16 @@ Things Quinn understands, however you phrase them:
 
 If Quinn does not understand, Quinn says so and nothing changes.
 
+**The view.** You start at eye level. When something arrives, the view rises by itself to take
+it in (higher for the Invisible City than for the miniature city) and a ring and arrowhead on
+the floor show where you are standing and which way you face. It comes back down when the thing
+is cleared away. You can walk and look around at any height, and the moment you set a height
+yourself it stays where you put it. "Raise the view for me when something arrives" in the menu
+turns the automatic part off.
+
+**The story.** Each Quest is told in chapters. A chapter opens with a title card that fades in
+for a few seconds near the top of the view; it takes no input and nothing waits for it.
+
 The **Actions** button (top right) lists everything that can be done right now as ordinary
 buttons, including each request to Quinn, so the experience can be completed without typing,
 speaking or any spatial skill.
@@ -110,21 +121,28 @@ Everything in it is invented. Meridian Financial, its partners, the two connecti
 afford and the Lens itself are fictions made for this exercise. Nothing in it is a claim about a
 real company, footprint, product, price or performance figure.
 
-| Scene | What happens | What you do |
+The premise: tonight you are Meridian's CTO. Payments work, but less predictably than anyone
+would like, and tomorrow the board will ask you where the payments actually go.
+
+| Chapter | What happens | What you do |
 | --- | --- | --- |
-| 1. Arrival | The empty Canvas and Quinn | Ask for the Invisible City |
-| 2. Load the simulation | A white city arrives around you. You are Meridian's CTO | Walk to the tall tower and look at it (`E`) |
-| 3. Follow the data | A payment request travels through two networks that are not yours | Send a payment request; look at one of the networks |
-| 4. Something is hidden | Quinn has noticed something about the building next door | Wait for the offer |
-| 5. The Lens | The same buildings, now with names, and dashed lines for what could be connected | Press `L`; look at the payment processor and one other |
-| 6. Connect with purpose | Two connections are affordable; payments are the priority | Open a building's card and connect it; change your mind freely |
-| 7. The city awakens | Send the payment again. Only one of the possible choices changes its route | Send, compare with the old way, look at what you connected |
-| 8. See like a seller | The picture widens to many customers. Quinn asks how you would open the conversation | Press `T` and answer in a sentence or two |
+| Before it starts | The empty Canvas and Quinn | Ask for the Invisible City |
+| 1. Meridian Financial | A white city arrives around you and the view rises to take it in | Walk to the tall tower and look at it (`E`) |
+| 2. Follow the payment | A payment request leaves your tower. Between two networks that are not yours it goes faint and grey: out of your sight | Send a payment request; look at one of the networks |
+| 3. Something is hidden | Quinn goes and stands over the building next door | Wait for the offer |
+| 4. The Lens | The same buildings, now with names, and dashed lines for what could be connected. *"I never knew we were this close."* | Press `L`; look at the payment processor and one other |
+| 5. Two connections | Two connections are affordable; the board asked about payments | Open a building's card and connect it; change your mind freely |
+| 6. The city answers | Send the payment again. On a direct link it stays in plain sight the whole way. *"Why aren't we already connected?"* then *"What else could we make possible?"* | Send, compare with the old way, look at what you connected |
+| 7. See like a seller | The view pulls back and the picture widens to many customers. Quinn asks how you would open the conversation | Press `T` and answer in a sentence or two |
 
 A few things that are deliberate:
 
-- **Three realizations carry it**: they were next door the whole time; why were they not already
-  connected; what else could be made possible.
+- **Three realizations carry it**, and each is shown as the CTO's own thought at the moment it
+  is earned: "I never knew we were this close", "Why aren't we already connected?", "What else
+  could we make possible?".
+- **The drama is about what can be seen, not about speed.** The payment travels at the same pace
+  on every route. On the existing one it passes out of sight between other people's networks,
+  and Quinn says there is nothing wrong with those networks: you just cannot see inside.
 - **Nothing is marked wrong.** Connecting the cloud or the AI provider is a real connection with
   its own use. It simply does not change how payments travel, and Quinn says so.
 - **No invented numbers.** A route is shown as the steps it passes through, never as
