@@ -99,6 +99,16 @@ is cleared away. You can walk and look around at any height, and the moment you 
 yourself it stays where you put it. "Raise the view for me when something arrives" in the menu
 turns the automatic part off.
 
+**Reading.** What you are looking at is described on a card at the side of the view (on a
+narrow screen, a sheet above Quinn's captions). Its button shows the key that presses it. The
+name tag of the thing the card is about gets a dark outline, so you can see which one it is.
+
+**Not losing your place.** If you are part-way through the Invisible City and ask for it to be
+cleared, restarted or replaced, you are asked first, and "Stay here" has the focus. Inside the
+Invisible City "the city" means the one around you; the miniature one is "the small city". If
+the page reloads part-way through, the title screen offers "Continue the Invisible City,
+chapter N of 7" and takes you straight back with what you had looked at and connected.
+
 **The story.** Each Quest is told in chapters. A chapter opens with a title card that fades in
 for a few seconds near the top of the view; it takes no input and nothing waits for it.
 
@@ -228,9 +238,12 @@ To add a program, a Quest, recorded voice or a live companion, read
 ## Privacy and data
 
 The prototype only fetches its own static files from wherever it is hosted. It has no backend
-and collects nothing. The only thing stored is the player's own preferences (volume, mute,
-reduced motion, caption size, quiet Quinn, whether spoken requests are allowed) in the browser's
-local storage. What you ask Quinn is matched against a short list in the page and is not stored
+and collects nothing. Two things are stored, both in the browser's local storage and nowhere
+else: the player's own preferences (volume, mute, reduced motion, caption size, quiet Quinn,
+whether spoken requests are allowed, whether the view rises by itself), and the player's place
+in one unfinished Quest (which chapter, what was looked at, what was connected), so that a
+reload does not lose it. That place is replaced as you go and removed when the Quest is
+finished or cleared away, when you leave from the menu, or after twelve hours. What you ask Quinn is matched against a short list in the page and is not stored
 or sent anywhere. The same is true of the answer you give at the end of Quest 001: it is read
 once, in the page, to see which of five elements it touches, and then discarded.
 

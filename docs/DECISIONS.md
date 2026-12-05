@@ -28,7 +28,7 @@ The brief and storyboard are not in this repository (see open item 9).
 | 5 | Captions cannot be switched off; their size can be changed | Voice must never be the only channel | A caption toggle is asked for |
 | 6 | Quinn gives one unprompted nudge after about 40 seconds without progress, then waits to be asked | "Offers graduated hints; comfortable with silence; respects independence" | Pilot feedback on intrusiveness |
 | 7 | Every companion action goes through `CompanionGateway`, including the scripted Quinn's | The same controlled door a live agent would use; the engine validates every identifier | Live agent integration |
-| 8 | Only preferences are stored, in local storage. No progress, identity, requests or analytics | "The city remembers only what the experience and data policy require" | An approved data policy asks for more |
+| 8 | Only preferences are stored, in local storage. No identity, requests or analytics. (Since 5 December the place in one unfinished Quest is also kept there: decision 57) | "The city remembers only what the experience and data policy require" | An approved data policy asks for more |
 | 9 | The interface says "QuestWorld" only; no company name or logo | Name and marks are pending rights and brand review | Brand review |
 | 10 | Quality adapts downward automatically (high, medium, low) from measured frame time | No settings screen needed; ordinary laptops settle on something smooth | Real device profiling |
 | 11 | Guided movement turns the camera for the player | It only happens on the player's explicit request and any input cancels it; slower under reduced motion | Comfort testing |
@@ -95,6 +95,21 @@ The brief and storyboard are not in this repository (see open item 9).
 | 52 | The new voice is a stock voice from the ElevenLabs library's "professional" category: a voice artist's own voice, offered through the library. The first was one of the service's premade voices | It measured best of the three tried. Nobody's voice was cloned for this project. Whether a library voice of this kind is acceptable is for the owner and the pending review (open item 5); the premade "Sarah" was tested alongside and can be recorded instead | The owner decides |
 | 53 | On the existing route the payment goes faint and grey between the two networks that are not Meridian's, and that stretch of the route is drawn broken. On a direct link it stays red and solid. Its pace is the same everywhere | The drama the brief allows is about visibility and choice, not speed: it forbids invented latency and forbids implying that other networks are bad. Quinn says "Nothing wrong with it. You just can't see inside" | Subject matter review |
 
+### Layout, and not losing the player's place (new on 5 December, after the owner's second play)
+
+The owner reported overlapping, crowded text and that "the program glitched and ended twice"
+during the Invisible City. Two causes of the ending were found. Neither could be confirmed as
+the one the owner saw, so both were closed.
+
+| # | Decision | Why | Revisit when |
+| --- | --- | --- | --- |
+| 54 | Nothing on screen has a fixed place of its own any more. The top of the view is one grid (where you are, a tip, the controls) that sits in a row when there is room and stacks when there is not. The card for the thing looked at and the list after the player's answer are read in one column at the side, or as a sheet above the captions on a narrow screen. The `E` prompt is the top of the bottom stack. A title card starts below whatever the top row holds and keeps to the width the side column leaves. This replaces "the card sits beside the thing it describes" | Photographed at 1280, 760 and 390 pixels wide, the old layout put title cards on top of open cards, the status box under the buttons and tips, and the prompt across the middle of the scene. Fixed positions cannot be made safe for every window; a layout that reflows can | A designer reviews it |
+| 55 | Name tags are placed each frame so that none covers another and none runs off the side: nearer things keep their place and a tag that would cover one is lifted clear. Tags hide while a title card is read. The tag of the thing whose card is open gets a dark outline | Tags touched and stacked from above, and showed through title cards | Many more named things |
+| 56 | When the view is raised, the whole picture slides up by at most an eighth of its height so that the ring marking where the player stands is not behind the captions. The allowance for the captions is fixed, so the picture does not move when Quinn speaks | The ring is how the player knows where they are from above | Comfort testing |
+| 57 | The player's place in one unfinished Quest is kept in the browser: the state, what was looked at and connected, and which of Quinn's once-only lines were said. Nothing typed or spoken, no reflection, nothing identifying. It is rewritten as the player goes and removed when the Quest is finished or cleared, on leaving from the menu, or after twelve hours. On the title screen it becomes "Continue the Invisible City, chapter N of 7". Everything read back is checked against the scenario's own rules | Every update published to the owner's test page reloads a page that is open, and a reload used to mean starting again from the empty Canvas. The same is true of an accidental refresh. This widens decision 8, which the owner should accept or reverse (open item 12) | The owner, or a data policy, says otherwise |
+| 58 | Clearing away, replacing or restarting a Quest that is part-way through is asked about on screen first, by whatever route it was requested; nothing happens until the player answers, the safe answer has the focus, and Quinn says nothing until it is done. A Quest that is untouched or finished is not asked about | The brief: consequential actions need the player's confirmation. One mistaken word used to end the Quest with no way back | Pilot |
+| 59 | A request is understood with regard to where the player is. Inside the Invisible City, "city", "simulation" and "exercise" mean that city; the miniature one is asked for as "the small city" or "the interconnection simulation". Words such as close, end, leave, clear and remove take the world away only when they are nearly all that was said, are said of the whole place ("end this"), or name a program | "Show me the whole city" inside the Invisible City loaded the other city in its place, and "the end of the route" cleared the world | A language model replaces the word lists |
+
 ## Departures from the Quest 001 brief
 
 - **The view rises by itself at four moments, and nowhere else** (decision 49): when a program
@@ -135,6 +150,13 @@ The brief and storyboard are not in this repository (see open item 9).
   does not. Decision 9 still holds everywhere else.
 
 ## Not verified
+
+- **The layout on real devices.** It was photographed in headless Chromium at three window
+  sizes through the whole of Quest 001, and those pictures were looked at. It has not been
+  seen on a phone, in Safari or Firefox, with large captions switched on at a narrow width, or
+  with a long request typed into the ask box.
+- **Which of the two causes ended the owner's session.** Both were reproduced and closed
+  (decisions 57 to 59); the owner has not yet said which they saw.
 
 - **Frame rate on real hardware.** Development ran in a cloud container with software rendering
   (about 5 fps, not representative). The scene is light, but no claim is made about corporate
@@ -194,3 +216,7 @@ The brief and storyboard are not in this repository (see open item 9).
     two decisions first: whether a player's voice may be sent to the provider, and a small
     server to issue short-lived session credentials so that no key is in the page.
 11. **"Equinix" in the experience** (decision 47), and the name "Lens".
+12. **Keeping the player's place in the browser** (decision 57). It was added without asking,
+    to stop a reload costing the owner their place while testing. It holds no words and
+    nothing identifying, but it is progress, which decision 8 said would not be stored. Keep
+    it, or have it removed.

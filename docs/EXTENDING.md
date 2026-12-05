@@ -34,6 +34,17 @@ A program is anything Quinn can load: a place, a simulation, an exercise.
 5. **Give Quinn something to say** while loading it, if the generic line will not do (see voice,
    below).
 
+If the Quest is long enough that losing one's place would hurt, give it a `checkpoint()` that
+returns plain data and a way to take it back, as Quest 001 does, and let `main.ts` hand both
+to `VisitStore`. Keep typed or spoken words out of it, and check everything on the way back
+in: it has been outside the program. Give it an `atStake` too, so that leaving it part-way
+through is asked about first (`confirmLoss` in the gateway's effects).
+
+Put nothing on screen at a fixed position. A thing to read goes in the side column
+(`Overlay`), a line about where the player is goes in the top row, anything about what to do
+next goes in the bottom stack. `npm run smoke` photographs one window size; look at a narrow
+one as well before calling a screen done.
+
 A program can also say how it is best seen: `viewHeight` on the `Program` (0 is eye level,
 0.5 an overview, 1 from above). The view eases there when the program arrives and back when it
 goes. A Quest may suggest another height at a moment when the world itself changes
