@@ -209,8 +209,8 @@ export class Overlay {
     const covered = this.sideBox;
     for (const place of placeTags(shown, width)) {
       place.root.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px) translate(-50%, -100%)`;
-      // A name that would sit half under the sheet is left out: half a label is worse than none.
-      if (covered && place.x + place.w / 2 > covered.left && place.x - place.w / 2 < covered.right && place.y > covered.top && place.y - place.h < covered.bottom) {
+      // A name that would sit under the sheet, or hard against it, is left out: half a label is worse than none.
+      if (covered && place.x + place.w / 2 > covered.left - 8 && place.x - place.w / 2 < covered.right + 8 && place.y > covered.top - 8 && place.y - place.h < covered.bottom + 8) {
         place.root.style.opacity = '0';
       }
     }
