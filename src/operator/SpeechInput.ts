@@ -1,3 +1,4 @@
+import { SPEECH_INPUT } from '../profile';
 /**
  * Optional spoken requests, using the browser's own speech recognition where it exists.
  *
@@ -22,6 +23,8 @@ type RecognitionCtor = new () => RecognitionLike;
 
 function recognitionCtor(): RecognitionCtor | null {
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
+  // A build that leaves spoken requests out never touches the browser's recogniser at all.
+  if (!SPEECH_INPUT) return null;
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 

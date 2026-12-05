@@ -27,6 +27,7 @@ import { Overlay } from './ui/Overlay';
 import { DEBRIEF_VIEW, StopPanel } from './ui/StopPanel';
 import { AtriumTour, STOPS } from './tour/AtriumTour';
 import { COMPANY, PLACE } from './brand';
+import { GENERATED_VOICE, PROFILE } from './profile';
 import { ACTIVITIES, ACTIVITY_WORDS, LearningRecord, REQUIRED } from './learning/LearningRecord';
 import { ScormReporter, findApi } from './learning/Scorm';
 import { endingWords } from './ui/PracticeView';
@@ -75,7 +76,8 @@ function boot(): void {
   audio.setVolume(settings.get('volume'));
   audio.setMuted(settings.get('muted'));
   // Quinn's recorded voice is a local file; it is fetched now and decoded when sound starts.
-  void audio.preloadVoice(`${import.meta.env.BASE_URL}assets/voice/`);
+  // Without the generated voice, Quinn speaks in captions and the files are never asked for.
+  if (GENERATED_VOICE) void audio.preloadVoice(`${import.meta.env.BASE_URL}assets/voice/`);
 
   // --- The quest, the companion and the operator ---------------------------------
   const runtime = new QuestRuntime(genesisManifest, bus);
@@ -871,6 +873,7 @@ function boot(): void {
         start: () => enter(null, false, true),
       },
       startDemo: () => enter(null, true),
+      profile: () => PROFILE,
       learning: () => ({ ...learning.state, reporting: reporter?.connected ?? false, standard: reporter?.version ?? null }),
       debrief: { open: () => openDebrief(), close: () => closeDebrief(), isOpen: () => debriefOpen, offered: () => debriefOffer() !== null },
       visit: () => visits.load(),

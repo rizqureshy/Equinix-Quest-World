@@ -13,7 +13,11 @@
     "smoke": "node scripts/smoke.mjs",
     "handouts": "node scripts/handouts.mjs",
     "film": "node scripts/film.mjs",
-    "scorm": "node scripts/scorm.mjs"
+    "scorm": "node scripts/scorm.mjs",
+    "build:enterprise": "tsc --noEmit && VITE_PROFILE=enterprise vite build",
+    "check:enterprise": "node scripts/check-enterprise.mjs",
+    "licences": "node scripts/licences.mjs",
+    "review-pack": "node scripts/review-pack.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
