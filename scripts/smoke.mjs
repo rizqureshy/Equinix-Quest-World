@@ -24,7 +24,7 @@ try {
   process.exit(2);
 }
 
-const server = await createServer({ root: join(here, '..'), logLevel: 'error', server: { port: 5199, strictPort: false } });
+const server = await createServer({ root: join(here, '..'), logLevel: 'error', server: { port: 5199, strictPort: false, hmr: false, watch: null } });
 await server.listen();
 const url = `${server.resolvedUrls.local[0]}?debug&quality=low`;
 
@@ -105,7 +105,6 @@ try {
   const audio = await qw(() => window.__qw.audio());
   check('audio context is running', audio.state === 'running', JSON.stringify(audio));
   check('the story opens its first chapter', (await beats()).join() === 'chapter: The Canvas', (await beats()).join());
-  await page.waitForFunction(() => window.__qw.beat() === 'The Canvas', null, { timeout: 15000 }).catch(() => {});
   check('and shows it as a title card that takes no input', (await page.locator('#beat .beat-title').textContent()) === 'The Canvas' && (await page.locator('#beat').evaluate((n) => getComputedStyle(n).pointerEvents)) === 'none');
   check('the view starts at eye level', (await view()).name === 'eye' && (await page.locator('#btn-view').textContent()) === 'View: eye level', JSON.stringify(await view()));
   check('nothing can be pointed at or used yet', (await qw(() => window.__qw.context())).availableDestinations.length === 0 && (await prompt()) === null);

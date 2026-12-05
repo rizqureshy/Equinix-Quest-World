@@ -478,6 +478,7 @@ function boot(): void {
     world.update(dt, player.position);
     marker.update(player.position, player.yaw, player.lift);
     hud.setView(player.viewName);
+    hud.updateBeats(dt);
     // From high up everything is further from the eye; thin the haze so it does not all go white.
     (world.scene.fog as THREE.FogExp2).density = FOG_DENSITY * (1 - 0.55 * player.lift);
     // A carried thread ends in the player's hand, a little ahead and to the right of them.

@@ -75,9 +75,10 @@ export class Hud {
   private beatLabel = this.beat.querySelector<HTMLElement>('.beat-label')!;
   private beatTitle = this.beat.querySelector<HTMLElement>('.beat-title')!;
   private beatLine = this.beat.querySelector<HTMLElement>('.beat-line')!;
-  private beatQueue: BeatView[] = [];
-  private beatTimer: ReturnType<typeof setTimeout> | null = null;
-  private beatUp = false;
+  private beatQueue: { beat: BeatView; onShown: (() => void) | null; wait: number }[] = [];
+  private beatPhase: 'idle' | 'up' | 'gap' = 'idle';
+  private beatLeft = 0;
+  private beatKind: BeatView['kind'] | null = null;
   private promptText: string | null = null;
   private coachText: string | null = null;
   private heardTimer: ReturnType<typeof setTimeout> | null = null;
@@ -242,52 +243,59 @@ export class Hud {
    */
   showBeat(beat: BeatView, onShown?: () => void): void {
     if (beat.fresh) this.clearBeats();
-    this.beatQueue.push(beat);
-    this.beatShown.push(onShown ?? null);
-    if (!this.beatTimer && !this.beatUp) this.nextBeat();
+    if (beat.kind === 'chapter') {
+      // The story has moved on: a chapter still waiting to be announced is overtaken by the
+      // next one, and one being announced makes way for it.
+      this.beatQueue = this.beatQueue.filter((q) => q.beat.kind !== 'chapter');
+      if (this.beatPhase === 'up' && this.beatKind === 'chapter') this.beatLeft = Math.min(this.beatLeft, 1.2);
+    }
+    this.beatQueue.push({ beat, onShown: onShown ?? null, wait: Math.max(0, beat.delay ?? 0) });
   }
 
-  private beatShown: ((() => void) | null)[] = [];
-
-  private nextBeat(): void {
-    this.beatTimer = null;
-    const beat = this.beatQueue[0];
-    if (!beat) return;
-    this.beatTimer = setTimeout(
-      () => {
-        this.beatQueue.shift();
-        const shown = this.beatShown.shift();
-        this.beatUp = true;
-        this.beat.dataset.kind = beat.kind;
-        this.beatLabel.textContent = beat.label;
-        this.beatTitle.textContent = beat.title;
-        this.beatLine.textContent = beat.line ?? '';
-        this.beatLine.hidden = !beat.line;
-        this.beat.classList.remove('is-empty');
-        shown?.();
-        this.beatTimer = setTimeout(() => {
-          this.beat.classList.add('is-empty');
-          this.beatUp = false;
-          // A breath between one card and the next.
-          this.beatTimer = setTimeout(() => this.nextBeat(), 700);
-        }, BEAT_HOLD[beat.kind] * 1000);
-      },
-      Math.max(0, beat.delay ?? 0) * 1000,
-    );
+  /**
+   * Cards keep the world's time, not the clock's: they wait while the game is paused and
+   * every delay runs from the moment its beat happened.
+   */
+  updateBeats(dt: number): void {
+    for (const q of this.beatQueue) q.wait -= dt;
+    if (this.beatPhase !== 'idle') {
+      this.beatLeft -= dt;
+      if (this.beatLeft > 0) return;
+      if (this.beatPhase === 'up') {
+        this.beat.classList.add('is-empty');
+        this.beatPhase = 'gap';
+        // A breath between one card and the next.
+        this.beatLeft = 0.7;
+        return;
+      }
+      this.beatPhase = 'idle';
+    }
+    const next = this.beatQueue[0];
+    if (!next || next.wait > 0) return;
+    this.beatQueue.shift();
+    const beat = next.beat;
+    this.beatPhase = 'up';
+    this.beatKind = beat.kind;
+    this.beatLeft = BEAT_HOLD[beat.kind];
+    this.beat.dataset.kind = beat.kind;
+    this.beatLabel.textContent = beat.label;
+    this.beatTitle.textContent = beat.title;
+    this.beatLine.textContent = beat.line ?? '';
+    this.beatLine.hidden = !beat.line;
+    this.beat.classList.remove('is-empty');
+    next.onShown?.();
   }
 
   /** The card on screen right now, for tests and diagnostics. */
   get currentBeat(): string | null {
-    return this.beatUp ? this.beatTitle.textContent : null;
+    return this.beatPhase === 'up' ? this.beatTitle.textContent : null;
   }
 
   /** Takes down the card and forgets any that were waiting. */
   clearBeats(): void {
-    if (this.beatTimer) clearTimeout(this.beatTimer);
-    this.beatTimer = null;
     this.beatQueue.length = 0;
-    this.beatShown.length = 0;
-    this.beatUp = false;
+    this.beatPhase = 'idle';
+    this.beatLeft = 0;
     this.beat.classList.add('is-empty');
   }
 
