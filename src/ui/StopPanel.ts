@@ -94,6 +94,8 @@ export class StopPanel {
     const video = el('video', { controls: '', playsinline: '', preload: 'metadata', poster: assetUrl('atrium/invisible-city.jpg'), 'aria-label': 'The Invisible City, a short film captured from the simulation' });
     video.append(
       el('source', { src: assetUrl('atrium/invisible-city.mp4'), type: 'video/mp4' }),
+      // The same film for a browser built without H.264.
+      el('source', { src: assetUrl('atrium/invisible-city.webm'), type: 'video/webm' }),
       el('track', { kind: 'captions', srclang: 'en', label: 'English', src: assetUrl('atrium/invisible-city.vtt'), default: '' }),
     );
     this.video = video;

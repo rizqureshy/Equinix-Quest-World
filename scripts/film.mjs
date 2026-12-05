@@ -8,7 +8,7 @@
  *
  *   FFMPEG=/path/to/ffmpeg npm run film
  *
- * Needs Playwright with Chromium (see smoke.mjs) and an ffmpeg that can encode H.264.
+ * Needs Playwright with Chromium (see smoke.mjs) and an ffmpeg that can encode H.264 and VP9.
  * Nothing here calls an external service, and nothing in the film is real: it is the
  * invented Meridian scenario, as the simulation draws it.
  */
@@ -111,7 +111,10 @@ try {
 
 const stamp = (t) => `00:${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(3).padStart(6, '0')}`;
 writeFileSync(join(to, 'invisible-city.vtt'), `WEBVTT\n\n${cues.map((c, i) => `${i + 1}\n${stamp(c.from)} --> ${stamp(c.to)}\n${c.text}\n`).join('\n')}`);
-execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(to, 'invisible-city.mp4')]);
+const input = ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, 'f%05d.jpg')];
+execFileSync(ffmpeg, [...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(to, 'invisible-city.mp4')]);
+// The same film as WebM, for browsers built without H.264 (the one the smoke test runs in is one).
+execFileSync(ffmpeg, [...input, '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-row-mt', '1', '-pix_fmt', 'yuv420p', join(to, 'invisible-city.webm')]);
 // The still shown before the film is played: a frame from the middle of it, with the Lens on.
 copyFileSync(join(frames, `f${String(Math.round(19 * FPS)).padStart(5, '0')}.jpg`), join(to, 'invisible-city.jpg'));
 console.log(`made a film of ${now().toFixed(1)}s from ${n} frames`);

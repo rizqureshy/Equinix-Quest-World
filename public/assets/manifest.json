@@ -1,5 +1,5 @@
 {
-  "note": "Runtime asset manifest. All geometry, textures and sound effects are generated in code. Every file asset is recorded here before it is used. The one asset below is a concept asset: generated with an external AI service on the project owner's instruction, not yet through brand, legal or enterprise review. The game runs without it (captions and synthesised chirps).",
+  "note": "Runtime asset manifest. All geometry, textures and sound effects are generated in code. Every file asset is recorded here before it is used. The voice below is a concept asset: generated with an external AI service on the project owner's instruction, not yet through brand, legal or enterprise review. The game runs without it (captions and synthesised chirps). The Atrium's film and handouts were made here from the project's own simulation and its own synthetic text; no external service was involved.",
   "fields": [
     "id",
     "path",
@@ -22,6 +22,39 @@
       "approvedBy": "Project owner (use of ElevenLabs credits authorised in session on 2026-12-04 and 2026-12-05; this re-recording follows the owner's note of 2026-12-05 that the first voice was sharp and robotic). Pending formal review.",
       "approvedOn": "2026-12-05",
       "notes": "Replaces the first recording, which used the premade voice \"Jessica - Playful, Bright, Warm\". The new voice was chosen by measurement, not by ear: of three candidates given the same three lines it had the least sibilance and the fullest low end, and the finished sprites carry about 4 dB less energy between 2 and 5 kHz than the old ones. It is a stock voice from the ElevenLabs voice library, listed there in the 'professional' category, which means a voice artist has made their own voice available through the library. Nobody's voice was cloned for this project, but whether a library voice of that kind is acceptable is a question for the review this asset is still waiting for; a premade alternative was tested and can be swapped in. Only the script text was sent: no internal or customer material. All 120 lines were generated on 2026-12-05, once each, in takes of two or three lines that a script cut apart at the silences between them, using the word timings the service returned. Every line is levelled to the same spoken loudness. Checked by timing and by spectrum, not by ear. Fallback: synthesised chirps with captions."
+    },
+    {
+      "id": "film-invisible-city",
+      "path": "atrium/invisible-city.mp4 and atrium/invisible-city.webm (captions: atrium/invisible-city.vtt, poster: atrium/invisible-city.jpg)",
+      "type": "video/mp4 (H.264) and video/webm (VP9), the same film twice, 960x540, 24 frames a second, about 40 seconds, no sound; WebVTT captions; JPEG poster",
+      "source": "Frames of the running simulation (Quest 001, the Invisible City), stepped one at a time and encoded. The captions are original text written for the film.",
+      "generator": "scripts/film.mjs (Playwright with Chromium, then ffmpeg: libx264 and libvpx-vp9). No AI service and no external service.",
+      "licence": "Original to this project.",
+      "approvedBy": "Project owner chose capture from the simulation over a generated film, in session on 2026-12-05. Pending formal review with the rest of the prototype.",
+      "approvedOn": "2026-12-05",
+      "notes": "Shown in the Atrium's Screening room. Can be remade at any time with `npm run film`. It shows only the synthetic Meridian scenario."
+    },
+    {
+      "id": "handouts-meridian",
+      "path": "atrium/meridian-discovery-brief.pdf and atrium/conversation-guide.pdf",
+      "type": "application/pdf, one A4 page each",
+      "source": "Original text in content/handouts/, written from the project's synthetic Meridian scenario. No internal, customer or product material.",
+      "generator": "scripts/handouts.mjs (Playwright with Chromium, print to PDF). No AI service and no external service.",
+      "licence": "Original to this project.",
+      "approvedBy": "Project owner asked for downloadable samples, in session on 2026-12-05. Pending formal review; not sales collateral.",
+      "approvedOn": "2026-12-05",
+      "notes": "Offered for download in the Atrium's Library. Each page states at its foot that everything in it is invented. No subject matter expert has reviewed the wording."
+    },
+    {
+      "id": "page-field-notes",
+      "path": "atrium/field-notes.html",
+      "type": "text/html fragment",
+      "source": "Original text, written from the synthetic Meridian scenario.",
+      "generator": "Written by hand.",
+      "licence": "Original to this project.",
+      "approvedBy": "Project owner, as part of the Atrium, in session on 2026-12-05. Pending formal review.",
+      "approvedOn": "2026-12-05",
+      "notes": "The page shown in the Atrium's Window. It is fetched from the site's own files; no outside site is loaded."
     }
   ],
   "retired": [

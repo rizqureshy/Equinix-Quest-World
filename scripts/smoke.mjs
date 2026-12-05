@@ -684,13 +684,23 @@ try {
   await advance(2.5);
   check('the next click moves on, and Quinn moves on with it', (await tour()).open === 'film' && /screening room/i.test((await caption()) ?? ''), await caption());
   const film = await page.locator('#stop video').evaluate(async (v) => {
-    const src = v.querySelector('source').src;
+    const sources = [...v.querySelectorAll('source')].map((s) => s.src);
     const track = v.querySelector('track').src;
-    const [a, b] = await Promise.all([fetch(src), fetch(track)]);
-    const vtt = await b.text();
-    return { ok: a.ok, bytes: (await a.arrayBuffer()).byteLength, controls: v.controls, autoplay: v.autoplay, captions: vtt.startsWith('WEBVTT') && (vtt.match(/-->/g) ?? []).length, poster: v.poster };
+    const got = await Promise.all(sources.map(async (src) => { const r = await fetch(src); return r.ok ? (await r.arrayBuffer()).byteLength : 0; }));
+    const vtt = await (await fetch(track)).text();
+    return { sources: sources.length, bytes: got, controls: v.controls, autoplay: v.autoplay, paused: v.paused, captions: vtt.startsWith('WEBVTT') ? (vtt.match(/-->/g) ?? []).length : 0 };
   });
-  check('the film is a real file with a play button, captions, and no autoplay', film.ok && film.bytes > 200000 && film.controls && !film.autoplay && film.captions >= 5, JSON.stringify(film));
+  check('the film is a real file with a play button and captions, and it waits to be played', film.sources === 2 && film.bytes.every((b) => b > 200000) && film.controls && !film.autoplay && film.paused && film.captions >= 5, JSON.stringify(film));
+  const played = await page.locator('#stop video').evaluate(async (v) => {
+    await new Promise((done) => { if (v.readyState >= 1) done(); else { v.addEventListener('loadedmetadata', done, { once: true }); v.addEventListener('error', done, { once: true }); setTimeout(done, 8000); v.load(); } });
+    v.muted = true;
+    await v.play().catch(() => {});
+    await new Promise((done) => setTimeout(done, 1500));
+    const at = v.currentTime;
+    v.pause();
+    return { duration: v.duration, at, width: v.videoWidth, cues: v.textTracks[0]?.cues?.length ?? 0 };
+  });
+  check('it plays: about forty seconds, with its captions loaded', played.duration > 30 && played.duration < 50 && played.at > 0 && played.width === 960 && played.cues >= 5, JSON.stringify(played));
   await page.click('#prompt button');
   await advance(1.5);
   const files = await page.locator('#stop .files a').evaluateAll((links) => Promise.all(links.map(async (a) => { const r = await fetch(a.href); const head = new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)); return { name: a.getAttribute('download'), ok: r.ok, head }; })));
