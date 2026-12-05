@@ -671,7 +671,7 @@ try {
   check('it lists six offerings, each of which opens', (await page.locator('.debrief-part details').count()) === 6);
   await page.locator('.debrief-part details summary').first().click();
   const firstOffering = await page.locator('.debrief-part details').first().innerText();
-  check('an offering says what it is, when it fits, what to ask and what to verify', /What it is/.test(firstOffering) && /When it fits/.test(firstOffering) && /Ask/.test(firstOffering) && /Verify first/.test(firstOffering), firstOffering.slice(0, 120));
+  check('an offering says what it is, when it fits, what to ask and what to verify', /What it is/i.test(firstOffering) && /When it fits/i.test(firstOffering) && /Ask/i.test(firstOffering) && /Verify first/i.test(firstOffering), firstOffering.slice(0, 120));
   check('it carries no price and no measured figure', !/[$€£]\s*\d/.test(sheet) && !/\d+\s*(ms|%|percent)/i.test(sheet));
   const outside = await page.locator('.debrief-part .sources a').evaluateAll((links) => links.map((a) => ({ target: a.target, rel: a.rel, host: new URL(a.href).host })));
   check('its sources are public pages that open only if clicked, in a window of their own', outside.length >= 3 && outside.every((a) => a.target === '_blank' && /noopener/.test(a.rel) && /equinix\.com$/.test(a.host)), JSON.stringify(outside));
@@ -750,12 +750,12 @@ try {
   check('playing one to the end, with the simulation finished, completes the course', (await learned()).complete === true && (await learned()).conversations === 1 && (await learned()).elements.verify === true, JSON.stringify(await learned()));
   await page.click('.practice-pick button:nth-child(2)');
   check('a harder customer opens: an architect, with a different problem', /Calder/.test(await page.locator('.practice-brief').innerText()) && (await said()) === 1, await page.locator('.practice-brief').innerText());
-  await page.fill('.talk-say input', 'Let me tell you about our platform and its features.');
-  await page.keyboard.press('Enter');
-  check('a pitch typed to the architect is heard as one, and they push back', (await said()) === 3 && /So does a slide/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
   await page.fill('.talk-say input', 'I am not here to tell you about our platform. How many clouds and partners does your traffic move between?');
   await page.keyboard.press('Enter');
-  check('saying what one will not do is not mistaken for doing it', (await said()) === 5 && /Three clouds now/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  check('saying what one will not do is not mistaken for doing it', (await said()) === 3 && /Three clouds now/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
+  await page.fill('.talk-say input', 'Then let me tell you about our platform and its features.');
+  await page.keyboard.press('Enter');
+  check('a pitch typed to the architect is heard as one, and they push back', (await said()) === 5 && /So does a slide/.test(await page.locator('.talk li').last().innerText()), await page.locator('.talk li').last().innerText());
   await shot('20c-practice');
   await page.click('#prompt button');
   await advance(1.5);
@@ -767,7 +767,8 @@ try {
   await qw(() => window.__qw.tour.show('trail'));
   await advance(1.5);
   const trailLines = await page.locator('#stop .trail li').allTextContents();
-  check('the trail lists what was opened, in order', trailLines.join('|') === ['Simulations', 'Screening room', 'Library', 'Practice room', 'Window', 'Your trail'].map((n) => `Opened: ${n}`).join('|'), trailLines.join('|'));
+  check('the trail says what was practised, without a mark', trailLines.some((l) => /^Practised: The CTO next door\. The customer wants to go on\. Touched 5 of 5\.$/.test(l)), trailLines.join('|'));
+  check('the trail lists what was opened, in order', trailLines.filter((l) => l.startsWith('Opened:')).join('|') === ['Simulations', 'Screening room', 'Library', 'Practice room', 'Window', 'Your trail'].map((n) => `Opened: ${n}`).join('|'), trailLines.join('|'));
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#stop .stop-content > button')]);
   check('and can be taken away as a file', download.suggestedFilename() === 'questworld-trail.txt');
   check('the last stop offers to finish', /Finish the tour/.test((await prompt()) ?? ''), String(await prompt()));

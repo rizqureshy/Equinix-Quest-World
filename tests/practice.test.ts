@@ -212,4 +212,15 @@ describe('Understanding a typed line', () => {
     expect(understand("I can't guarantee that before we check which of them can connect", options)?.move).toBe('offer-verify');
     expect(understand('We will not promise anything; I promise only to find out', options)?.move).toBe('offer-verify');
   });
+
+  it('hears a denial through the whole clause, and no further', () => {
+    const options = [reply('pitch'), reply('ask-dependency')];
+    // Said and then set aside in the same breath: not a pitch.
+    expect(understand('I am not here to tell you about our platform. How many clouds does your traffic move between?', options)?.move).toBe('ask-dependency');
+    expect(understand("I don't want to walk you through our product today", options)).toBeNull();
+    // A "not" in an earlier clause does not reach a pitch made after it.
+    expect(understand('It is not cheap, but our platform does all of that', options)?.move).toBe('pitch');
+    expect(understand('No problem. Let me show you our platform', options)?.move).toBe('pitch');
+    expect(understand('I do not know your numbers yet but we offer exactly this', options)?.move).toBe('pitch');
+  });
 });

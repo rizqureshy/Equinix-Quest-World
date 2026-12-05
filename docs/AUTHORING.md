@@ -75,7 +75,8 @@ by looking for ordinary phrases (the lists are in `src/practice/understand.ts`) 
 `cues` you gave. It is word matching, done in the browser; nothing typed is sent anywhere.
 It will sometimes misread a line. When it cannot read one at all, the customer says the
 `unclear` line and the learner can pick instead. A sentence such as "I cannot guarantee
-that" is not read as a promise.
+that" or "I am not here to tell you about our platform" is not read as a promise or a pitch,
+and a line that could equally be a promise or an offer to check is read as the offer.
 
 ### What makes a good one
 

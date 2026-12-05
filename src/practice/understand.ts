@@ -25,12 +25,33 @@ export const MOVE_CUES: Record<Move, string[]> = {
 const DENIABLE: ReadonlySet<Move> = new Set<Move>(['promise', 'pitch', 'dismiss']);
 const DENIALS = ['not', "n't", 'cannot', 'never', 'without', 'no', 'nothing', 'nobody', 'before'];
 
-const normalise = (text: string): string => ` ${text.toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^a-z0-9'? ]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+/** Lower case, plain quotes, and every break between clauses turned into a lone "|". */
+const normalise = (text: string): string =>
+  ` ${text
+    .toLowerCase()
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[.,;:!]+|\?(?=\s|$)/g, (mark) => (mark.startsWith('?') ? '? | ' : ' | '))
+    .replace(/[^a-z0-9'?| ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()} `;
 
-/** Whether the words just before a match deny it. */
+/** Words that start a new thought: a denial before one does not reach past it. */
+const TURNS = new Set(['|', 'but', 'however', 'though', 'although', 'because', 'so', 'then', 'yet']);
+
+/**
+ * Whether the words before a match deny it: "I am not here to tell you about our platform".
+ * It looks back through the same clause only, and no further than seven words, so that
+ * "It is not cheap, but our platform will fix it" is still heard as a pitch.
+ */
 function denied(text: string, at: number): boolean {
-  const before = text.slice(Math.max(0, at - 28), at).trim().split(' ').slice(-4);
-  return before.some((w) => DENIALS.some((d) => w === d || (d === "n't" && w.endsWith("n't"))));
+  const words = text.slice(0, at).trim().split(' ');
+  const clause: string[] = [];
+  for (let i = words.length - 1; i >= 0 && clause.length < 7; i -= 1) {
+    if (TURNS.has(words[i])) break;
+    clause.push(words[i]);
+  }
+  return clause.some((w) => DENIALS.some((d) => w === d || (d === "n't" && w.endsWith("n't"))));
 }
 
 /** How strongly a line of text reads as a given reply. Zero means not at all. */
@@ -50,8 +71,10 @@ export function strength(text: string, reply: Reply): number {
 }
 
 /**
- * Which of the replies on offer a typed line most resembles, or null if none. On a tie the
- * reply listed first wins, so an author lists first the one they most want recognised.
+ * Which of the replies on offer a typed line most resembles, or null if none. On a tie, a
+ * question or an offer wins over a pitch, a promise or a dismissal: a line that could be read
+ * either way is given the benefit of the doubt. Otherwise the reply listed first wins, so an
+ * author lists first the one they most want recognised.
  */
 export function understand(text: string, replies: readonly Reply[]): Reply | null {
   if (text.trim().length < 3) return null;
@@ -59,7 +82,7 @@ export function understand(text: string, replies: readonly Reply[]): Reply | nul
   let top = 0;
   for (const reply of replies) {
     const s = strength(text, reply);
-    if (s > top) {
+    if (s > top || (s === top && s > 0 && best && DENIABLE.has(best.move) && !DENIABLE.has(reply.move))) {
       top = s;
       best = reply;
     }
