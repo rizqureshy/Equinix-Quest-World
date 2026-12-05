@@ -138,7 +138,7 @@ describe('Settings', () => {
     expect(b.get('muted')).toBe(true);
     expect(b.get('volume')).toBe(0.4);
     expect(Object.keys(JSON.parse(Object.values(store.data)[0])).sort()).toEqual(
-      ['largeCaptions', 'muted', 'quinnQuiet', 'reducedMotion', 'voiceInput', 'volume'].sort(),
+      ['autoView', 'largeCaptions', 'muted', 'quinnQuiet', 'reducedMotion', 'voiceInput', 'volume'].sort(),
     );
   });
 

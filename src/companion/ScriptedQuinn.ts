@@ -91,6 +91,8 @@ export class ScriptedQuinn {
       this.silence();
       this.delayed = [];
     }
+    // A cue with no words only moves Quinn.
+    if (!cue.key) return;
     const speak = (): void => this.say(cue.key, { unprompted: !cue.prompted });
     if (cue.delay) this.after(cue.delay, speak);
     else speak();

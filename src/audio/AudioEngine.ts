@@ -62,7 +62,10 @@ export class AudioEngine {
   private nextBell = 0;
   private bellIndex = 0;
   private blankGain!: GainNode;
-  private voicePanner!: PannerNode;
+  private voicePan: StereoPannerNode | null = null;
+  private voiceNear!: GainNode;
+  private ears: Point3 = { x: 0, y: 0, z: 0 };
+  private facing: Point3 = { x: 0, y: 0, z: -1 };
   private sourcePanner!: PannerNode;
   /** Where one-shot sounds are sent while a placed moment is being built. */
   private placed: AudioNode | null = null;
@@ -219,16 +222,31 @@ export class AudioEngine {
     reverb.buffer = this.impulse(ctx, 4.2);
     this.wet.connect(reverb).connect(this.master);
 
-    // Quinn's voice comes from Quinn: close and clear, with only a little of the room.
+    // Quinn's voice is a companion's, close by: it leans gently toward wherever Quinn is and
+    // falls back a little with distance, but is never thrown hard to one side or filtered
+    // by a model of the head. That kind of placement made a moving voice sound thin and
+    // processed. The top is rounded off and the body lifted slightly, so it sits warm.
     this.voiceGain = ctx.createGain();
-    this.voicePanner = this.panner(ctx, 2.6, 0.55);
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'lowshelf';
+    warmth.frequency.value = 220;
+    warmth.gain.value = 1.5;
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'highshelf';
+    soften.frequency.value = 5200;
+    soften.gain.value = -4.5;
+    this.voiceNear = ctx.createGain();
+    let voiceOut: AudioNode = this.voiceGain.connect(warmth).connect(soften).connect(this.voiceNear);
+    if (typeof ctx.createStereoPanner === 'function') {
+      this.voicePan = ctx.createStereoPanner();
+      voiceOut = voiceOut.connect(this.voicePan);
+    }
     const voiceLevel = ctx.createGain();
-    voiceLevel.gain.value = 0.95;
+    voiceLevel.gain.value = 0.9;
     const voiceRoom = ctx.createGain();
-    voiceRoom.gain.value = 0.1;
-    this.voiceGain.connect(this.voicePanner);
-    this.voicePanner.connect(voiceLevel).connect(this.master);
-    this.voicePanner.connect(voiceRoom).connect(this.wet);
+    voiceRoom.gain.value = 0.12;
+    voiceOut.connect(voiceLevel).connect(this.master);
+    voiceOut.connect(voiceRoom).connect(this.wet);
     this.decodeVoice();
 
     // The Canvas itself: a near-silent room tone, always there.
@@ -273,6 +291,8 @@ export class AudioEngine {
   setListener(at: Point3, forward: Point3): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    this.ears = at;
+    this.facing = forward;
     const l = ctx.listener;
     const now = ctx.currentTime;
     if (l.positionX) {
@@ -293,7 +313,12 @@ export class AudioEngine {
 
   /** Where Quinn is, so that the voice comes from there. Call every frame. */
   setVoicePosition(at: Point3): void {
-    if (this.ctx) this.setPosition(this.voicePanner, at);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const place = voicePlacement(this.ears, this.facing, at);
+    const now = ctx.currentTime;
+    this.voicePan?.pan.setTargetAtTime(place.pan, now, 0.3);
+    this.voiceNear.gain.setTargetAtTime(place.gain, now, 0.4);
   }
 
   get available(): boolean {
@@ -650,6 +675,25 @@ export class AudioEngine {
       case 'ui':
         this.tone(740, now, 0.08, 0.015, 'sine', 0.1);
         break;
+      case 'chapter':
+        // A page turning: one low breath and a single open fifth, far back.
+        this.sweepTone(55, 82.4, 2.6, 0.13);
+        this.tone(164.81, now + 0.25, 4.2, 0.05, 'sine', 0.9, 2);
+        this.tone(246.94, now + 0.5, 4.2, 0.035, 'sine', 0.9, 2);
+        break;
+      case 'realize':
+        // A thought arriving: three soft notes that climb and are left hanging.
+        this.tone(392, now, 2.8, 0.04, 'sine', 0.9, 2);
+        this.tone(493.88, now + 0.32, 2.8, 0.036, 'sine', 0.9, 2);
+        this.tone(659.25, now + 0.64, 3.8, 0.034, 'sine', 0.9, 2);
+        break;
+      case 'ending':
+        // The same three notes, resolved, over a low bloom.
+        this.sweepTone(48, 98, 3.4, 0.16);
+        [196, 293.66, 392, 493.88, 587.33].forEach((f, i) => {
+          this.tone(f, now + 0.3 + i * 0.36, 5.2, 0.045, 'sine', 0.9, 2);
+        });
+        break;
     }
   }
 
@@ -672,4 +716,21 @@ export class AudioEngine {
       at += 0.085 + ((h >>> 8) % 40) / 1000;
     }
   }
+}
+
+/**
+ * Where Quinn's voice sits for a listener: a lean of at most a third of the way to either
+ * side, and a level that eases back with distance but never drops below a little over half.
+ */
+export function voicePlacement(ears: Point3, facing: Point3, at: Point3): { pan: number; gain: number } {
+  const dx = at.x - ears.x;
+  const dz = at.z - ears.z;
+  const flat = Math.hypot(dx, dz);
+  const f = Math.hypot(facing.x, facing.z) || 1;
+  // To the listener's right is positive.
+  const side = flat > 1e-6 ? (dx * (-facing.z / f) + dz * (facing.x / f)) / flat : 0;
+  const pan = side * 0.33 * Math.min(1, flat / 2.5);
+  const distance = Math.hypot(dx, at.y - ears.y, dz);
+  const gain = Math.max(0.55, Math.min(1, 1 / (1 + 0.04 * Math.max(0, distance - 3))));
+  return { pan, gain };
 }

@@ -15,13 +15,13 @@
     {
       "id": "voice-quinn",
       "path": "voice/quinn.mp3 and voice/quinn-001.mp3 (index: voice/quinn.json)",
-      "type": "audio/mpeg, two sprites, mono: 50 lines for Quest 000 (always held) and 65 lines for Quest 001 (held while that quest is loaded)",
+      "type": "audio/mpeg, two sprites, mono, 96 kbit/s: 51 lines for Quest 000 (always held) and 69 lines for Quest 001 (held while that quest is loaded)",
       "source": "Generated speech. Text is the original, synthetic script in src/quests/000-genesis/manifest.ts and src/quests/001-invisible-city/manifest.ts.",
-      "generator": "ElevenLabs, model eleven_v4, premade library voice \"Jessica - Playful, Bright, Warm\" (cgSgspJ2msm6clMCkdW9)",
+      "generator": "ElevenLabs, model eleven_v4, voice-library voice \"Khadija - Warm, Youthful, Conversational\" (qZLtY3uKOvI5JQ6oKpEr), each take directed with the tag [warmly]",
       "licence": "Per the ElevenLabs terms of the account that generated it. Not independently reviewed.",
-      "approvedBy": "Project owner (use of ElevenLabs credits authorised in session, on 2026-12-04 and again for the Quest 001 script on 2026-12-05). Pending formal review.",
+      "approvedBy": "Project owner (use of ElevenLabs credits authorised in session on 2026-12-04 and 2026-12-05; this re-recording follows the owner's note of 2026-12-05 that the first voice was sharp and robotic). Pending formal review.",
       "approvedOn": "2026-12-05",
-      "notes": "A stock library voice, not a clone of any real person. Only the script text was sent: no internal or customer material, and nothing from the Quest 001 brief beyond the lines Quinn speaks. 71 lines were generated on 2026-12-05 for Quest 001 and its invitation; 44 are kept from the sessions of 2026-12-04. Each line was generated once. The lines were cut from longer takes by a script and checked by timing, not by ear. Fallback: synthesised chirps with captions."
+      "notes": "Replaces the first recording, which used the premade voice \"Jessica - Playful, Bright, Warm\". The new voice was chosen by measurement, not by ear: of three candidates given the same three lines it had the least sibilance and the fullest low end, and the finished sprites carry about 4 dB less energy between 2 and 5 kHz than the old ones. It is a stock voice from the ElevenLabs voice library, listed there in the 'professional' category, which means a voice artist has made their own voice available through the library. Nobody's voice was cloned for this project, but whether a library voice of that kind is acceptable is a question for the review this asset is still waiting for; a premade alternative was tested and can be swapped in. Only the script text was sent: no internal or customer material. All 120 lines were generated on 2026-12-05, once each, in takes of two or three lines that a script cut apart at the silences between them, using the word timings the service returned. Every line is levelled to the same spoken loudness. Checked by timing and by spectrum, not by ear. Fallback: synthesised chirps with captions."
     }
   ],
   "retired": [

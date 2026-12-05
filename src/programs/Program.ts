@@ -21,6 +21,11 @@ export interface Program extends ProgramInfo {
   readonly reveal: Reveal;
   /** Distance from the reveal origin at which all of it has arrived, in metres. */
   readonly reach: number;
+  /**
+   * The height this is best first seen from, 0 (eye level) to 1 (from above). The view rises
+   * to it as the program arrives. Leave it out for a place that is meant to be walked through.
+   */
+  readonly viewHeight?: number;
   /** Things the player cannot walk through, in world coordinates. Valid after `place`. */
   readonly obstacles: Circle[];
   /** Sets the program down relative to the player. Called before every load. */

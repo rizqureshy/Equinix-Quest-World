@@ -39,6 +39,7 @@ export const genesisManifest: QuestManifest = {
 
   states: {
     canvas: {
+      chapter: { title: 'The Canvas', line: 'Nothing is here until someone asks for it.' },
       objective: 'An empty white world. Ask Quinn for something.',
       interactions: [],
       destinations: [],
@@ -49,6 +50,7 @@ export const genesisManifest: QuestManifest = {
       on: { 'simulation-loaded': 'quiet' },
     },
     quiet: {
+      chapter: { title: 'A city in small', line: 'Everything it needs. Nothing it can reach.' },
       objective: 'A small city. Every place in it has what it needs, and none can reach another.',
       interactions: ['take-thread'],
       destinations: ['exchange', 'harbour', 'works', 'archive', 'garden', 'next'],
@@ -71,6 +73,7 @@ export const genesisManifest: QuestManifest = {
       on: { settle: 'quiet', 'all-connected': 'awake', 'threads-cleared': 'quiet', 'simulation-unloaded': 'canvas' },
     },
     awake: {
+      chapter: { title: 'Everyone, reachable', line: 'Nothing new was built. It was all already here.' },
       objective: 'Every place can reach every other. Change it, or ask Quinn to clear it away.',
       interactions: ['take-thread'],
       destinations: ['exchange', 'harbour', 'works', 'archive', 'garden'],
@@ -84,25 +87,25 @@ export const genesisManifest: QuestManifest = {
 
   lines: {
     // The first encounter, adapted from the Design Bible's proposed text.
-    hello: ["Hey! You're here.", "I'm Quinn. I look after this place.", "Not that there's much to look after yet. Have a look around."],
+    hello: ['There you are.', "I'm Quinn. I look after this place.", "It's quiet, I know. It's waiting for someone to ask it for something."],
     demo: ['Watch this.'],
-    'demo-done': ['There. Somewhere to stand.', 'I can load almost anything here. Places, problems, whole cities.', 'Go on. Ask me for something.'],
+    'demo-done': ['There. Somewhere to stand.', 'Whatever I load here is real for as long as you want it. Places, problems, whole cities.', 'So. What shall we bring into the world?'],
 
     // Quinn as operator: answers to requests.
     'load-city': ['One city, coming up.'],
     'load-colonnade': ['The colonnade. Good choice.'],
-    'load-invisible-city': ['The Invisible City. Watch.'],
+    'load-invisible-city': ['The Invisible City. Stand back a little.'],
     // Scene 1 of Quest 001: the invitation, offered once Quinn has shown what loading is.
-    'invite-001': ["I've been looking at a business with some rather interesting infrastructure.", 'Want to see what I found? Ask me for the Invisible City.'],
+    'invite-001': ["There's a business I've been watching. Good people, with one problem they can't see.", "Ask me for the Invisible City, and I'll show you."],
     'city-ready': [
-      'There. A whole city, in small.',
-      'Everything it could ever need. And nothing in it is reaching anything else.',
-      'Have a look around. Whenever you need me, just call.',
+      'There. A whole city, small enough to walk around.',
+      'Every place in it has everything it needs. And not one of them can reach another.',
+      'See the posts? Each one is holding a thread. Go and pick one up.',
     ],
     'colonnade-ready': ['There it is. Walk through, if you like.'],
     clearing: ['Clearing it away.'],
-    cleared: ['Back to white. Ask me for something else whenever you like.'],
-    'threads-cleared': ['Threads gone. Same city, quiet again.'],
+    cleared: ['Back to white. It never minds starting again.', 'Ask me for something else whenever you like.'],
+    'threads-cleared': ['Threads gone. Same city, silent again.'],
     'op-busy': ['One thing at a time. Give me a second.'],
     'op-already': ["It's already here. Look around."],
     'op-nothing': ["Nothing to clear. It's just us and the white."],
@@ -113,16 +116,16 @@ export const genesisManifest: QuestManifest = {
     'op-unheard': ["I didn't catch that. Try again, or type it."],
 
     // The simulation.
-    took: ["Oh. It came with you. I think it's looking for somewhere to land."],
+    took: ['Oh. It came with you. It wants somewhere to land.'],
     dropped: ['Back in its cup. Take it again whenever you like.'],
-    'first-link': ['There. Those two can reach each other now.'],
-    through: ["See that? You never connected those two. They found each other through the middle."],
-    unlinked: ['Gone. See who went quiet?'],
-    connected: ['There. Everyone can reach everyone.'],
+    'first-link': ['There. Two places just found each other.'],
+    through: ['Now look. You never joined those two. They found each other through the middle.'],
+    unlinked: ['Gone. Look who went quiet.'],
+    connected: ["That's it. Everyone can reach everyone."],
     reflect: [
-      'Nothing new was built just now. It was all already here. It only needed to be reachable.',
-      "And that's just the first thing this world can do.",
-      "Ask me to clear it when you're done. The canvas is yours.",
+      'And you built nothing. It was all already here. It only needed to be reachable.',
+      "Hold on to that. There's a city where it matters.",
+      "Ask me for the Invisible City when you're ready.",
     ],
     dismissed: ["I'll stay out of your way. Call if you want me."],
     recalled: ['Back. What did I miss?'],

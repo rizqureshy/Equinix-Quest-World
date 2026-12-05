@@ -37,6 +37,7 @@ export class Overlay {
   private labels = new Map<string, { root: HTMLElement; key: string }>();
 
   private status = el('aside', { id: 'quest-status', 'aria-label': 'Where you are in this quest' });
+  private chapter = el('p', { id: 'quest-chapter' });
   private role = el('p', { id: 'quest-role' });
   private capacity = el('p', { id: 'quest-capacity' });
   private legend = el('ul', { id: 'quest-legend', 'aria-label': 'What the lines mean' });
@@ -63,7 +64,7 @@ export class Overlay {
     private handlers: OverlayHandlers,
   ) {
     this.status.hidden = true;
-    this.status.append(this.role, this.capacity, this.legend);
+    this.status.append(this.chapter, this.role, this.capacity, this.legend);
     const sample = (kind: string, text: string): HTMLLIElement => {
       const li = el('li');
       li.append(el('span', { class: `line ${kind}` }), el('span', {}, text));
@@ -154,7 +155,7 @@ export class Overlay {
       }
       const p = this.project(spec.at, camera, width, height);
       // The thing being looked at is named by its card; its tag steps aside.
-      const alpha = p && spec.id !== cardId ? spec.alpha * Math.min(1, Math.max(0, (46 - p.depth) / 14)) : 0;
+      const alpha = p && spec.id !== cardId ? spec.alpha * Math.min(1, Math.max(0, (84 - p.depth) / 20)) : 0;
       entry.root.style.opacity = alpha.toFixed(2);
       if (p && alpha > 0.01) entry.root.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
@@ -167,11 +168,13 @@ export class Overlay {
   }
 
   private updateStatus(status: QuestStatusView | null): void {
-    const key = status ? `${status.role}|${status.capacity?.left}|${status.lens}` : '';
+    const key = status ? `${status.chapter}|${status.role}|${status.capacity?.left}|${status.lens}` : '';
     if (key === this.statusKey) return;
     this.statusKey = key;
     this.status.hidden = !status;
     if (!status) return;
+    this.chapter.hidden = !status.chapter;
+    this.chapter.textContent = status.chapter ?? '';
     this.role.textContent = status.role;
     this.capacity.hidden = !status.capacity;
     if (status.capacity) {

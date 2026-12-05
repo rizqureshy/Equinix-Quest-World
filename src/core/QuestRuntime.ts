@@ -22,6 +22,17 @@ export interface QuestStateDef {
   hints: HintDef[];
   /** Transition table: event name -> next state id. */
   on: Record<string, string>;
+  /** The chapter of the story that opens on reaching this state: a title and one line under it. */
+  chapter?: { title: string; line: string };
+}
+
+/** A beat of the story that is not a chapter: something realized, or an ending. */
+export interface BeatDef {
+  kind: 'thought' | 'ending';
+  /** The small line above the words: who is thinking this, or what has ended. */
+  label: string;
+  title: string;
+  line?: string;
 }
 
 export interface QuestEntity {
@@ -51,6 +62,13 @@ export interface QuestManifest {
   returnDestination: string;
   /** Scripted companion lines, keyed by moment. The only dialogue Quinn has in this Quest. */
   lines: Record<string, string[]>;
+  /** Story beats other than chapters, keyed by moment. */
+  beats?: Record<string, BeatDef>;
+}
+
+/** The chapters of a quest, in the order its states are written. */
+export function chaptersOf(m: QuestManifest): { state: string; title: string; line: string }[] {
+  return Object.entries(m.states).flatMap(([state, def]) => (def.chapter ? [{ state, ...def.chapter }] : []));
 }
 
 /**

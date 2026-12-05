@@ -7,9 +7,10 @@ import { Engine, type QualitySetting } from './core/Engine';
 import { EventBus, type WorldEvents } from './core/EventBus';
 import { Input } from './core/Input';
 import { InteractionSystem } from './core/Interaction';
-import { PlayerController } from './core/PlayerController';
+import { PlayerController, VIEW_HEIGHTS } from './core/PlayerController';
 import { QuestRuntime } from './core/QuestRuntime';
 import { Settings, type StorageLike } from './core/Settings';
+import { Story } from './core/Story';
 import { Operator } from './operator/Operator';
 import { SpeechInput } from './operator/SpeechInput';
 import { Colonnade } from './programs/Colonnade';
@@ -18,11 +19,13 @@ import { CityProgram } from './programs/city/CityProgram';
 import { MeridianProgram } from './programs/meridian/MeridianProgram';
 import { GenesisQuest } from './quests/000-genesis/GenesisQuest';
 import { WALK_RADIUS, genesisManifest } from './quests/000-genesis/manifest';
-import { InvisibleCityQuest } from './quests/001-invisible-city/InvisibleCityQuest';
+import { InvisibleCityQuest, type QuestStatusView } from './quests/001-invisible-city/InvisibleCityQuest';
 import { invisibleCityManifest } from './quests/001-invisible-city/manifest';
 import { Hud } from './ui/Hud';
 import { Overlay } from './ui/Overlay';
 import { Canvas } from './world/Canvas';
+import { PlayerMarker } from './world/PlayerMarker';
+import { FOG_DENSITY } from './world/palette';
 
 type Phase = 'title' | 'transition' | 'playing' | 'paused';
 
@@ -56,6 +59,8 @@ function boot(): void {
 
   const input = new Input(engine.canvas);
   const player = new PlayerController(engine.camera, input, host.obstacles, WALK_RADIUS);
+  const marker = new PlayerMarker();
+  world.scene.add(marker.group);
   const interactions = new InteractionSystem();
   const audio = new AudioEngine();
   audio.setVolume(settings.get('volume'));
@@ -65,6 +70,8 @@ function boot(): void {
 
   // --- The quest, the companion and the operator ---------------------------------
   const runtime = new QuestRuntime(genesisManifest, bus);
+  // The shape of each quest as a story: chapters, and the beats between them.
+  const tale = new Story(runtime, bus);
   const quinn = new Quinn();
   world.scene.add(quinn.group);
 
@@ -132,6 +139,7 @@ function boot(): void {
     interactions,
     (on) => (director.nudges = on),
     () => hud.openAsk(),
+    (key, delay) => void tale.beat(key, delay),
   );
   const operator = new Operator(bus, gateway);
   const speech = new SpeechInput();
@@ -160,10 +168,21 @@ function boot(): void {
       onResume: () => resume(),
       onLeave: () => void leave(),
       onMenu: () => togglePause(),
+      onView: () => {
+        if (phase !== 'playing') return;
+        audio.play('ui');
+        player.cycleView();
+      },
       onAction: (id) => runAction(id),
       listActions: () => {
         const list: ({ id: string; label: string } | 'divider')[] = current().actions().map((a) => ({ id: a.id, label: a.label }));
         if (list.length) list.push('divider');
+        // The height of the view, for anyone who would rather not scroll or drag.
+        const view = player.viewName;
+        if (view !== 'eye') list.push({ id: 'view-eye', label: 'See it from eye level' });
+        if (view !== 'overview') list.push({ id: 'view-overview', label: 'See it from higher up' });
+        if (view !== 'above') list.push({ id: 'view-above', label: 'See it from above' });
+        list.push('divider');
         if (gateway.isDismissed) {
           list.push({ id: 'quinn-recall', label: 'Call Quinn back' });
         } else {
@@ -202,6 +221,9 @@ function boot(): void {
     if (id === 'quinn-hint') bus.emit('companion:call', {});
     else if (id === 'quinn-quiet') gateway.dismissCompanion();
     else if (id === 'quinn-recall') gateway.recallCompanion();
+    else if (id === 'view-eye') player.chooseLift(VIEW_HEIGHTS.eye);
+    else if (id === 'view-overview') player.chooseLift(VIEW_HEIGHTS.overview);
+    else if (id === 'view-above') player.chooseLift(VIEW_HEIGHTS.above);
     else current().actions().find((a) => a.id === id)?.run();
   }
 
@@ -260,6 +282,8 @@ function boot(): void {
 
     const entry = genesisManifest.entryPoint;
     player.place(entry.x, entry.z, (entry.facingDeg * Math.PI) / 180, 0);
+    player.liftIsSuggested = true;
+    player.snapLift(0);
     playTime = 0;
     coachStage = 0;
     coachTimer = 0;
@@ -269,6 +293,7 @@ function boot(): void {
     focusWorld();
     audio.play('arrive');
     director.greet();
+    tale.begin(2.2);
     // No camera movement: the white simply becomes a place.
     void hud.fade(false, settings.get('reducedMotion') ? 500 : 1400);
   }
@@ -299,6 +324,8 @@ function boot(): void {
     // Nothing about this visit is kept: the Canvas returns to white.
     director.reset();
     runtime.reset();
+    tale.reset();
+    hud.clearBeats();
     story.reset();
     quest.reset();
     interactions.clearFocus();
@@ -310,6 +337,15 @@ function boot(): void {
     phase = 'title';
     hud.showTitle();
     void hud.fade(false, 600);
+  }
+
+  /** The quest's quiet line of status, with where the story has got to. */
+  function questStatus(): QuestStatusView | null {
+    const status = story.status();
+    if (!status) return null;
+    const chapter = tale.chapter;
+    status.chapter = chapter ? `Chapter ${chapter.index} of ${chapter.total} · ${chapter.title}` : null;
+    return status;
   }
 
   // --- Input ------------------------------------------------------------------
@@ -327,7 +363,12 @@ function boot(): void {
       if (!interactions.interact()) story.offer()?.run();
     } else if (action === 'lens') {
       if (story.active && !story.toggleLens()) notice = { text: 'Quinn has not offered the Lens yet.', left: 4 };
-    } else if (action === 'companion') bus.emit('companion:call', {});
+    } else if (action === 'view') {
+      audio.play('ui');
+      player.cycleView();
+    } else if (action === 'rise') player.stepLift(1);
+    else if (action === 'lower') player.stepLift(-1);
+    else if (action === 'companion') bus.emit('companion:call', {});
     else if (action === 'guide') current().guideToPrimary();
     else if (action === 'mute') settings.set('muted', !settings.get('muted'));
     else if (action === 'ask') hud.openAsk();
@@ -353,8 +394,28 @@ function boot(): void {
   bus.on('caption', (c) => hud.setCaption(c));
   // Everything that happens in the world is heard from where it happens.
   bus.on('moment', (m) => audio.play(m.id, m.at));
-  bus.on('quest:state', () => hud.refreshActions());
-  bus.on('program', () => hud.refreshActions());
+  // A beat of the story is seen and heard at the same instant.
+  bus.on('story:beat', (b) => hud.showBeat(b, () => audio.play(b.kind === 'thought' ? 'realize' : b.kind)));
+  bus.on('quest:state', (e) => {
+    hud.refreshActions();
+    // The story has moments that are better seen from further back. A player who has chosen
+    // their own height is left where they are.
+    if (!settings.get('autoView')) return;
+    if (story.active && e.to === 'seller') player.suggestLift(0.8);
+    else if (story.active && e.to === 'loaded') player.suggestLift(meridian.viewHeight);
+    else if (!story.active && e.to === 'awake') player.suggestLift(0.46);
+  });
+  bus.on('program', (e) => {
+    hud.refreshActions();
+    // The view rises to take in what is arriving, and comes back down when it has gone.
+    if (!settings.get('autoView')) return;
+    if (e.phase === 'loading') player.suggestLift(host.loaded?.viewHeight ?? 0, true);
+    else if (e.phase === 'gone' && host.phase === 'empty') player.suggestLift(0, true);
+  });
+  // What is being taken away takes its unfinished story with it.
+  bus.on('program', (e) => {
+    if (e.phase === 'unloading') hud.clearBeats();
+  });
   bus.on('quest:changed', () => {
     hud.refreshActions();
     hud.refreshSuggestions();
@@ -410,6 +471,12 @@ function boot(): void {
     director.update(dt);
     quinn.update(dt, simTime, player.position, forward, reducedMotion);
     world.update(dt, player.position);
+    marker.update(player.position, player.yaw, player.lift);
+    hud.setView(player.viewName);
+    // From high up everything is further from the eye; thin the haze so it does not all go white.
+    (world.scene.fog as THREE.FogExp2).density = FOG_DENSITY * (1 - 0.55 * player.lift);
+    // A carried thread ends in the player's hand, a little ahead and to the right of them.
+    city.handAt.set(player.position.x + forward.x * 0.6 - forward.z * 0.2, 1.46, player.position.z + forward.z * 0.6 + forward.x * 0.2);
 
     // Sound is placed in the world: the listener is the player, the voice is where Quinn is.
     const cosPitch = Math.cos(player.pitch);
@@ -435,7 +502,7 @@ function boot(): void {
 
     // Names, the inspect card and the quest's one line of status sit on top of the world.
     engine.camera.updateMatrixWorld();
-    overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, story.labels(), story.card, story.status(), story.storyCheck);
+    overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, story.labels(), story.card, questStatus(), story.storyCheck);
     hud.setAskPlaceholder(story.awaitingReflection ? 'How would you open the conversation?' : null);
 
     // Tips: shown only until the player has clearly got it. A notice takes their place briefly.
@@ -486,6 +553,8 @@ function boot(): void {
       phase: () => phase,
       state: () => runtime.state,
       player: () => ({ ...player.position, yaw: player.yaw, guided: player.isGuided, walked: player.walked }),
+      view: () => ({ lift: player.lift, target: player.liftTarget, name: player.viewName, suggested: player.liftIsSuggested, eye: engine.camera.position.toArray(), pitch: engine.camera.rotation.x }),
+      setView: (lift: number) => player.chooseLift(lift),
       focused: () => interactions.focused?.id ?? null,
       context: () => gateway.getPlayerContext(),
       status: () => gateway.getQuestStatus(),
@@ -513,6 +582,8 @@ function boot(): void {
       highlight: () => current().highlightedId,
       hasPath: () => current().guides.hasPath,
       questId: () => runtime.manifest.id,
+      beat: () => hud.currentBeat,
+      chapter: () => tale.chapter,
       /** Quest 001, for the smoke test: the same calls the player's actions make. */
       story: {
         snapshot: () => story.snapshot(),

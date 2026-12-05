@@ -51,6 +51,20 @@ export type WorldEvents = {
   'moment': { id: string; at?: { x: number; y: number; z: number } };
   /** Something is being loaded into, or unloaded from, the Canvas. */
   'program': { id: string; phase: 'loading' | 'ready' | 'unloading' | 'gone' };
+  /**
+   * A beat of the story, shown for a few seconds as a title card: a chapter opening, something
+   * the player's character realizes, or an ending. It never takes control and can be ignored.
+   */
+  'story:beat': {
+    kind: 'chapter' | 'thought' | 'ending';
+    label: string;
+    title: string;
+    line: string | null;
+    /** Seconds to wait before it appears. */
+    delay?: number;
+    /** A story is starting over: anything still waiting to be shown belongs to the last telling. */
+    fresh?: boolean;
+  };
   /** The player asked Quinn for something, in words. */
   'request': { text: string; via: 'typed' | 'spoken' | 'chosen' };
 };

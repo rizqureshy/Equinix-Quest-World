@@ -59,6 +59,8 @@ export interface LabelSpec {
 }
 
 export interface QuestStatusView {
+  /** Where the story has got to, in a few words. */
+  chapter?: string | null;
   role: string;
   /** Connection capacity, once it matters. */
   capacity: { left: number; total: number } | null;
@@ -98,6 +100,8 @@ export class InvisibleCityQuest {
   private segmentSeen = false;
   private sellerOffered = false;
   private awakenTime = 0;
+  /** True while Quinn has gone to stand by something, to point at it. */
+  private stationed = false;
   private items = new Map<EntityId, Interactable>();
   private labelPoints = new Map<EntityId, THREE.Vector3>();
 
@@ -113,6 +117,8 @@ export class InvisibleCityQuest {
     private setNudges: (on: boolean) => void = () => {},
     /** Opens the place where the player answers Quinn in words. */
     private openAsk: () => void = () => {},
+    /** Announces one of the manifest's story beats, after a delay in seconds. */
+    private announce: (key: string, delay: number) => void = () => {},
   ) {
     world.scene.add(this.guides.group);
     world.hideFromReflection(this.guides.group);
@@ -179,6 +185,7 @@ export class InvisibleCityQuest {
     this.segmentSeen = false;
     this.sellerOffered = false;
     this.awakenTime = 0;
+    this.releaseQuinn();
     this.clearPointers();
   }
 
@@ -199,6 +206,20 @@ export class InvisibleCityQuest {
 
   private cue(key: string, delay = 0.5, interrupt = true): void {
     this.bus.emit('companion:cue', { key, delay, interrupt });
+  }
+
+  /** A realization is the player's own, so each is announced once in a visit. */
+  private beatOnce(key: string, delay: number): void {
+    if (this.said.has(`beat:${key}`)) return;
+    this.said.add(`beat:${key}`);
+    this.announce(key, delay);
+  }
+
+  /** Lets Quinn go back to the player's side. */
+  private releaseQuinn(): void {
+    if (!this.stationed) return;
+    this.stationed = false;
+    this.bus.emit('companion:cue', { key: '', station: null });
   }
 
   private sayOnce(key: string, delay = 0.5, interrupt = true): boolean {
@@ -261,7 +282,8 @@ export class InvisibleCityQuest {
       this.segmentSeen = true;
       this.sayOnce('segment', 0.6);
     }
-    if (lens && id === 'payments') this.sayOnce('close', 0.5);
+    // The first realization: the partner Meridian depends on most was next door all along.
+    if (lens && id === 'payments' && this.sayOnce('close', 0.5)) this.beatOnce('so-close', 4.6);
     if (lens && id === 'recovery') this.sayOnce('unverified', 0.5);
     if (this.quest.state === 'awaken' && !this.sellerOffered) {
       this.sellerOffered = true;
@@ -340,15 +362,20 @@ export class InvisibleCityQuest {
     const links = this.model.activeLinks.length;
     if (this.quest.state === 'connect' && links > 0) {
       // The player has made a choice and now sees what it did, and did not, change.
-      this.said.add(mode === 'alternative' ? 'sent-direct' : 'sent-same');
-      this.cue(mode === 'alternative' ? 'sent-direct' : 'sent-same', 0.4);
+      const direct = mode === 'alternative';
+      this.said.add(direct ? 'sent-direct' : 'sent-same');
+      this.cue(direct ? 'sent-direct' : 'sent-same', 0.4);
+      // The second realization comes before the chapter turns, so the cards arrive in order.
+      if (direct) this.beatOnce('why-not', 3.4);
       this.quest.dispatch('consequence-seen');
       const centre = this.city.centre;
       this.world.pulse({ x: centre.x, z: centre.z }, 26, 6);
       this.bus.emit('moment', { id: 'whole', at: { x: centre.x, y: 1.5, z: centre.z } });
-      this.cue('awaken', 5.5, false);
+      // Quinn waits for the cards to be read before describing what has changed.
+      this.cue('awaken', direct ? 10.5 : 5.5, false);
+      this.beatOnce('what-else', direct ? 6 : 10);
     } else if (mode === 'alternative') {
-      this.sayOnce('sent-direct', 0.4);
+      if (this.sayOnce('sent-direct', 0.4)) this.beatOnce('why-not', 3.4);
     } else if (this.model.routeMode === 'alternative') {
       this.sayOnce('sent-old', 0.4);
     } else if (links > 0 && this.quest.allows('connect')) {
@@ -363,9 +390,11 @@ export class InvisibleCityQuest {
     const state = this.quest.state;
     if (state === 'follow_data' && this.arrivals > 0 && this.segmentSeen) {
       this.quest.dispatch('route-understood');
-      // Quinn points at the building next door. Nothing about it has changed yet.
+      // Quinn goes and stands over the building next door. Nothing about it has changed yet.
       this.highlight('payments');
-      this.cue('hidden', 2.6, false);
+      const over = this.city.anchor('payments');
+      this.stationed = true;
+      this.bus.emit('companion:cue', { key: 'hidden', delay: 2.6, interrupt: false, station: { x: over.x, y: over.y + 0.9, z: over.z } });
     } else if (state === 'lens') {
       const others = (['cloud', 'ai', 'recovery'] as const).some((p) => this.model.hasInspected(p, true));
       if (this.model.hasInspected('payments', true) && others) {
@@ -384,6 +413,7 @@ export class InvisibleCityQuest {
     this.city.view.lens = enabled;
     const centre = this.city.centre;
     this.bus.emit('moment', { id: enabled ? 'path' : 'unlink', at: { x: centre.x, y: 1.5, z: centre.z } });
+    this.releaseQuinn();
     if (enabled) {
       this.world.pulse({ x: centre.x, z: centre.z }, 22, 9);
       if (this.quest.dispatch('lens-on')) this.cue('lens-on', 0.8);
@@ -482,7 +512,10 @@ export class InvisibleCityQuest {
     this.storyCheck = { marked };
     const missing = (['verify', 'need', 'dependency', 'connection', 'outcome'] as const).find((e) => !marked.has(e));
     this.cue(missing ? `reflect-${missing}` : 'reflect-all', 0.6);
-    if (this.quest.dispatch('reflected')) this.cue('ending', 9, false);
+    if (this.quest.dispatch('reflected')) {
+      this.cue('ending', 9, false);
+      this.beatOnce('ending', 12);
+    }
     this.changed();
     return true;
   }

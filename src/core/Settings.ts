@@ -9,6 +9,8 @@ export interface SettingsData {
   quinnQuiet: boolean;
   /** The player has agreed to spoken requests through the browser's speech recognition. */
   voiceInput: boolean;
+  /** The world may raise and lower the view to frame what has arrived. */
+  autoView: boolean;
 }
 
 export interface StorageLike {
@@ -25,6 +27,7 @@ export const defaultSettings = (prefersReducedMotion = false): SettingsData => (
   largeCaptions: false,
   quinnQuiet: false,
   voiceInput: false,
+  autoView: true,
 });
 
 /**

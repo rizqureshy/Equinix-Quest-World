@@ -1,4 +1,4 @@
-export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute' | 'ask' | 'voice' | 'lens';
+export type InputAction = 'interact' | 'companion' | 'guide' | 'menu' | 'mute' | 'ask' | 'voice' | 'lens' | 'view' | 'rise' | 'lower';
 
 const ACTION_KEYS: Record<string, InputAction> = {
   KeyE: 'interact',
@@ -13,7 +13,17 @@ const ACTION_KEYS: Record<string, InputAction> = {
   Slash: 'ask',
   KeyV: 'voice',
   KeyL: 'lens',
+  KeyO: 'view',
+  Minus: 'rise',
+  NumpadSubtract: 'rise',
+  PageUp: 'rise',
+  Equal: 'lower',
+  NumpadAdd: 'lower',
+  PageDown: 'lower',
 };
+
+/** Actions that make sense to repeat while a key is held. */
+const REPEATING = new Set<InputAction>(['rise', 'lower']);
 
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -22,7 +32,8 @@ const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown
  *
  * Looking is click-and-drag (mouse or touch) rather than pointer lock: the cursor stays
  * free, nothing is captured, and people who have never played a 3D game are not disoriented.
- * Everything is also reachable from the keyboard alone: arrows walk and turn.
+ * The wheel, or a pinch, raises and lowers the view. Everything is also reachable from the
+ * keyboard alone: arrows walk and turn, and the height has its own keys.
  */
 export class Input {
   /** When false (menus, title), world input is ignored and held keys are released. */
@@ -34,6 +45,10 @@ export class Input {
   private dragMoved = 0;
   private lastX = 0;
   private lastY = 0;
+  private zoom = 0;
+  /** Fingers on the screen, for a pinch. */
+  private touches = new Map<number, { x: number; y: number }>();
+  private pinch = 0;
   private actionHandlers: ((action: InputAction) => void)[] = [];
   private clickHandlers: ((x: number, y: number) => void)[] = [];
 
@@ -44,6 +59,8 @@ export class Input {
 
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.pinch = this.touches.size === 2 ? this.spread() : 0;
       this.dragging = true;
       this.dragMoved = 0;
       this.lastX = e.clientX;
@@ -53,6 +70,15 @@ export class Input {
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!this.dragging) return;
+      if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.touches.size === 2) {
+        // Two fingers: moving them apart comes closer, together rises away. No looking meanwhile.
+        const spread = this.spread();
+        if (this.enabled && this.pinch > 0) this.zoom -= (spread - this.pinch) * 2.2;
+        this.pinch = spread;
+        this.dragMoved += 10;
+        return;
+      }
       const dx = e.clientX - this.lastX;
       const dy = e.clientY - this.lastY;
       this.lastX = e.clientX;
@@ -64,7 +90,16 @@ export class Input {
       }
     });
     const end = (e: PointerEvent): void => {
+      this.touches.delete(e.pointerId);
+      this.pinch = 0;
       if (!this.dragging) return;
+      if (this.touches.size > 0) {
+        // One finger of a pinch has lifted: carry on looking with the other, without a jump.
+        const rest = [...this.touches.values()][0];
+        this.lastX = rest.x;
+        this.lastY = rest.y;
+        return;
+      }
       this.dragging = false;
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       if (this.enabled && e.type === 'pointerup' && this.dragMoved < 6) {
@@ -74,6 +109,22 @@ export class Input {
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.enabled) return;
+        e.preventDefault();
+        // Lines and pages are turned into something like pixels; one notch is about a hundred.
+        const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1;
+        this.zoom += Math.max(-300, Math.min(300, e.deltaY * unit));
+      },
+      { passive: false },
+    );
+  }
+
+  private spread(): number {
+    const [a, b] = [...this.touches.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
   private onKeyDown(e: KeyboardEvent): void {
@@ -102,7 +153,7 @@ export class Input {
       this.keys.add(e.code);
       e.preventDefault();
     } else if (action) {
-      if (!e.repeat) for (const h of this.actionHandlers) h(action);
+      if (!e.repeat || REPEATING.has(action)) for (const h of this.actionHandlers) h(action);
       e.preventDefault();
     }
   }
@@ -121,6 +172,7 @@ export class Input {
     if (!enabled) {
       this.keys.clear();
       this.lookDX = this.lookDY = 0;
+      this.zoom = 0;
     }
   }
 
@@ -136,6 +188,13 @@ export class Input {
       strafe: this.down('KeyD') - this.down('KeyA'),
       turn: this.down('ArrowRight') - this.down('ArrowLeft'),
     };
+  }
+
+  /** Wheel or pinch travel since the last call, in pixels. Positive rises away. */
+  consumeZoom(): number {
+    const out = this.zoom;
+    this.zoom = 0;
+    return out;
   }
 
   /** Pointer look movement since the last call, in pixels. */

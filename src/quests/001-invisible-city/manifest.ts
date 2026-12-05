@@ -53,7 +53,8 @@ export const invisibleCityManifest: QuestManifest = {
 
   states: {
     loaded: state({
-      objective: "You are Meridian Financial's CTO. Payments work, but not predictably. Look at the business, then send a payment request and watch it.",
+      chapter: { title: 'Meridian Financial', line: 'Everything works. Nobody can say where the payments go.' },
+      objective: "You are Meridian Financial's CTO. Payments work, but not predictably, and tomorrow the board will ask where they go. Look at the business, then send a payment request and watch it.",
       interactions: ['send-payment'],
       hints: [
         { text: "Start with your own tower. It's the tall one.", action: { type: 'lead', target: 'meridian' } },
@@ -63,6 +64,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { 'payment-sent': 'follow_data' },
     }),
     follow_data: state({
+      chapter: { title: 'Follow the payment', line: 'One request leaves your tower. Stay with it.' },
       objective: 'A payment request is on its way. See where it goes, and look at one of the networks it passes through.',
       interactions: ['send-payment'],
       hints: [
@@ -73,6 +75,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { 'route-understood': 'hint' },
     }),
     hint: state({
+      chapter: { title: 'Something is hidden', line: 'Quinn has noticed the building next door.' },
       objective: 'Quinn has noticed something about the building next door, and is offering another way of looking at the city.',
       interactions: ['send-payment', 'toggle-lens'],
       hints: [
@@ -82,6 +85,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { 'lens-on': 'lens' },
     }),
     lens: state({
+      chapter: { title: 'The Lens', line: 'The same city. Now you can see who is in it.' },
       objective: 'The Lens is on. The buildings have not moved. Find out who is in them and which can be reached.',
       interactions: ['send-payment', 'toggle-lens'],
       hints: [
@@ -92,6 +96,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { discovered: 'connect' },
     }),
     connect: state({
+      chapter: { title: 'Two connections', line: 'Meridian can afford two. The board asked about payments.' },
       objective: 'Meridian can afford two connections. Payments are the priority. Choose one, then send a payment again and see what changed.',
       interactions: ['send-payment', 'toggle-lens', 'connect', 'remove'],
       hints: [
@@ -102,6 +107,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { 'consequence-seen': 'awaken' },
     }),
     awaken: state({
+      chapter: { title: 'The city answers', line: 'One choice, and the options change.' },
       objective: 'The city is answering to what you chose. Look at what a connection made possible, change your mind if you like, then step back with Quinn.',
       interactions: ['send-payment', 'toggle-lens', 'connect', 'remove', 'see-like-seller'],
       hints: [
@@ -112,6 +118,7 @@ export const invisibleCityManifest: QuestManifest = {
       on: { 'seller-shift': 'seller' },
     }),
     seller: state({
+      chapter: { title: 'See like a seller', line: 'Step back. Meridian is one customer among many.' },
       objective: 'You are a seller now, and Meridian is one customer among many. How would you open the conversation with them tomorrow?',
       interactions: ['send-payment', 'toggle-lens', 'connect', 'remove', 'reflect'],
       hints: [
@@ -128,48 +135,56 @@ export const invisibleCityManifest: QuestManifest = {
     }),
   },
 
+  // The three realizations are shown as the CTO's own thoughts, at the moment each is earned.
+  beats: {
+    'so-close': { kind: 'thought', label: "Meridian's CTO", title: 'I never knew we were this close.' },
+    'why-not': { kind: 'thought', label: "Meridian's CTO", title: "Why aren't we already connected?" },
+    'what-else': { kind: 'thought', label: "Meridian's CTO", title: 'What else could we make possible?' },
+    ending: { kind: 'ending', label: 'The Invisible City', title: 'It was there the whole time.', line: 'Play it again, change your answer, or ask Quinn to clear it away.' },
+  },
+
   lines: {
-    // Scene 2: the city has arrived.
+    // Chapter one: the city has arrived, and the player is given a reason to care.
     ready: [
-      'Meet Meridian Financial.',
-      "Everything here works. But payments are a little less predictable than they'd like.",
-      "You're their CTO for the next few minutes. Let's find out what's happening.",
+      'This is Meridian Financial. Tonight, you are its CTO.',
+      "Payments work. They're just less predictable than anyone would like, and nobody can say why.",
+      "Tomorrow, the board will ask you where the payments actually go. Let's find out before they do.",
     ],
-    'inspected-meridian': ["That's you. Send a payment request, and watch where it goes."],
+    'inspected-meridian': ["That's you. Send one payment request, and don't take your eyes off it."],
 
-    // Scene 3: follow the data.
-    follow: ['Follow that payment request.', 'It gets there. But notice how many different network segments it passes through.', 'What do you actually know about that path?'],
-    segment: ["Someone else's network. Nothing wrong with that. You just can't see into it."],
+    // Chapter two: follow the payment.
+    follow: ['There it goes. Stay with it.', "Out of your building, and into someone else's network. Then another.", "It got there. But for part of that journey, you couldn't see it at all."],
+    segment: ["Someone else's network. Nothing wrong with it. You just can't see inside."],
 
-    // Scene 4: something is hidden.
-    hidden: ["Here's the interesting part. Your payment partner may be much closer than you think.", 'Let me show you a different way of looking at this city.'],
+    // Chapter three: something is hidden.
+    hidden: ['Now. Here is what nobody at Meridian has noticed.', 'Look at the building right beside your tower.', 'Let me show you this city the way I see it.'],
 
-    // Scene 5: the Lens.
-    'lens-on': ["The buildings haven't changed. What you can see has.", "These are some of the organizations Meridian depends on. Let's see which ones we can actually reach."],
+    // Chapter four: the Lens.
+    'lens-on': ['Nothing moved. Every building is exactly where it was.', 'What changed is what you can see. These are the organizations Meridian depends on.', 'Go and look at the one next door.'],
     'lens-off': ['Lens off. Same city.'],
-    close: ['Same facility. They were next door the whole time.'],
+    close: ['The payment processor. Same facility. A few steps from your own door.', 'They were here the whole time.'],
 
-    // Scene 6: connect with purpose.
-    choose: ['We could explore several connections. But Meridian has limited resources.', 'Payments are the immediate priority. Which connection would you investigate first, and why?'],
-    'linked-payments': ['Connected. Send that payment again, and see which way it goes.'],
-    'linked-cloud': ["That's a private way to the cloud provider. Useful. It won't change how payments travel, though."],
-    'linked-ai': ['A private way to the AI provider. Interesting for later. Payments still take the long road.'],
+    // Chapter five: connect with purpose.
+    choose: ['So. Several doors, and Meridian can afford to open two.', 'The board asked about payments. Where would you start, and why?'],
+    'linked-payments': ['Connected. Now send that payment again, and watch which way it goes.'],
+    'linked-cloud': ["A private way to the cloud provider. Worth having. But payments won't travel any differently."],
+    'linked-ai': ['A private way to the AI provider. Interesting, for later. Payments still take the long way round.'],
     unverified: ["That one I can't promise. Someone would have to verify it first."],
     'no-capacity': ["That's both of them spent. Take one back if you'd like to try something else."],
     removed: ['Taken back. Nothing is lost by trying.'],
-    'sent-direct': ["There. One step, not three. So why weren't they already connected?"],
+    'sent-direct': ['There. Straight across. You watched it the whole way.', "So why weren't they already connected?"],
     'sent-same': ["It went the same way as before. The link you made is real. It just isn't on the payment's path."],
     'sent-old': ["That's the way it used to go. Still there, if you want to compare."],
 
-    // Scene 7: the city awakens.
-    awaken: ["Look at what you've changed. It's not just a new connection.", "You've changed the options available to this business.", 'What else could Meridian do with the right relationships?'],
-    'offer-seller': ["When you're ready, step back with me. There's a bigger picture."],
+    // Chapter six: the city answers.
+    awaken: ['Look up. Look at what you changed.', "It isn't just one new line. This business has options it didn't have before.", 'So what else could Meridian do, with the right relationships?'],
+    'offer-seller': ["When you're ready, step back with me. There's something bigger to see."],
 
-    // Scene 8: see like a seller.
+    // Chapter seven: see like a seller.
     seller: [
-      'You just found a possibility inside an infrastructure estate that already existed.',
-      'Now imagine what you might discover with another customer.',
-      'If you were speaking to Meridian tomorrow, how would you open that conversation?',
+      'Now step back. Further.',
+      'Meridian was one customer. Any of these might be holding something nobody has noticed yet.',
+      'So. If you were sitting with Meridian tomorrow, how would you open that conversation?',
     ],
     'reflect-short': ['Give me a little more. How would you open it?'],
     'reflect-verify': ["That's an opening I'd listen to.", "One thing I'd add. What would you need to verify before promising anything?"],
@@ -178,7 +193,7 @@ export const invisibleCityManifest: QuestManifest = {
     'reflect-connection': ["That's the need. Now, which connection would you look at first?"],
     'reflect-outcome': ['Nearly. What would be different for Meridian if it worked? Say that part out loud.'],
     'reflect-all': ["That's a real conversation.", 'A need, who it depends on, a connection to explore, what it could change, and what to check first.'],
-    ending: ["You began by seeing buildings. I think you're finishing by seeing possibilities.", 'Play it again, or ask me to clear it away. The canvas is yours.'],
+    ending: ['You came in seeing buildings. You are leaving seeing what could run between them.', 'Play it again, or ask me to clear it away. The canvas is yours.'],
 
     // Quinn as operator, inside this quest.
     'threads-cleared': ['Back to the start. Same city, nothing connected.'],

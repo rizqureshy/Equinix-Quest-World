@@ -113,14 +113,18 @@ export class CityProgram implements Program {
   readonly group = new THREE.Group();
   readonly reveal = createReveal(color(HEX.red), 2.2, 0.35);
   readonly reach = DISTRICT_RADIUS + ISLAND.district + 3.5;
+  /** Seen from a little above and behind, so all five places are in the picture at once. */
+  readonly viewHeight = 0.4;
   readonly obstacles: Circle[] = [];
   readonly graph = new CityGraph(CITY_NODES);
   /** The post the carried thread comes from, or null when the player's hands are empty. */
   carryingFrom: CityNode | null = null;
   /** 0..1, how fully the whole city is connected. Eases in when the last thread lands. */
   awake = 0;
-  /** Set by the shell: the thread in the player's hand follows this camera. */
+  /** Set by the shell: the eye, which the thread's ribbon turns to face. */
   camera: THREE.Camera | null = null;
+  /** Set by the shell every frame: where the player's hand is, which is where a carried thread ends. */
+  readonly handAt = new THREE.Vector3();
 
   private nodes = layout();
   private world = new Map<CityNode, { post: THREE.Vector3; top: THREE.Vector3; centre: THREE.Vector3 }>();
@@ -131,8 +135,6 @@ export class CityProgram implements Program {
   private arcs: Arc[] = [];
   private strand = new Strand();
   private hand = new THREE.Vector3();
-  private handDir = new THREE.Vector3();
-  private handRight = new THREE.Vector3();
   private planUniforms: Record<string, { value: unknown }>;
 
   constructor() {
@@ -512,11 +514,8 @@ export class CityProgram implements Program {
 
     const from = this.carryingFrom;
     if (from && this.camera) {
-      // The held end rides a little below and to the right of the eye, like something carried.
-      this.camera.getWorldDirection(this.handDir);
-      this.handRight.crossVectors(this.handDir, this.camera.up).normalize();
-      this.hand.copy(this.camera.position).addScaledVector(this.handDir, 0.6).addScaledVector(this.handRight, 0.2);
-      this.hand.y -= 0.24;
+      // The held end is in the player's hand, wherever they are being watched from.
+      this.hand.copy(this.handAt);
       // The strand lives inside the city's group; give it points in the group's own space.
       const a = this.group.worldToLocal(this.top(from).clone());
       const b = this.group.worldToLocal(this.hand.clone());

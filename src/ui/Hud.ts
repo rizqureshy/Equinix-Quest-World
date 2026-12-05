@@ -5,6 +5,8 @@ export interface HudHandlers {
   onResume(): void;
   onLeave(): void;
   onMenu(): void;
+  /** The player pressed the control that steps through the heights of the view. */
+  onView(): void;
   onAction(id: string): void;
   /** Supplies the current action list whenever the panel is opened or refreshed. */
   listActions(): ({ id: string; label: string } | 'divider')[];
@@ -17,6 +19,21 @@ export interface HudHandlers {
   /** The ask line was opened or closed. */
   onAskOpen(open: boolean): void;
 }
+
+/** A beat of the story, as the title card shows it. */
+export interface BeatView {
+  kind: 'chapter' | 'thought' | 'ending';
+  label: string;
+  title: string;
+  line: string | null;
+  /** Seconds to wait before it appears. */
+  delay?: number;
+  /** Discard anything still waiting: a story is starting over. */
+  fresh?: boolean;
+}
+
+/** How long each kind of beat stays up, in seconds. Long enough to read twice. */
+const BEAT_HOLD: Record<BeatView['kind'], number> = { chapter: 4.6, thought: 5.4, ending: 7 };
 
 const el = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
@@ -44,6 +61,8 @@ export class Hud {
   private actionsList = el<HTMLUListElement>('actions-list');
   private btnActions = el<HTMLButtonElement>('btn-actions');
   private btnSound = el<HTMLButtonElement>('btn-sound');
+  private btnView = el<HTMLButtonElement>('btn-view');
+  private viewLabel = '';
   private btnAsk = el<HTMLButtonElement>('btn-ask');
   private ask = el<HTMLFormElement>('ask');
   private askInput = el<HTMLInputElement>('ask-input');
@@ -52,6 +71,13 @@ export class Hud {
   private btnMic = el<HTMLButtonElement>('btn-mic');
   private micLabel = this.btnMic.querySelector<HTMLElement>('.mic-label')!;
   private consent = el<HTMLDivElement>('voice-consent');
+  private beat = el<HTMLDivElement>('beat');
+  private beatLabel = this.beat.querySelector<HTMLElement>('.beat-label')!;
+  private beatTitle = this.beat.querySelector<HTMLElement>('.beat-title')!;
+  private beatLine = this.beat.querySelector<HTMLElement>('.beat-line')!;
+  private beatQueue: BeatView[] = [];
+  private beatTimer: ReturnType<typeof setTimeout> | null = null;
+  private beatUp = false;
   private promptText: string | null = null;
   private coachText: string | null = null;
   private heardTimer: ReturnType<typeof setTimeout> | null = null;
@@ -73,6 +99,10 @@ export class Hud {
     el<HTMLButtonElement>('btn-enter').addEventListener('click', () => handlers.onEnter());
 
     // Top bar
+    this.btnView.addEventListener('click', () => {
+      handlers.onView();
+      focusWorld();
+    });
     this.btnSound.addEventListener('click', () => settings.set('muted', !settings.get('muted')));
     this.btnActions.addEventListener('click', () => this.toggleActions());
     el<HTMLButtonElement>('btn-menu').addEventListener('click', () => handlers.onMenu());
@@ -117,6 +147,8 @@ export class Hud {
     const sound = el<HTMLInputElement>('set-sound');
     const motion = el<HTMLInputElement>('set-motion');
     const large = el<HTMLInputElement>('set-captions');
+    const autoView = el<HTMLInputElement>('set-autoview');
+    autoView.addEventListener('change', () => settings.set('autoView', autoView.checked));
     const quiet = el<HTMLInputElement>('set-quiet');
     const voice = el<HTMLInputElement>('set-voice');
     el<HTMLElement>('row-voice').hidden = !speechSupported;
@@ -138,6 +170,7 @@ export class Hud {
       optMotion.checked = motion.checked = settings.get('reducedMotion');
       volume.value = String(Math.round(settings.get('volume') * 100));
       large.checked = settings.get('largeCaptions');
+      autoView.checked = settings.get('autoView');
       quiet.checked = settings.get('quinnQuiet');
       voice.checked = settings.get('voiceInput');
       this.captions.classList.toggle('large', settings.get('largeCaptions'));
@@ -203,6 +236,61 @@ export class Hud {
   }
 
   /** A short, temporary control tip. */
+  /**
+   * Shows a beat of the story as a title card for a few seconds. Beats wait their turn, so
+   * two never overlap. The card takes no input and blocks nothing: it is only read.
+   */
+  showBeat(beat: BeatView, onShown?: () => void): void {
+    if (beat.fresh) this.clearBeats();
+    this.beatQueue.push(beat);
+    this.beatShown.push(onShown ?? null);
+    if (!this.beatTimer && !this.beatUp) this.nextBeat();
+  }
+
+  private beatShown: ((() => void) | null)[] = [];
+
+  private nextBeat(): void {
+    this.beatTimer = null;
+    const beat = this.beatQueue[0];
+    if (!beat) return;
+    this.beatTimer = setTimeout(
+      () => {
+        this.beatQueue.shift();
+        const shown = this.beatShown.shift();
+        this.beatUp = true;
+        this.beat.dataset.kind = beat.kind;
+        this.beatLabel.textContent = beat.label;
+        this.beatTitle.textContent = beat.title;
+        this.beatLine.textContent = beat.line ?? '';
+        this.beatLine.hidden = !beat.line;
+        this.beat.classList.remove('is-empty');
+        shown?.();
+        this.beatTimer = setTimeout(() => {
+          this.beat.classList.add('is-empty');
+          this.beatUp = false;
+          // A breath between one card and the next.
+          this.beatTimer = setTimeout(() => this.nextBeat(), 700);
+        }, BEAT_HOLD[beat.kind] * 1000);
+      },
+      Math.max(0, beat.delay ?? 0) * 1000,
+    );
+  }
+
+  /** The card on screen right now, for tests and diagnostics. */
+  get currentBeat(): string | null {
+    return this.beatUp ? this.beatTitle.textContent : null;
+  }
+
+  /** Takes down the card and forgets any that were waiting. */
+  clearBeats(): void {
+    if (this.beatTimer) clearTimeout(this.beatTimer);
+    this.beatTimer = null;
+    this.beatQueue.length = 0;
+    this.beatShown.length = 0;
+    this.beatUp = false;
+    this.beat.classList.add('is-empty');
+  }
+
   setCoach(text: string | null): void {
     if (text === this.coachText) return;
     this.coachText = text;
@@ -224,6 +312,14 @@ export class Hud {
 
   get askOpen(): boolean {
     return !this.ask.hidden;
+  }
+
+  /** Says, on the control that changes it, where the world is being seen from. */
+  setView(name: 'eye' | 'overview' | 'above'): void {
+    const label = name === 'eye' ? 'View: eye level' : name === 'overview' ? 'View: overview' : 'View: from above';
+    if (label === this.viewLabel) return;
+    this.viewLabel = label;
+    this.btnView.textContent = label;
   }
 
   /** What the request line invites, when it is not the usual "ask for something". */

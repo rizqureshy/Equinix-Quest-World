@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="QuestWorld: Genesis prototype. A working concept." />
     <meta name="theme-color" content="#f4f5f7" />
-    <title>QuestWorld: Genesis</title>
+    <title>QuestWorld</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23c3c9d1' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e5162b'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
@@ -17,6 +17,7 @@
 
       <div id="hud" hidden>
         <div class="topbar" role="toolbar" aria-label="Controls">
+          <button id="btn-view" type="button" title="Change the height of the view (O)">View: eye level</button>
           <button id="btn-sound" type="button" aria-pressed="true">Sound on</button>
           <button id="btn-actions" type="button" aria-expanded="false" aria-controls="actions-panel">Actions</button>
           <button id="btn-menu" type="button">Menu</button>
@@ -27,6 +28,12 @@
           <p class="panel-note">Everything here can also be done by walking, or by asking Quinn.</p>
           <ul id="actions-list"></ul>
         </section>
+
+        <div id="beat" class="is-empty" role="status" aria-live="polite">
+          <p class="beat-label"></p>
+          <p class="beat-title"></p>
+          <p class="beat-line"></p>
+        </div>
 
         <p id="coach" role="status"></p>
         <p id="prompt" role="status"></p>
@@ -78,6 +85,7 @@
           </div>
           <p class="title-controls">
             Drag to look. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys to move.
+            Scroll, or press <kbd>O</kbd>, to see it from higher up.
             <kbd>T</kbd> to ask Quinn for something. <kbd>E</kbd> to interact. <kbd>Esc</kbd> for the menu.
           </p>
           <p class="fine">Working concept with synthetic content. Not an approved product or deployment.</p>
@@ -94,6 +102,7 @@
             <label class="row">Volume <input id="set-volume" type="range" min="0" max="100" step="5" /></label>
             <label class="row"><input id="set-sound" type="checkbox" /> Sound on</label>
             <label class="row"><input id="set-motion" type="checkbox" /> Reduce motion</label>
+            <label class="row"><input id="set-autoview" type="checkbox" /> Raise the view for me when something arrives</label>
             <label class="row"><input id="set-captions" type="checkbox" /> Larger captions</label>
             <label class="row"><input id="set-quiet" type="checkbox" /> Quinn stays quiet unless called</label>
             <label class="row" id="row-voice"><input id="set-voice" type="checkbox" /> Spoken requests</label>
@@ -107,6 +116,7 @@
             <h3>Controls</h3>
             <dl class="controls">
               <dt>Drag</dt><dd>Look around</dd>
+              <dt>Scroll, or <kbd>O</kbd></dt><dd>Raise or lower the view: eye level, higher up, from above</dd>
               <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Walk</dd>
               <dt>Arrow keys</dt><dd>Walk and turn (keyboard only)</dd>
               <dt><kbd>T</kbd> or <kbd>/</kbd></dt><dd>Ask Quinn for something, in words</dd>

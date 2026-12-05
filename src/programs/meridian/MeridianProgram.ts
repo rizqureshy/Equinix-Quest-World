@@ -11,7 +11,10 @@ const POST_HEIGHT = 1.22;
 const LENS_RADIUS = 17.5;
 const WIDER_RADIUS = 31;
 /** Every segment of a route takes the same time to cross: the model counts segments, not speed. */
-const SEGMENT_SECONDS = 1.7;
+/** Slow enough to follow with the eye, and for Quinn to say what is happening as it happens. */
+const SEGMENT_SECONDS = 2.3;
+/** The stretch of the existing route that runs between other people's networks. */
+const UNSEEN_SEGMENT = 1;
 const GREY = 0x7d8794;
 
 interface Site {
@@ -62,13 +65,18 @@ function heightFor(id: EntityId, d: number, r: number, rand: () => number): numb
   }
 }
 
+// A line is a thin tube. Seen from far above it would vanish, so it is thickened with
+// distance to keep roughly the same weight on screen.
 const LINE_VERTEX = /* glsl */ `
+  uniform float uRadius;
   varying vec2 vUv;
   varying float vDepth;
   void main() {
     vUv = uv;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDepth = -mv.z;
+    float want = max(uRadius, vDepth * 0.0013);
+    mv = modelViewMatrix * vec4(position + normal * (want - uRadius), 1.0);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -145,6 +153,8 @@ export class MeridianProgram implements Program {
   readonly group = new THREE.Group();
   readonly reveal = createReveal(color(HEX.red), 2.0, 0.35);
   readonly reach = 16;
+  /** A whole business is easier to read from above and behind than from the street. */
+  readonly viewHeight = 0.5;
   readonly obstacles: Circle[] = [];
   /** Things that stand in the way only once the wider ecosystem has been shown. */
   readonly widerObstacles: Circle[] = [];
@@ -162,6 +172,10 @@ export class MeridianProgram implements Program {
   private widerLines: Line[] = [];
   private packet: THREE.Mesh;
   private journey: Journey | null = null;
+  /** How far the travelling request has gone out of sight, 0..1. */
+  private packetUnseen = 0;
+  private packetRed = color(HEX.red);
+  private packetGrey = color(GREY);
   /** How much of the existing route has been traced so far, in segments. */
   private routeDrawn = 0;
   private lensP = 0;
@@ -178,7 +192,7 @@ export class MeridianProgram implements Program {
     this.dome = this.buildDome();
     this.packet = new THREE.Mesh(
       new THREE.SphereGeometry(0.085, 24, 16),
-      new THREE.MeshPhysicalMaterial({ color: color(HEX.red), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }),
+      new THREE.MeshPhysicalMaterial({ color: color(HEX.red), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true }),
     );
     this.packet.visible = false;
     this.packet.castShadow = true;
@@ -338,6 +352,7 @@ export class MeridianProgram implements Program {
       uAlpha: { value: 0 },
       uTime: this.time,
       uLength: { value: curve.getLength() },
+      uRadius: { value: radius },
       uColor: { value: color(hex) },
       uFog: { value: HORIZON },
     };
@@ -640,7 +655,18 @@ export class MeridianProgram implements Program {
         const k = j.t * j.t * (3 - 2 * j.t);
         this.packet.position.copy(j.lines[j.index].curve.getPoint(k));
         if (j.trace) this.routeDrawn = Math.max(this.routeDrawn, j.index + k);
+        // Between other people's networks the request is out of Meridian's sight: it goes
+        // faint and grey, and comes back as itself on the far side. It does not slow down.
+        const unseen = j.trace && j.index === UNSEEN_SEGMENT ? Math.min(1, Math.min(j.t, 1 - j.t) * 7) : 0;
+        this.packetUnseen = damp(this.packetUnseen, unseen, 14, dt);
+      } else {
+        this.packetUnseen = 0;
       }
+      const material = this.packet.material as THREE.MeshPhysicalMaterial;
+      material.opacity = 1 - 0.8 * this.packetUnseen;
+      material.color.copy(this.packetRed).lerp(this.packetGrey, this.packetUnseen);
+      this.packet.scale.setScalar(1 - 0.35 * this.packetUnseen);
+      this.packet.castShadow = this.packetUnseen < 0.5;
     }
 
     // Lines. The existing route is grey and solid, and fades back once there is another way.
@@ -649,7 +675,8 @@ export class MeridianProgram implements Program {
       const drawn = Math.min(1, Math.max(0, this.routeDrawn - i));
       this.setMode(line, drawn > 0 ? 'solid' : 'hidden');
       line.uniforms.uDraw.value = drawn;
-      line.uniforms.uStyle.value = 0;
+      // The stretch nobody at Meridian can see into is drawn broken.
+      line.uniforms.uStyle.value = i === UNSEEN_SEGMENT ? 2 : 0;
       line.uniforms.uAlpha.value = damp(line.uniforms.uAlpha.value, drawn > 0 ? (direct ? 0.4 : 0.95) * eased : 0, 6, dt);
       line.mesh.visible = line.uniforms.uAlpha.value > 0.01;
     });
