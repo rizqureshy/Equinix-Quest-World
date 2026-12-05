@@ -18,11 +18,12 @@ Quinn's voice (not in the enterprise build) is a generated asset, recorded in
 | Package | Version | Licence | Home |
 | --- | --- | --- | --- |
 | @types/three | 0.187.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three |
+| axe-core | 4.14.1 | MPL-2.0 | https://www.deque.com/axe/ |
 | typescript | 7.0.2 | Apache-2.0 | https://www.typescriptlang.org/ |
 | vite | 8.4.1 | MIT | https://vite.dev |
 | vitest | 5.1.2 | MIT | https://vitest.dev |
 
-These and what they depend on (91 packages installed in all) never reach a
+These and what they depend on (92 packages installed in all) never reach a
 learner. Their exact versions are fixed in `package-lock.json`. The smoke test, the film and
 the PDFs also use Playwright with Chromium and, for the film, ffmpeg; neither is a dependency
 of the project and neither is shipped.

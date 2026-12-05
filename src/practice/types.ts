@@ -48,6 +48,8 @@ export interface Beat {
 
 export interface Scenario {
   id: string;
+  /** Where it comes in the list of customers; lower is earlier. Files without one come last. */
+  order?: number;
   title: string;
   /** One or two words for the button that chooses it. */
   tab: string;

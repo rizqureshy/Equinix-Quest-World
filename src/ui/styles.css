@@ -659,8 +659,9 @@ body:has(#beat:not(.is-empty):not(.is-quiet)) #spatial {
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center;
   padding: 1.5rem;
+  overflow-y: auto;
 }
 
 #title {
@@ -733,11 +734,14 @@ body:has(#beat:not(.is-empty):not(.is-quiet)) #spatial {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  gap: 1.6rem;
+  gap: 1rem;
   margin-top: 1.1rem;
 }
 .title-ways > div {
-  flex: 0 1 15rem;
+  flex: 0 1 16.5rem;
+}
+.title-ways button {
+  white-space: nowrap;
 }
 @media (max-width: 640px) {
   .title-ways {
@@ -751,6 +755,7 @@ body:has(#beat:not(.is-empty):not(.is-quiet)) #spatial {
 }
 
 #btn-tour,
+#btn-practice,
 #btn-demo {
   display: block;
   margin: 0 auto;
@@ -788,6 +793,19 @@ body:has(#beat:not(.is-empty):not(.is-quiet)) #spatial {
   cursor: pointer;
 }
 
+/* On a touch screen the keys mean nothing: say what a finger does instead. */
+.title-controls.touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .title-controls.keys {
+    display: none;
+  }
+  .title-controls.touch {
+    display: block;
+    line-height: 1.5;
+  }
+}
 .title-controls {
   margin: 0 auto 1.2rem;
   max-width: 31rem;

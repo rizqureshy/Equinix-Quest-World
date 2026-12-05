@@ -1,13 +1,14 @@
-import meridian from '../../content/practice/meridian-cto.json';
-import calder from '../../content/practice/calder-architect.json';
-import orchard from '../../content/practice/orchard-finance.json';
 import type { Scenario } from './types';
 
 /**
- * The practice conversations, in the order they are offered. Each is a file in
- * `content/practice/`, written and changed without touching code: see docs/AUTHORING.md.
+ * The practice conversations. Each is a file in `content/practice/`, and every file there is
+ * offered: adding a customer is adding a file, with no code to touch. See docs/AUTHORING.md.
  * `npm run check-content` and the unit tests refuse a file that would not play.
  */
-export const SCENARIOS: readonly Scenario[] = [meridian, calder, orchard] as unknown as Scenario[];
+const files = import.meta.glob<Scenario>('../../content/practice/*.json', { eager: true, import: 'default' });
+
+export const SCENARIOS: readonly Scenario[] = Object.entries(files)
+  .sort(([a, x], [b, y]) => (x.order ?? 1e9) - (y.order ?? 1e9) || a.localeCompare(b))
+  .map(([, scenario]) => scenario);
 
 export const scenarioById = (id: string): Scenario | undefined => SCENARIOS.find((s) => s.id === id);

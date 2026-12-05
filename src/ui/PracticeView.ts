@@ -54,7 +54,7 @@ export class PracticeView {
   private shown = 0;
   private picker = el('div', { class: 'practice-pick', role: 'group', 'aria-label': 'Choose a customer' });
   private brief = el('p', { class: 'practice-brief' });
-  private log = el('ol', { class: 'talk', 'aria-live': 'polite', 'aria-label': 'The conversation' });
+  private log = el('ol', { class: 'talk', 'aria-live': 'polite', 'aria-label': 'The conversation', tabindex: '0' });
   private form = el('form', { class: 'talk-say' });
   private input = el('input', { type: 'text', maxlength: '400', autocomplete: 'off', 'aria-label': 'Say it in your own words', placeholder: 'Say it in your own words' });
   private lines = el('details', { class: 'talk-lines' });

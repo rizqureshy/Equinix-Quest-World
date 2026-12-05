@@ -13,7 +13,7 @@ import { Settings, type StorageLike } from './core/Settings';
 import { Story } from './core/Story';
 import { Operator } from './operator/Operator';
 import { SpeechInput } from './operator/SpeechInput';
-import { Atrium } from './programs/Atrium';
+import { Atrium, type StopId } from './programs/Atrium';
 import { Colonnade } from './programs/Colonnade';
 import { ProgramHost } from './programs/Program';
 import { CityProgram } from './programs/city/CityProgram';
@@ -91,6 +91,10 @@ function boot(): void {
   let demo = false;
   /** True for a visit entered as the tour of what this place can do. It keeps no place either. */
   let touring = false;
+  /** A stop to open as soon as the Atrium has arrived: the way straight to the practice room. */
+  let straightTo: StopId | null = null;
+  /** The customer a link asked for (`?go=practice&customer=calder-architect`), used once. */
+  let askedCustomer = params.get('customer');
   /** What this visit has done, one line each, for the Trail. Held in memory only. */
   // The company name above the title comes from the one brand setting; with none, the line goes.
   const eyebrow = document.querySelector<HTMLElement>('#title .eyebrow');
@@ -222,6 +226,10 @@ function boot(): void {
       onContinue: () => void enter(visits.load()),
       onDemo: () => void enter(null, true),
       onTour: () => void enter(null, false, true),
+      onPractice: () => {
+        straightTo = 'conversation';
+        void enter(null, false, true);
+      },
       onUse: () => use(),
       onResume: () => resume(),
       onLeave: () => void leave(),
@@ -323,7 +331,11 @@ function boot(): void {
         learning.practised(summary.covered);
       },
     },
-    practiceScenario: () => null,
+    practiceScenario: () => {
+      const asked = askedCustomer;
+      askedCustomer = null;
+      return asked;
+    },
     focusWorld,
   });
   /**
@@ -512,6 +524,7 @@ function boot(): void {
     if (!demo && !touring) visits.clear();
     demo = false;
     touring = false;
+    straightTo = null;
     story.setGuided(false);
     tour.reset();
     debriefOpen = false;
@@ -699,6 +712,7 @@ function boot(): void {
     if (focusChanged && focused) audio.play('focus');
 
     host.update(dt, simTime, reducedMotion);
+    if (straightTo && tour.show(straightTo)) straightTo = null;
     quest.update(dt, simTime, reducedMotion);
     story.update(dt, simTime, reducedMotion);
     // A quest's recordings are held only while that quest is in force.
@@ -823,6 +837,14 @@ function boot(): void {
     }
   }
   hud.showTitle();
+  // A link can point straight at the practice room: `?go=practice`. It still waits for a press,
+  // so nothing starts by itself; the press it waits for is simply the one that was asked for.
+  if (params.get('go') === 'practice') {
+    const direct = document.getElementById('btn-practice')!;
+    direct.classList.add('primary');
+    document.getElementById('btn-enter')!.classList.remove('primary');
+    direct.focus();
+  }
   engine.start();
 
   // Diagnostics for development and automated smoke tests. Not present in normal use.

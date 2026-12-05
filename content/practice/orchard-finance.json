@@ -1,5 +1,6 @@
 {
   "id": "orchard-finance",
+  "order": 3,
   "title": "The finance director who was not asked",
   "tab": "Finance",
   "level": "Harder: the person who pays, not the person who asked",
@@ -61,7 +62,7 @@
       "customer": "An outside reading service. I am told that they and our cloud vendor are both in data centres your company runs. I do not know what that means for me.",
       "replies": [
         { "move": "explore-connection", "say": "It means there may be a private path from your clinics' hub to both of them. Worth exploring; not yet worth buying.", "to": "price", "covers": ["connection"], "note": "Named the connection to explore, and did not oversell it." },
-        { "move": "promise", "say": "It means we can make the scans fast every morning.", "to": "promised", "note": "Turned a fact into a promise." }
+        { "move": "promise", "say": "It means we can make the scans fast every morning.", "to": "promised", "note": "Turned a fact into a promise.", "cues": ["we can make", "scans fast", "fast every"] }
       ]
     },
     "price": {
@@ -76,7 +77,7 @@
       "customer": "Whose months? You have not seen a single one of my numbers.",
       "replies": [
         { "move": "cost-value", "say": "You are right. I should not have said that. Could we set a real price against your own figure for a slow morning?", "to": "prove", "covers": ["outcome"], "note": "Recovered: withdrew the claim and went to the customer's own numbers." },
-        { "move": "promise", "say": "It is what our customers typically see. I am certain of it.", "to": "stalled" }
+        { "move": "promise", "say": "It is what our customers typically see. I am certain of it.", "to": "stalled", "cues": ["customers typically", "typically see", "i am certain", "i'm certain"] }
       ]
     },
     "prove": {

@@ -1,5 +1,6 @@
 {
   "id": "meridian-cto",
+  "order": 1,
   "title": "The CTO next door",
   "tab": "CTO",
   "level": "A first conversation",
@@ -31,7 +32,7 @@
       "customer": "I did not. Is that useful? I am not sure what you would do with it.",
       "replies": [
         { "move": "ask-need", "say": "It may be. First, what do you need payments to do?", "to": "need", "covers": ["need"], "note": "Went back for the need." },
-        { "move": "promise", "say": "It means we can make your payments faster.", "to": "promise-early", "note": "Turned a fact into a promise." }
+        { "move": "promise", "say": "It means we can make your payments faster.", "to": "promise-early", "note": "Turned a fact into a promise.", "cues": ["we can make", "payments faster", "be faster"] }
       ]
     },
     "need": {
@@ -65,7 +66,7 @@
       "customer": "Our payment processor. Strange thing: I am told they are in the same building as us.",
       "replies": [
         { "move": "explore-connection", "say": "Then there may be a shorter way between you. Would that be worth looking at together?", "to": "works-today", "covers": ["connection"], "note": "Named one connection to explore, as a question." },
-        { "move": "pitch", "say": "Perfect. I will send a quote for a private connection.", "to": "quote", "note": "Went to a quote before the customer could see why." }
+        { "move": "pitch", "say": "Perfect. I will send a quote for a private connection.", "to": "quote", "note": "Went to a quote before the customer could see why.", "cues": ["send a quote", "a quote for", "perfect"] }
       ]
     },
     "quote": {

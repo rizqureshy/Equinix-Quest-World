@@ -8,6 +8,8 @@ export interface HudHandlers {
   onDemo(): void;
   /** Enter the tour of what this place can do. */
   onTour(): void;
+  /** Enter and go straight to the practice room. */
+  onPractice(): void;
   /** The player pressed the pill that says what the interact key would do. */
   onUse(): void;
   onResume(): void;
@@ -128,6 +130,7 @@ export class Hud {
     el<HTMLButtonElement>('btn-continue').addEventListener('click', () => handlers.onContinue());
     el<HTMLButtonElement>('btn-demo').addEventListener('click', () => handlers.onDemo());
     el<HTMLButtonElement>('btn-tour').addEventListener('click', () => handlers.onTour());
+    el<HTMLButtonElement>('btn-practice').addEventListener('click', () => handlers.onPractice());
 
     // Top bar
     this.btnView.addEventListener('click', () => {

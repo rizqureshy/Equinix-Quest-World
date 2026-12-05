@@ -1,5 +1,6 @@
 {
   "id": "calder-architect",
+  "order": 2,
   "title": "The architect with three clouds",
   "tab": "Architect",
   "level": "Harder: several cities, several clouds",
@@ -38,7 +39,7 @@
       "customer": "Three clouds now, a dozen partners, sites in three cities. The private link covers one cloud from one city.",
       "replies": [
         { "move": "ask-dependency", "say": "And traffic between the clouds: where does that go?", "to": "path", "note": "Asked for the path instead of guessing it." },
-        { "move": "ask-need", "say": "Which of those is causing you the most trouble this year?", "to": "list", "covers": ["need"], "note": "Asked which part of it matters." },
+        { "move": "ask-need", "say": "Which of those is causing you the most trouble this year?", "to": "list", "covers": ["need"], "note": "Asked which part of it matters.", "cues": ["most trouble", "which of those", "biggest problem", "hurts most"] },
         { "move": "pitch", "say": "Then you need our platform in all three cities.", "to": "pitched", "note": "Went to a product before the problem was said.", "cues": ["you need our"] }
       ]
     },
