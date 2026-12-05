@@ -190,6 +190,34 @@ server-side endpoint that issues short-lived session credentials (no keys in the
 verified provider retention settings, and company approval. The experience must remain
 completable with the scripted Quinn alone.
 
+## Put a live customer in the practice room
+
+The practice customers are scripted (`content/practice/`, read by `src/practice/Practice.ts`).
+The view that draws a conversation, `src/ui/PracticeView.ts`, uses only these of it:
+
+- `lines`: what has been said so far, each with who said it;
+- `options` and `choose(i)`: the lines offered to someone who would rather pick, and picking
+  one (the list may be empty);
+- `say(text)`: the seller says something; it returns whether it was understood;
+- `ended` and `summary()`: whether it is over, and what it did: which of the five elements
+  were touched, each objection and what the answer to it did, and whether the customer wants
+  to go on.
+
+A customer played by a language model would be a second class with the same things. Three
+decisions come first, and none of them is a code decision:
+
+1. **Where the seller's words may go.** Typed lines would leave the browser for the first time.
+2. **A small server** to hold the key and speak to the model. No key may be in the page, and
+   the enterprise build's content security policy will refuse the connection until the
+   server's address is added to it (`vite.config.ts`).
+3. **How the summary is made.** Today it is exact, because the script knows what each reply
+   covers. A model's judgement of "did the seller ask for the need" is an opinion: say so on
+   screen, keep it to observations, and keep the scripted customers as the ones whose summary
+   can be trusted and reported.
+
+`say` would need to become asynchronous, and the view should show that the customer is
+thinking. Keep the scripted customers: they need no service and they always work.
+
 ## Add generated or modelled assets
 
 Genesis draws everything in code, which suits a world of planes, posts and spheres. If a program

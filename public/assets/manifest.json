@@ -46,6 +46,17 @@
       "notes": "Offered for download in the Atrium's Library. Each page states at its foot that everything in it is invented. No subject matter expert has reviewed the wording."
     },
     {
+      "id": "handout-portfolio-map",
+      "path": "atrium/portfolio-map.pdf",
+      "type": "application/pdf, A4",
+      "source": "Printed from content/debrief/portfolio.json, which was written from Equinix's public product pages and documentation read on 2026-12-05 (the file lists them). No internal material.",
+      "generator": "scripts/handouts.mjs (Playwright with Chromium, print to PDF). No AI service and no external service.",
+      "licence": "Original to this project. Product names belong to their owner and are used to describe the products.",
+      "approvedBy": "Project owner asked for the mapping to the portfolio, in session on 2026-12-05. Not reviewed by a product expert; the page says so at its head.",
+      "approvedOn": "2026-12-05",
+      "notes": "Offered in the Library and from the debrief when a company name is set. Marked draft until content/debrief/portfolio.json records who reviewed it. No prices."
+    },
+    {
       "id": "page-field-notes",
       "path": "atrium/field-notes.html",
       "type": "text/html fragment",

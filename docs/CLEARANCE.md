@@ -60,9 +60,11 @@ notice. Whether spoken requests may ever be offered, and through which service.
 
 **Brand.** The name "Equinix QuestWorld", the use of the company name in a learning product,
 the red, and the name "Lens". The company name is a single setting: `VITE_BRAND= npm run build`
-produces a build with no company name on screen and without the debrief (which names
-products). The two sample PDFs and the film were made with the name on them and would need
-`npm run handouts` and `npm run film` run again under the same setting.
+produces a build with no company name on screen and without the debrief and the portfolio
+page (which name products); `npm run check:enterprise` builds it that way too and reads
+every stop of the tour to confirm. The two sample PDFs in the repository were printed with
+the name at their head; `VITE_BRAND= npm run handouts` reprints them without it. The film
+does not carry the name.
 
 **Legal.** Terms of the speech service for the generated voice (concept build only), and
 whether a library voice of that kind is acceptable. The idea borrowed from a well-known film

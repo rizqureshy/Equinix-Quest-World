@@ -34,6 +34,23 @@ describe('The practice scenarios', () => {
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
   });
 
+  it('are found in content/practice without being listed in code, in their stated order', () => {
+    expect(SCENARIOS.map((s) => s.id)).toEqual(['meridian-cto', 'calder-architect', 'orchard-finance']);
+    expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
+  });
+
+  it('understand every line they offer when it is typed back word for word', () => {
+    const misheard: string[] = [];
+    for (const s of SCENARIOS) {
+      for (const [id, beat] of Object.entries(s.beats)) {
+        for (const reply of beat.replies ?? []) {
+          if (understand(reply.say, beat.replies!) !== reply) misheard.push(`${s.id}/${id}: ${reply.say}`);
+        }
+      }
+    }
+    expect(misheard).toEqual([]);
+  });
+
   it('each let a seller touch all five elements, and say that every customer is invented', () => {
     for (const s of SCENARIOS) {
       expect(reachableElements(s), s.id).toEqual([...STORY_ELEMENTS]);

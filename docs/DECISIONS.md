@@ -167,13 +167,34 @@ part is honestly labelled, and chose to capture the film from the simulation.
 | 66 | Every stop says in words whether it is **working** or a **sample**, on its name tag and on its sheet, with a sentence saying exactly what is real. The mark beside it is filled or open, so it is not colour alone. The conversation and the window are samples | Nobody should take a sample for a product, and nothing here may imply an approved service | Never |
 | 67 | The film in the Screening room is frames of the simulation itself, stepped one at a time and encoded (`npm run film`): 40 seconds, silent, with a captions track. Nothing was generated and no outside service was used | The owner chose this over a generated film. It is free, it is exact, and it can be remade whenever the simulation changes | Narration is approved |
 | 68 | The two PDFs in the Library are printed from pages in `content/handouts/`, written from the invented Meridian scenario. They repeat the brief's cautions (verify before promising; a shorter path is not a measured result) and state at the foot that everything in them is invented | Downloadable material was asked for. Real collateral may not be used | Real, reviewed material is supplied |
-| 69 | The practice conversation is a fixed tree of seven turns with an invented CTO. Each ending is one sentence saying what that opening did. Nothing is scored, counted or kept | The Bible: no quizzes. A live conversation needs decisions that have not been made (open item 10) | A live Quinn is approved |
+| 69 | *(Superseded by decision 76.)* The practice conversation was a fixed tree of seven turns with an invented CTO. Each ending is one sentence saying what that opening did. Nothing is scored, counted or kept | The Bible: no quizzes. A live conversation needs decisions that have not been made (open item 10) | A live Quinn is approved |
 | 70 | The window shows a page that ships with QuestWorld, inside its own style scope. It does not load outside sites | Most sites refuse to be shown inside another page, and loading an arbitrary one would send a visitor's address to a third party. It is labelled a sample for that reason | An approved internal page is named |
 | 71 | The trail is a list in the page's memory: stops opened, realizations reached, a Quest finished. It is never stored, and the copy to download is made in the page | Decision 8. A record of a visit is the first thing that would become telemetry if it were kept | The owner approves keeping progress |
 | 72 | Opening a stop turns the view to it, a little past it where the sheet takes the side of the screen. It does not walk the visitor, and any input of their own stops the turn | With six things in an arc, the sheet would otherwise cover the one it is about. The turn answers the visitor's own click; it is not a camera taking control. This is the one place the view is turned for the visitor, which decision 49 otherwise rules out | Anyone finds it disorienting |
 | 73 | Quinn's lines in the Atrium are captions only. They are named in a unit test as awaiting a recording, so that no other line can go unrecorded unnoticed | Generated voice is a paid asset and needs the owner's approval each time | The owner approves recording them |
 | 74 | "Equinix" stands above "QuestWorld" on the title screen and the Atrium is introduced as "Equinix QuestWorld", by the owner's statement on 5 December ("This is Equinix Quest-World"). The line "Working concept with synthetic content. Not an approved product or deployment" stays on the title screen, and the handouts and the trail say the same | The owner named it. Brand and rights review is still the owner's to arrange (open items 2 and 11) | Brand review |
 | 75 | The engine can be held still and stepped by an exact amount of time from the diagnostics object (`?debug` only). The film is made this way | A film captured in real time under software rendering would be five frames a second | Never |
+
+### Ready to be judged as enablement (new on 5 December, on the branch `claude/enablement-ready`)
+
+The owner asked for a full development of the eight things that would stop a head of
+enablement. Each row is one answer, with what it does not answer.
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 76 | The Atrium's scripted sample is replaced by a **practice room**: three invented customers (a CTO, a network architect with three clouds, a finance director), each a tree of beats in a file, with objections in the middle and ways back from a wrong turn. The learner types what they would say or picks a line. The ending says which of the five elements the conversation touched and what each answer to an objection did. Nothing is scored | The conversation is the skill; the simulation is the setup. The first version had the proportions the wrong way round | A live customer is approved (78) |
+| 77 | A typed line is matched to one of the moves on offer by word lists in the page (`src/practice/understand.ts`), with a guard so that "I cannot guarantee that" is not read as a promise. Nothing typed leaves the browser. It will sometimes misread; when it cannot read a line at all the customer says so in character and the learner can pick | It needs no service, no key and no decision about where a seller's words may be sent. It is honest about being a script: the stop says "the customer is scripted" | A reviewed language model is available behind a server |
+| 78 | A **live customer is not built**. The seam is: anything offering `lines`, `options`, `say` and `summary` can stand where `Practice` stands (EXTENDING.md) | It needs a server to hold a key and an approved outside service. Both are the owner's decisions (open item 10) | Those decisions are made |
+| 79 | The **hard cases live in the practice room and the debrief, not in a second 3D world**: several clouds, several cities, "why not the cloud's own private link through my carrier", "what does it cost", "prove it", a buyer who is not a CTO | The simulation's world and stages are code, and a second one is weeks of building and testing. A conversation is where those cases are actually met | A second simulation is commissioned |
+| 80 | A **debrief** sets what the simulation showed beside the real portfolio: six offerings, each with what it is, when it fits, what to ask and what to verify first. It was written from the company's public pages, is marked "Draft, not reviewed by a product expert" on screen and on paper, and carries no prices. It is offered when the simulation ends and from the Simulations stop | A seller cannot sell "a shorter way". The plain words were right for the simulation and are not enough afterwards | A product expert signs it: `status`, `reviewedBy`, `reviewedOn` in `content/debrief/portfolio.json` |
+| 81 | **Completion is recorded, and reported to a learning system that launched the page** (SCORM 1.2 and 2004). Completion is: the simulation finished and one practice conversation played to an end. Reported: completed or not, the four parts, the five elements touched, time. Never a score, never pass or fail, never words. If nothing launched the page, nothing is written anywhere. The learner is told on the title screen | Enablement cannot fund what it cannot count. This **widens decision 8** ("nothing stored") and departs from the Bible's "no telemetry by default"; it was done because the owner asked for it, and it is the least that makes completion reportable | Privacy review; or the owner wants a different rule (`REQUIRED`, one line) |
+| 82 | The company name is **one setting** (`VITE_BRAND`, default "Equinix"). A build with it empty shows no company name and no debrief | Brand review has not happened (open items 2, 11). One setting can be changed in a minute; a name written into forty files cannot | Brand review |
+| 83 | An **enterprise build** (`VITE_PROFILE=enterprise`) leaves out the generated voice and spoken requests, and carries a content security policy that lets the page talk only to where it was served from. `npm run check:enterprise` builds it, plays it and checks every request | The two unreviewed outside services are exactly what a security review would stop on. Quinn is captions in that build | The voice and speech input are cleared |
+| 84 | **Practice customers are picked up from `content/practice/` without touching code**, and `npm run check-content` says in plain words what is wrong with one. The first run of the check found five offered lines that, typed back, were not understood as themselves; they were fixed | Content designers have to be able to add a customer. A check that speaks their language is what makes that safe | Never |
+| 85 | Every learner-facing line is written to one document for reviewers (`npm run review-pack`), and CLEARANCE.md says what data exists, where it goes and what each review is asked to decide | Nobody can sign what they cannot read in one place | Never |
+| 86 | A **pilot kit**: a two-week protocol for 8 to 12 sellers with a waiting group, two invented briefs that are not in the course, and a one-page blind scoring sheet against the five elements. Its thresholds are proposals to be fixed before it starts | It is the cheapest honest test of whether what a seller says changes | The pilot is run |
+| 87 | A third way in on the title screen goes **straight to the practice room**, and a link can name a customer (`?go=practice&customer=calder-architect`). The link puts focus on the button and starts nothing by itself | Immersive training is used once. The part worth coming back to before a real call is five minutes with a customer, not a walk through a tour | Repeat use is measured in the pilot |
+| 88 | An automated accessibility audit (axe-core, WCAG 2.1 A and AA), a keyboard-only run and a touch run on a phone-sized screen are a command (`npm run check:access`). The first run found that the conversation's transcript could scroll but could not be reached by keyboard; fixed | A floor, so that regressions are caught. It is not a review by people who use assistive technology | An accessibility specialist reviews it |
 
 ## Not verified
 
@@ -186,6 +207,14 @@ part is honestly labelled, and chose to capture the film from the simulation.
   watched as a sheet of stills and seen playing in the sheet in headless Chromium, not watched
   through by a person, and not tried in Safari or Firefox. The PDFs were looked at as pictures;
   they have not been opened on a phone.
+- **Everything on the enablement branch, with people.** No seller has played a practice
+  conversation, no product expert has read the debrief, no manager has used the scoring sheet,
+  and the SCORM package has not been imported into a real learning system (it was tested
+  against a pretend one in the page). The word matching was tried on the lines offered and on
+  a few dozen written for the tests, not on what real sellers type.
+- **The enablement branch on real devices.** One browser engine (Chromium), three window
+  sizes, and a phone emulated with touch. Not Safari, not a phone in the hand, not a managed
+  laptop behind a corporate proxy, not a screen reader.
 - **Which of the two causes ended the owner's session.** Both were reproduced and closed
   (decisions 57 to 59); the owner has not yet said which they saw.
 
@@ -255,3 +284,10 @@ part is honestly labelled, and chose to capture the film from the simulation.
     it, or have it removed.
 13. **Quinn's voice in the Atrium** (decision 73). About thirteen short lines are captions only
     until the owner approves recording them.
+14. **The learning record** (decision 81). It reports completion to a learning system that
+    launched the page. Built because the owner asked for it; a privacy review should confirm
+    the fields, and the owner should confirm what "complete" means.
+15. **Who signs the debrief** (decision 80), and who reviews the practice customers. The review
+    pack is ready; the reviewers are not named.
+16. **Where a pilot would be hosted, and from which repository.** This one is public.
+    CLEARANCE.md lists what each review needs.

@@ -14,10 +14,18 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const from = join(root, 'content', 'handouts');
 const to = join(root, 'public', 'assets', 'atrium');
+// The name at the head of each page follows the same setting as the site (src/brand.ts):
+// `VITE_BRAND= npm run handouts` prints them with no company name.
+const brand = process.env.VITE_BRAND === undefined ? 'Equinix' : process.env.VITE_BRAND.trim();
+const place = brand ? `${brand} QuestWorld` : 'QuestWorld';
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const file of readdirSync(from).filter((f) => f.endsWith('.html'))) {
   await page.goto(pathToFileURL(join(from, file)).href);
+  await page.evaluate((name) => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = node.nodeValue.replaceAll('Equinix QuestWorld', name);
+  }, place);
   const out = join(to, file.replace(/\.html$/, '.pdf'));
   await page.pdf({ path: out, format: 'A4', printBackground: true });
   console.log(`made ${out}`);
@@ -35,7 +43,7 @@ table.map { width: 100%; border-collapse: collapse; margin: 0 0 4mm; } table.map
 table.map td { vertical-align: top; font-size: 8.4pt; line-height: 1.35; padding: 1.6mm 2mm 1.6mm 0; border-bottom: 0.2mm solid #d5d8dd; } table.map td:first-child { font-weight: 600; white-space: nowrap; }
 .pairs p { margin: 0 0 1.6mm; font-size: 8.6pt; line-height: 1.35; } .pairs b { font-weight: 600; }
 .foot { position: static; margin-top: 5mm; } tr, .box, .pairs p { break-inside: avoid; }</style></head><body>
-<p class="eyebrow">Equinix QuestWorld · The Invisible City · ${state}</p>
+<p class="eyebrow">${esc(place)} · The Invisible City · ${state}</p>
 <h1>From the simulation to the portfolio</h1><div class="rule"></div>
 <p class="lede">The simulation used plain words on purpose. This page sets what you saw beside what it is called.</p>
 <h2>In the simulation</h2>

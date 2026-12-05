@@ -100,5 +100,41 @@ try {
   await browser.close();
   await new Promise((done) => server.httpServer.close(done));
 }
+
+// The same build with no company name set: for use before brand review has happened.
+console.log('\nWith no company name (VITE_BRAND empty)');
+{
+  const plain = join(root, 'scripts', 'out', 'nobrand');
+  execFileSync('npx', ['vite', 'build', '--outDir', plain, '--emptyOutDir', '--logLevel', 'error'], { cwd: root, stdio: 'inherit', env: { ...process.env, VITE_PROFILE: 'enterprise', VITE_BRAND: '' } });
+  const plainServer = await preview({ root, build: { outDir: plain }, preview: { port: 4189, strictPort: false }, logLevel: 'error' });
+  const plainBrowser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await plainBrowser.newPage({ viewport: { width: 1280, height: 720 } });
+    await p.goto(`${plainServer.resolvedUrls.local[0]}?debug&quality=low`);
+    await p.waitForFunction(() => window.__qw !== undefined);
+    const seen = [await p.locator('body').innerText()];
+    check('the title carries no company name', !/equinix/i.test(seen[0]) && !/equinix/i.test(readFileSync(join(plain, 'index.html'), 'utf8')));
+    await p.click('#btn-tour');
+    await p.waitForFunction(() => window.__qw.phase() === 'playing');
+    await p.evaluate(() => window.__qw.advance(16));
+    for (const id of ['simulation', 'film', 'library', 'conversation', 'window', 'trail']) {
+      await p.evaluate((stop) => window.__qw.tour.show(stop), id);
+      await p.evaluate(() => window.__qw.advance(1));
+      seen.push(await p.locator('body').innerText());
+    }
+    check('nor does any stop of the tour, nor anything Quinn says there', !seen.some((text) => /equinix/i.test(text)), seen.find((text) => /equinix/i.test(text))?.match(/.{0,40}equinix.{0,40}/i)?.[0]);
+    await p.evaluate(() => window.__qw.tour.show('library'));
+    check('the library leaves out the page that names products', (await p.locator('#stop .files a').count()) === 2);
+    await p.evaluate(() => window.__qw.debrief.open());
+    check('and the debrief, which names products, is not offered', (await p.evaluate(() => window.__qw.debrief.isOpen())) === false);
+  } catch (error) {
+    failures.push(`exception: ${error.message}`);
+    console.log(`  FAIL  exception: ${error.message}`);
+  } finally {
+    await plainBrowser.close();
+    await new Promise((done) => plainServer.httpServer.close(done));
+  }
+}
+
 console.log(`\n${passed} checks passed, ${failures.length} failed.`);
 process.exit(failures.length ? 1 : 0);
