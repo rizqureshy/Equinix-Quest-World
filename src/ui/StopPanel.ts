@@ -1,11 +1,39 @@
-import type { StopView } from '../tour/AtriumTour';
-import { PLACE } from '../brand';
+import { DEBRIEF, offeringName } from '../debrief/debrief';
+import { COMPANY, PLACE } from '../brand';
 import { PracticeView, type PracticeHandlers } from './PracticeView';
 import { assetUrl } from '../world/assets';
+
+/** What the sheet is given to draw: a stop of the Atrium, or the debrief. */
+export interface PanelView {
+  id: string;
+  name: string;
+  title: string;
+  /** Whether it does the real thing, shows what it would be, or is waiting for a review. */
+  status: 'working' | 'sample' | 'draft';
+  statusNote: string;
+  body: string[];
+  /** Where it stands among the stops, if it is one. */
+  index?: number;
+  total?: number;
+}
+
+const STATUS_WORD = { working: 'Working', sample: 'Sample', draft: 'Draft, not reviewed' } as const;
+
+/** The debrief, as a sheet. Its words come from content/debrief/portfolio.json. */
+export const DEBRIEF_VIEW: PanelView = {
+  id: 'debrief',
+  name: 'Debrief',
+  title: 'What you saw, and what it is called',
+  status: DEBRIEF.status === 'reviewed' ? 'working' : 'draft',
+  statusNote: DEBRIEF.status === 'reviewed' ? `Reviewed by ${DEBRIEF.reviewedBy} on ${DEBRIEF.reviewedOn}.` : DEBRIEF.note,
+  body: ['The simulation used plain words on purpose. This sets them beside the real portfolio.'],
+};
 
 export interface StopPanelHandlers {
   onClose(): void;
   onEnterSimulation(): void;
+  /** The visitor asked for the debrief. */
+  onDebrief(): void;
   /** What this visit has done so far, one line each, oldest first. */
   trail(): string[];
   /** What the practice room reports: that a conversation began, and what one touched. */
@@ -51,7 +79,7 @@ export class StopPanel {
     return !this.root.hidden;
   }
 
-  update(view: StopView | null): void {
+  update(view: PanelView | null): void {
     const key = view ? view.id : '';
     if (key === this.key) return;
     this.key = key;
@@ -70,7 +98,10 @@ export class StopPanel {
     });
     const status = el('p', { class: `stop-status ${view.status}` });
     // A filled mark for what works and an open one for a sample: a shape, not only a colour.
-    status.append(el('span', { class: 'mark', 'aria-hidden': 'true' }, view.status === 'working' ? '●' : '○'), document.createTextNode(`${view.name} · ${view.status === 'working' ? 'Working' : 'Sample'} · ${view.index} of ${view.total}`));
+    status.append(
+      el('span', { class: 'mark', 'aria-hidden': 'true' }, view.status === 'working' ? '●' : '○'),
+      document.createTextNode(`${view.name} · ${STATUS_WORD[view.status]}${view.index ? ` · ${view.index} of ${view.total}` : ''}`),
+    );
     this.root.append(close, status, el('h2', { id: 'stop-title' }, view.title));
     for (const line of view.body) this.root.append(el('p', { class: 'stop-body' }, line));
 
@@ -81,6 +112,7 @@ export class StopPanel {
     else if (view.id === 'library') this.library(body);
     else if (view.id === 'conversation') this.conversation(body);
     else if (view.id === 'window') this.window(body);
+    else if (view.id === 'debrief') this.debrief(body);
     else this.trail(body);
 
     this.root.append(el('p', { class: 'stop-note' }, view.statusNote));
@@ -93,6 +125,79 @@ export class StopPanel {
       this.handlers.focusWorld();
     });
     body.append(go, el('p', { class: 'stop-aside' }, 'About three minutes. You only click: the walking is done for you.'));
+    // The debrief names real products, so it is offered only where the company is named.
+    if (COMPANY) {
+      const read = el('button', { type: 'button', class: 'secondary' }, 'Read the debrief');
+      read.addEventListener('click', () => this.handlers.onDebrief());
+      body.append(read, el('p', { class: 'stop-aside' }, 'What the simulation showed, set beside the real portfolio.'));
+    }
+  }
+
+  private debrief(body: HTMLElement): void {
+    const names = (ids: string[]): HTMLElement | null => {
+      if (!ids.length) return null;
+      const row = el('p', { class: 'chips' });
+      for (const id of ids) {
+        const chip = el('button', { type: 'button', class: 'chip' }, offeringName(id));
+        chip.addEventListener('click', () => {
+          const target = body.querySelector<HTMLDetailsElement>(`details[data-offering="${id}"]`);
+          if (!target) return;
+          target.open = true;
+          target.scrollIntoView({ block: 'nearest' });
+          target.querySelector('summary')?.focus();
+        });
+        row.append(chip);
+      }
+      return row;
+    };
+    const section = (title: string): HTMLElement => {
+      const box = el('section', { class: 'debrief-part' });
+      box.append(el('h3', {}, title));
+      body.append(box);
+      return box;
+    };
+
+    const saw = section('In the simulation');
+    for (const m of DEBRIEF.moments) {
+      const item = el('div', { class: 'moment' });
+      item.append(el('p', { class: 'saw' }, m.saw), el('p', {}, m.means));
+      const chips = names(m.offerings);
+      if (chips) item.append(chips);
+      saw.append(item);
+    }
+
+    const all = section('The portfolio, briefly');
+    for (const o of DEBRIEF.offerings) {
+      const d = el('details', { 'data-offering': o.id });
+      d.append(el('summary', {}, o.name));
+      const dl = el('dl');
+      for (const [term, text] of [['What it is', o.what], ['When it fits', o.fits], ['Ask', o.ask], ['Verify first', o.verify]] as const) dl.append(el('dt', {}, term), el('dd', {}, text));
+      d.append(dl);
+      all.append(d);
+    }
+
+    const hard = section('Beyond the easy case');
+    for (const h of DEBRIEF.harder) {
+      const item = el('div', { class: 'moment' });
+      item.append(el('p', { class: 'saw' }, h.case), el('p', {}, h.point));
+      const chips = names(h.offerings);
+      if (chips) item.append(chips);
+      hard.append(item);
+    }
+
+    section('Prices').append(el('p', {}, DEBRIEF.pricing));
+
+    const src = section('Written from');
+    const list = el('ul', { class: 'sources' });
+    for (const s of DEBRIEF.sources) {
+      const item = el('li');
+      item.append(el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.label));
+      list.append(item);
+    }
+    src.append(list);
+
+    const pdf = el('a', { class: 'file-link', href: assetUrl('atrium/portfolio-map.pdf'), download: 'portfolio-map.pdf' }, 'Download this as a page (PDF)');
+    body.append(pdf);
   }
 
   private film(body: HTMLElement): void {
@@ -109,7 +214,9 @@ export class StopPanel {
 
   private library(body: HTMLElement): void {
     const list = el('ul', { class: 'files' });
-    for (const f of FILES) {
+    // The portfolio map names real products, so it is offered only where the company is named.
+    const files = COMPANY ? [...FILES, { file: 'portfolio-map.pdf', name: 'From the simulation to the portfolio', about: `What the simulation showed, beside the public portfolio. ${STATUS_WORD[DEBRIEF_VIEW.status]}.` }] : FILES;
+    for (const f of files) {
       const item = el('li');
       const link = el('a', { href: assetUrl(`atrium/${f.file}`), download: f.file });
       link.append(el('span', { class: 'file-name' }, f.name), el('span', { class: 'file-kind' }, 'PDF · download'));

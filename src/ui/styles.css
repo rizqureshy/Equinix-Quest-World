@@ -1479,6 +1479,84 @@ input[type='checkbox'] {
   line-height: 1.5;
 }
 
+/* The debrief. */
+.stop-content > button.secondary {
+  margin-top: 0.7rem;
+}
+.debrief-part {
+  margin-bottom: 0.9rem;
+}
+.debrief-part h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.debrief-part p,
+.debrief-part dd,
+.debrief-part li {
+  margin: 0 0 0.3rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.debrief-part .moment {
+  margin-bottom: 0.6rem;
+  padding-left: 0.65rem;
+  border-left: 2px solid var(--line-strong);
+}
+.debrief-part .saw {
+  font-weight: 600;
+}
+.debrief-part .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.debrief-part .chip {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.76rem;
+}
+.debrief-part details {
+  border-top: 1px solid var(--line);
+}
+.debrief-part details:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.debrief-part summary {
+  padding: 0.45rem 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.debrief-part dl {
+  margin: 0 0 0.5rem;
+}
+.debrief-part dt {
+  margin-top: 0.3rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.debrief-part dd {
+  margin-left: 0;
+}
+.debrief-part .sources {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.debrief-part .sources a,
+.file-link {
+  color: var(--ink);
+  text-underline-offset: 2px;
+}
+.file-link {
+  display: inline-block;
+  font-size: 0.84rem;
+}
+
 /* The practice room. */
 .practice-pick {
   display: flex;
@@ -1603,6 +1681,7 @@ input[type='checkbox'] {
 @media (min-width: 1001px) {
   #side:has(#stop[data-stop='film']),
   #side:has(#stop[data-stop='window']),
+  #side:has(#stop[data-stop='debrief']),
   #side:has(#stop[data-stop='conversation']) {
     width: min(29rem, 40vw);
   }

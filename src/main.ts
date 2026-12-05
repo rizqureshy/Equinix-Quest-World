@@ -24,7 +24,7 @@ import { InvisibleCityQuest, type QuestStatusView } from './quests/001-invisible
 import { invisibleCityManifest } from './quests/001-invisible-city/manifest';
 import { Hud } from './ui/Hud';
 import { Overlay } from './ui/Overlay';
-import { StopPanel } from './ui/StopPanel';
+import { DEBRIEF_VIEW, StopPanel } from './ui/StopPanel';
 import { AtriumTour, STOPS } from './tour/AtriumTour';
 import { COMPANY, PLACE } from './brand';
 import { endingWords } from './ui/PracticeView';
@@ -296,8 +296,9 @@ function boot(): void {
     },
   });
   const stopPanel = new StopPanel(document.getElementById('side')!, {
-    onClose: () => void tour.close(),
+    onClose: () => void (closeDebrief() || tour.close()),
     onEnterSimulation: () => void tour.enterSimulation(),
+    onDebrief: () => openDebrief(),
     trail: () => [...trailLog],
     practice: {
       started: () => {},
@@ -309,8 +310,33 @@ function boot(): void {
     practiceScenario: () => null,
     focusWorld,
   });
+  /** The debrief: what the simulation showed, beside the real portfolio. Open over anything. */
+  let debriefOpen = false;
+  let debriefRead = false;
+  function openDebrief(): void {
+    if (!COMPANY || debriefOpen) return;
+    tour.close();
+    story.closeCard();
+    debriefOpen = true;
+    debriefRead = true;
+    trail('Read: the debrief');
+    bus.emit('quest:changed', {});
+  }
+  function closeDebrief(): boolean {
+    if (!debriefOpen) return false;
+    debriefOpen = false;
+    bus.emit('quest:changed', {});
+    return true;
+  }
+  /** Once the Invisible City is finished, the next step on offer is to read what it mapped to. */
+  const debriefOffer = (): { prompt: string; run(): void } | null =>
+    COMPANY && !debriefRead && !debriefOpen && story.active && runtime.state === 'complete' && !host.busy ? { prompt: 'Read the debrief', run: openDebrief } : null;
   /** What "everything that can be done right now" is, wherever the visitor is. */
-  const allActions = (): { id: string; label: string; run(): void }[] => (tour.active ? tour.actions() : current().actions());
+  const allActions = (): { id: string; label: string; run(): void }[] => {
+    const list = tour.active ? tour.actions() : current().actions();
+    if (COMPANY && !debriefOpen && ((story.active && runtime.state === 'complete') || tour.active)) list.push({ id: 'debrief', label: 'Read the debrief', run: openDebrief });
+    return list;
+  };
 
   function runAction(id: string): void {
     audio.play('ui');
@@ -458,6 +484,8 @@ function boot(): void {
     touring = false;
     story.setGuided(false);
     tour.reset();
+    debriefOpen = false;
+    debriefRead = false;
     stopPanel.update(null);
     trailLog.length = 0;
     pendingVisit = null;
@@ -483,13 +511,13 @@ function boot(): void {
       return;
     }
     if (demo && story.active) {
-      const offered = story.offer();
+      const offered = debriefOffer() ?? story.offer();
       if (offered) {
         offered.run();
         return;
       }
     }
-    if (!interactions.interact()) story.offer()?.run();
+    if (!interactions.interact()) (debriefOffer() ?? story.offer())?.run();
   }
 
   // --- Input ------------------------------------------------------------------
@@ -498,7 +526,7 @@ function boot(): void {
       if (hud.closeConfirm()) return;
       if (hud.actionsOpen) hud.toggleActions(false);
       else if (hud.askOpen) hud.closeAsk();
-      else if (phase === 'playing' && (story.closeCard() || tour.close())) audio.play('ui');
+      else if (phase === 'playing' && (story.closeCard() || closeDebrief() || tour.close())) audio.play('ui');
       else togglePause();
       return;
     }
@@ -576,7 +604,10 @@ function boot(): void {
   });
   // What is being taken away takes its unfinished story with it.
   bus.on('program', (e) => {
-    if (e.phase === 'unloading') hud.clearBeats();
+    if (e.phase === 'unloading') {
+      hud.clearBeats();
+      debriefOpen = false;
+    }
   });
   bus.on('quest:changed', () => {
     hud.refreshActions();
@@ -626,10 +657,10 @@ function boot(): void {
     const wanted = tour.active
       ? (tour.offer()?.prompt ?? null)
       : demo && story.active
-        ? (story.offer()?.prompt ?? null)
+        ? ((debriefOffer() ?? story.offer())?.prompt ?? null)
         : focused
           ? focused.prompt()
-          : (story.offer()?.prompt ?? null);
+          : ((debriefOffer() ?? story.offer())?.prompt ?? null);
     hud.setPrompt(wanted !== null && wanted === story.card?.primary?.label ? null : wanted);
     if (focusChanged && focused) audio.play('focus');
 
@@ -705,7 +736,9 @@ function boot(): void {
     // Names, the inspect card and the quest's one line of status sit on top of the world.
     engine.camera.updateMatrixWorld();
     overlay.update(engine.camera, engine.canvas.clientWidth, engine.canvas.clientHeight, tour.active ? tour.labels() : story.labels(), story.card, questStatus(), story.storyCheck, tour.open);
-    stopPanel.update(tour.view);
+    // Opening a stop puts the debrief away; otherwise the debrief is what the sheet shows.
+    if (debriefOpen && tour.open) debriefOpen = false;
+    stopPanel.update(debriefOpen ? DEBRIEF_VIEW : tour.view);
     hud.setAskPlaceholder(story.awaitingReflection ? 'How would you open the conversation?' : null);
 
     // Tips: shown only until the player has clearly got it. A notice takes their place briefly.
@@ -806,6 +839,7 @@ function boot(): void {
         start: () => enter(null, false, true),
       },
       startDemo: () => enter(null, true),
+      debrief: { open: () => openDebrief(), close: () => closeDebrief(), isOpen: () => debriefOpen, offered: () => debriefOffer() !== null },
       visit: () => visits.load(),
       confirming: () => hud.confirmOpen,
       beats: () => [...beatLog],

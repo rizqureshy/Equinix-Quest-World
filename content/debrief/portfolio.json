@@ -1,0 +1,119 @@
+{
+  "status": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "note": "Draft. Written from Equinix's public product pages and documentation, read on 5 December 2026. Not reviewed by a product expert. It carries no prices, no availability and no performance figures: those come from the people who own them.",
+  "moments": [
+    {
+      "id": "same-facility",
+      "saw": "The payment processor was in the same facility as Meridian.",
+      "means": "Two parties in the same data centre or campus can be joined by a physical cable between them. It is the simplest case, and the one the simulation shows.",
+      "offerings": ["cross-connect"]
+    },
+    {
+      "id": "platform",
+      "saw": "The cloud provider and the AI provider were marked \"reachable on the platform\".",
+      "means": "A party that is somewhere else can be reached over a virtual connection, made in software, without a cable being run for it.",
+      "offerings": ["fabric"]
+    },
+    {
+      "id": "unverified",
+      "saw": "The recovery provider was marked \"needs verification\".",
+      "means": "Not every partner is present, and not every partner will agree to connect. Find out before it appears in a proposal.",
+      "offerings": []
+    },
+    {
+      "id": "wider",
+      "saw": "Stepping back, Meridian was one customer among many, all within reach of one another.",
+      "means": "The value is not the building. It is who else is there, and how many of a customer's dependencies can be met in one place.",
+      "offerings": ["fabric", "internet-exchange"]
+    }
+  ],
+  "offerings": [
+    {
+      "id": "cross-connect",
+      "name": "Cross Connects",
+      "what": "A physical, point-to-point connection, usually fibre, between two parties in the same data centre or campus.",
+      "fits": "The two parties are in the same facility and want a private, dedicated link between them. In the simulation: Meridian and its payment processor.",
+      "ask": "Is the partner you depend on in the same facility as you, and would they accept a connection?",
+      "verify": "That both parties are really present there, that both agree, and who places the order.",
+      "source": "https://www.equinix.com/product-solutions/connectivity/physical-interconnection"
+    },
+    {
+      "id": "fabric",
+      "name": "Equinix Fabric",
+      "what": "Software-defined interconnection: virtual connections, made on demand, between a customer's own infrastructure and clouds, network providers and other participants.",
+      "fits": "The other party is in another building or another city, there are several of them, or what the customer needs changes often. In the simulation: the cloud and AI providers.",
+      "ask": "How many clouds and partners does your traffic move between, and from how many places?",
+      "verify": "Which of the customer's clouds and partners can be reached, and from which of the places the customer is in.",
+      "source": "https://docs.equinix.com/fabric/"
+    },
+    {
+      "id": "fabric-cloud-router",
+      "name": "Fabric Cloud Router",
+      "what": "A virtual routing service that connects public clouds, colocated equipment and virtual devices at the routing layer.",
+      "fits": "Traffic has to move between clouds, and today it goes back through the customer's own data centre to do it. In the practice room: Calder's architect.",
+      "ask": "When data moves from one cloud to another today, what path does it take?",
+      "verify": "The customer's real flows between clouds, and which clouds are involved.",
+      "source": "https://blog.equinix.com/blog/2024/05/01/simplify-virtual-networking-with-integrated-services-from-equinix/"
+    },
+    {
+      "id": "network-edge",
+      "name": "Network Edge",
+      "what": "Virtual network functions, such as routers, SD-WAN gateways and firewalls, run as software instead of as physical devices.",
+      "fits": "The customer wants to be present in a place without installing equipment there.",
+      "ask": "Where would you like to be, if it did not mean shipping hardware?",
+      "verify": "Which devices and vendors the customer uses today, and whether they are offered there.",
+      "source": "https://blog.equinix.com/blog/2025/08/07/how-to-speak-like-a-data-center-geek-networking-and-connectivity/"
+    },
+    {
+      "id": "metro-connect",
+      "name": "Metro Connect",
+      "what": "Dedicated connectivity between Equinix data centres in the same metro area.",
+      "fits": "The two parties are in the same city but in different buildings.",
+      "ask": "Are you and your partner in the same building, or only in the same city?",
+      "verify": "Which buildings each party is in.",
+      "source": "https://docs.equinix.com/metro-connect/"
+    },
+    {
+      "id": "internet-exchange",
+      "name": "Equinix Internet Exchange",
+      "what": "A peering platform where networks exchange internet traffic with one another directly.",
+      "fits": "The customer runs a network of its own and exchanges a lot of traffic with other networks. It is not the answer to a private link between two companies.",
+      "ask": "Do you run your own network and peer with others today?",
+      "verify": "Whether the customer peers at all, and with whom.",
+      "source": "https://www.equinix.com/product-solutions/connectivity/internet-exchange"
+    }
+  ],
+  "harder": [
+    {
+      "case": "Several clouds",
+      "point": "One private link from one cloud, ordered through a carrier, works. The question is what happens at the third cloud: how many links, and where cloud-to-cloud traffic goes.",
+      "offerings": ["fabric", "fabric-cloud-router"]
+    },
+    {
+      "case": "Several cities",
+      "point": "The same-facility case is the exception. Most customers are in more than one place, and the conversation is about where their sites, clouds and partners could meet.",
+      "offerings": ["fabric", "metro-connect"]
+    },
+    {
+      "case": "\"The internet is good enough\"",
+      "point": "Often it is. Nothing here says a public route is a bad one, and a shorter path is not a measured result. The case is made with the customer's own figure for what the problem costs, and a test.",
+      "offerings": []
+    },
+    {
+      "case": "The buyer is not the CTO",
+      "point": "A network architect asks how it differs from what they already run. A finance director asks what it costs and how they will know it worked. Each needs a different opening.",
+      "offerings": []
+    }
+  ],
+  "pricing": "No prices are given here. How each of these is charged, and what it costs, comes from the current price book and the pricing team. A seller should not quote from a training exercise.",
+  "sources": [
+    { "label": "Physical interconnection (equinix.com)", "url": "https://www.equinix.com/product-solutions/connectivity/physical-interconnection" },
+    { "label": "Equinix Fabric documentation (docs.equinix.com)", "url": "https://docs.equinix.com/fabric/" },
+    { "label": "Metro Connect documentation (docs.equinix.com)", "url": "https://docs.equinix.com/metro-connect/" },
+    { "label": "Internet exchange (equinix.com)", "url": "https://www.equinix.com/product-solutions/connectivity/internet-exchange" },
+    { "label": "Networking and connectivity terms (Equinix blog, August 2025)", "url": "https://blog.equinix.com/blog/2025/08/07/how-to-speak-like-a-data-center-geek-networking-and-connectivity/" },
+    { "label": "Integrated virtual networking services (Equinix blog, May 2024)", "url": "https://blog.equinix.com/blog/2024/05/01/simplify-virtual-networking-with-integrated-services-from-equinix/" }
+  ]
+}
