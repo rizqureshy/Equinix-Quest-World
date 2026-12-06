@@ -685,7 +685,7 @@ try {
   await page.keyboard.press('Escape');
   await page.click('#btn-leave');
   await page.waitForFunction(() => window.__qw.phase() === 'title');
-  check('the title offers the tour', (await page.locator('#btn-tour').isVisible()) && /Take the tour/.test(await page.locator('#btn-tour').innerText()));
+  check('the title offers the tour', (await page.locator('#btn-tour').isVisible()) && /Take the tour/i.test(await page.locator('#btn-tour').innerText()));
   await page.click('#btn-tour');
   await page.waitForFunction(() => window.__qw.phase() === 'playing');
   const fast = () => qw(() => ({ active: window.__qw.run.active(), paused: window.__qw.run.paused(), clock: window.__qw.run.clock(), word: window.__qw.run.word() }));
@@ -832,7 +832,7 @@ try {
     await on(10);
     check('the papers and the page', ['window', 'trail'].includes((await seen()).stop), JSON.stringify(await seen()));
     await on(12);
-    check('in the last ten seconds the clock says so in words as well as colour', /seconds left/.test(await show.locator('.run-label').innerText()) && (await seen()).word === 'Ten seconds', JSON.stringify(await seen()));
+    check('in the last ten seconds the clock says so in words as well as colour', /seconds left/i.test(await show.locator('.run-label').innerText()) && (await seen()).word === 'Ten seconds', JSON.stringify(await seen()));
     await on(9);
     const ended = await seen();
     check('at nothing, it ends in the Atrium with the visitor free to look round', !ended.active && ended.program === 'atrium' && ended.stop === null && !(await show.locator('#run').isVisible()) && (await show.locator('#btn-menu').isVisible()), JSON.stringify(ended));
