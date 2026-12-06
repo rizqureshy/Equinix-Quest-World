@@ -171,7 +171,7 @@ part is honestly labelled, and chose to capture the film from the simulation.
 | 70 | The window shows a page that ships with QuestWorld, inside its own style scope. It does not load outside sites | Most sites refuse to be shown inside another page, and loading an arbitrary one would send a visitor's address to a third party. It is labelled a sample for that reason | An approved internal page is named |
 | 71 | The trail is a list in the page's memory: stops opened, realizations reached, a Quest finished. It is never stored, and the copy to download is made in the page | Decision 8. A record of a visit is the first thing that would become telemetry if it were kept | The owner approves keeping progress |
 | 72 | Opening a stop turns the view to it, a little past it where the sheet takes the side of the screen. It does not walk the visitor, and any input of their own stops the turn | With six things in an arc, the sheet would otherwise cover the one it is about. The turn answers the visitor's own click; it is not a camera taking control. This is the one place the view is turned for the visitor, which decision 49 otherwise rules out | Anyone finds it disorienting |
-| 73 | Quinn's lines in the Atrium are captions only. They are named in a unit test as awaiting a recording, so that no other line can go unrecorded unnoticed | Generated voice is a paid asset and needs the owner's approval each time | The owner approves recording them |
+| 73 | A new line of Quinn's is a caption only until the owner approves recording it, and is named in a unit test as awaiting a recording so that no other line can go unrecorded unnoticed. The list is empty since decision 93 | Generated voice is a paid asset and needs the owner's approval each time | Never: the rule stands for the next new line |
 | 74 | "Equinix" stands above "QuestWorld" on the title screen and the Atrium is introduced as "Equinix QuestWorld", by the owner's statement on 5 December ("This is Equinix Quest-World"). The line "Working concept with synthetic content. Not an approved product or deployment" stays on the title screen, and the handouts and the trail say the same | The owner named it. Brand and rights review is still the owner's to arrange (open items 2 and 11) | Brand review |
 | 75 | The engine can be held still and stepped by an exact amount of time from the diagnostics object (`?debug` only). The film is made this way | A film captured in real time under software rendering would be five frames a second | Never |
 
@@ -199,6 +199,7 @@ enablement. Each row is one answer, with what it does not answer.
 | 90 | **The tour is a run against a clock.** "Take the tour" on the title screen starts ninety seconds in which Quinn drives: the customer's business arrives, a payment goes out of sight, the Lens, one connection, the wider picture; then a practice conversation plays itself to its ending, the debrief opens, and the film, the papers, the page and the trail go past. A clock counts down "until the call", the world moves at one and a half times its usual speed, and it ends in the Atrium with everything free to explore. Everything it does is a call a visitor could make themselves, made sooner | The owner asked for "a high speed, high stakes demo where Quinn takes you on the tour". The first tour (decision 65) was a quiet gallery to click through: accurate, and not that. The stake is a seller's own: someone is about to call | The owner has watched it |
 | 91 | In the Run the view turns and changes height without the visitor doing it. It never walks them anywhere, turns slowly (under four degrees a second), can be held with Space or the Pause button and left with Escape or the Skip button at any moment, and with reduced motion on it does not turn at all and changes height at once | The Quest 001 brief says "no forced flying camera" and "never require an unskippable long cinematic". This is a tour the visitor chose from the title screen, not a Quest, and it keeps to the second of those to the letter | Anyone finds it uncomfortable |
 | 92 | Being shown is not doing. A conversation the Run plays, a debrief it opens and stops it passes are not written to the trail, the learning record or the browser, and Quinn says each stop afresh afterwards | Otherwise ninety seconds of watching would report a practice conversation as done to a learning system | Never |
+| 93 | **The Atrium and the Run are recorded** (2026-12-06, on the owner's "go ahead"): 29 lines in ten takes, once each, same voice and service as the rest, 1,533 credits. The Atrium's 14 lines are directed `[warmly]` like everything before them. The Run's 15 are directed `[briskly, with quiet urgency]`: they come out about a fifth lower in pitch and a little quicker. One of them ("That was the easy part. Now someone has to say it.") came out hushed, close to a whisper. The new lines' sibilance is held to what the 120 earlier lines carry, by turning the top of the voice down only in the moments it exceeds that; the earlier lines are untouched. The second line of the Run now starts 0.6 s later so the first can finish, and a unit test fails if any recorded Run line would be cut off by the next | The Run is meant to be urgent and was silent. A different direction for it was a judgement made without hearing the result | The owner listens and wants the Run read differently: re-record its five takes (about 800 credits) |
 
 ## Not verified
 
@@ -222,7 +223,13 @@ enablement. Each row is one answer, with what it does not answer.
 - **The Run, by eye.** It was played through in headless Chromium at a fixed step, its state
   checked every few seconds and fifteen moments photographed and looked at. Nobody has watched
   it at real speed on a real display, so whether ninety seconds feels urgent or merely fast,
-  and whether the turning is comfortable, is not known. It has no voice yet.
+  and whether the turning is comfortable, is not known.
+- **The Run and the Atrium, by ear.** Quinn's 29 new lines (decision 93) were checked by
+  measurement only: every cut sits in at least 0.16 s of silence, every line is at the same
+  spoken level, the Atrium lines match the earlier ones in pitch and brightness, and each Run
+  line ends before the next begins. Whether "briskly, with quiet urgency" sounds urgent or
+  merely different from the Quinn of a minute earlier, and whether the one hushed line works,
+  needs a person with headphones.
 - **Which of the two causes ended the owner's session.** Both were reproduced and closed
   (decisions 57 to 59); the owner has not yet said which they saw.
 
@@ -290,9 +297,9 @@ enablement. Each row is one answer, with what it does not answer.
     to stop a reload costing the owner their place while testing. It holds no words and
     nothing identifying, but it is progress, which decision 8 said would not be stored. Keep
     it, or have it removed.
-13. **Quinn's voice in the Atrium and in the Run** (decisions 73 and 90). Fourteen lines in the
-    Atrium and 15 in the Run (617 characters) are captions only until the owner approves
-    recording them. The Run is the place a voice would matter most: it is meant to be urgent.
+13. **Quinn's voice in the Atrium and in the Run**: recorded on 2026-12-06 with the owner's
+    approval (decision 93). What remains is the owner listening to it: the Run is read in a
+    different manner from the rest, and one line came out hushed.
 14. **The learning record** (decision 81). It reports completion to a learning system that
     launched the page. Built because the owner asked for it; a privacy review should confirm
     the fields, and the owner should confirm what "complete" means.

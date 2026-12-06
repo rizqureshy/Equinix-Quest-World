@@ -17,8 +17,7 @@ export const WALK_RADIUS = 90;
  * in it reaches anything else until a connection is made. All content is original and synthetic.
  */
 /**
- * What Quinn adds when asked what can be loaded, now that there is a tour as well. Like the
- * lines under `load-atrium` and `atrium-*`, it is a caption only until recording it is approved.
+ * What Quinn adds when asked what can be loaded, now that there is a tour as well.
  */
 export const ATRIUM_ALSO = 'And I can show you round. Ask for the tour.';
 
@@ -144,7 +143,6 @@ export const genesisManifest: QuestManifest = {
     'op-nothing': ["Nothing to clear. It's just us and the white."],
     'op-nothing-to-reset': ["There's nothing to put back."],
     'op-unknown': ["I can't load that one yet. Try the interconnection simulation, or the colonnade."],
-    // The last line came with the Atrium and is not recorded yet (see ATRIUM_ALSO).
     'op-list': ['Right now I can load three things. The colonnade, the interconnection simulation, and the Invisible City.', 'More soon.', ATRIUM_ALSO],
     'op-not-now': ["I can't do that just now."],
     'op-unheard': ["I didn't catch that. Try again, or type it."],

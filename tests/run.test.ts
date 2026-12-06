@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Run, RUN_PACE, RUN_SECONDS, clockText, runScript, type RunAct, type RunCue } from '../src/tour/Run';
 import { genesisManifest } from '../src/quests/000-genesis/manifest';
+import voiceIndex from '../public/assets/voice/quinn.json';
 
 const make = () => {
   const log: string[] = [];
@@ -62,6 +63,20 @@ describe('The Run: its script', () => {
   it('gives each line time to be read before the next replaces it', () => {
     const spoken = runScript(true).filter((c) => c.say);
     for (let i = 1; i < spoken.length; i += 1) expect(spoken[i].at - spoken[i - 1].at, spoken[i].say).toBeGreaterThanOrEqual(2);
+  });
+
+  it('lets Quinn finish each recorded line before her next one starts, and before the clock runs out', () => {
+    const takes = new Map(voiceIndex.sprites[0].lines.map((l) => [l.text, l.duration] as const));
+    for (const named of [true, false]) {
+      const spoken = runScript(named).filter((c) => c.say);
+      for (const [i, cue] of spoken.entries()) {
+        const text = genesisManifest.lines[cue.say!][0];
+        const length = takes.get(text);
+        expect(length, text).toBeDefined();
+        const next = spoken[i + 1]?.at ?? RUN_SECONDS;
+        expect(cue.at + length!, text).toBeLessThanOrEqual(next - 0.15);
+      }
+    }
   });
 
   it('claims no figure but its own length', () => {

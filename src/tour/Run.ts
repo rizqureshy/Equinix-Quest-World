@@ -55,8 +55,10 @@ export function runScript(named: boolean): RunCue[] {
   const cues: RunCue[] = [
     { at: 0, say: 'run-start', word: 'Ninety seconds', lift: 0, pan: 0 },
     // Their business, all at once.
-    { at: 2.6, act: 'city', say: 'run-city', word: 'Their business' },
-    { at: 3.2, lift: 1, pan: 0.03 },
+    // The opening line is 2.7 seconds when spoken, so the city starts to arrive under its
+    // last word and the next line waits for it to finish.
+    { at: 2.6, act: 'city', word: 'Their business' },
+    { at: 3.2, say: 'run-city', lift: 1, pan: 0.03 },
     { at: 6.6, lift: 0.56 },
     { at: 7.6, act: 'send', say: 'run-payment', word: 'One payment', pan: -0.025 },
     { at: 12.2, say: 'run-lost' },
