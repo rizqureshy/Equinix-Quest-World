@@ -33,6 +33,16 @@
           <ul id="actions-list"></ul>
         </section>
 
+        <!-- The Run: a clock, a word, and a way out. Shown only while Quinn is driving. -->
+        <div id="run" hidden>
+          <p id="run-clock" role="timer" aria-label="Time until the call"><span class="run-time">1:30</span><span class="run-label">until the call</span></p>
+          <p id="run-word" aria-hidden="true"></p>
+          <div class="run-controls">
+            <button id="run-pause" type="button" aria-pressed="false">Pause</button>
+            <button id="run-skip" type="button">Skip the tour <kbd>Esc</kbd></button>
+          </div>
+        </div>
+
         <div id="beat" class="is-empty" role="status" aria-live="polite">
           <p class="beat-label"></p>
           <p class="beat-title"></p>
@@ -93,8 +103,8 @@
           <button id="btn-enter" type="button" class="primary">Enter</button>
           <div class="title-ways">
             <div>
-              <button id="btn-tour" type="button">See what is possible</button>
-              <p class="demo-note">Quinn shows you round: a simulation, a film, things to take away, a conversation, a window, your trail.</p>
+              <button id="btn-tour" type="button">Take the tour</button>
+              <p class="demo-note">Quinn takes you through everything this place can do, fast. Ninety seconds. Then it is yours to explore.</p>
             </div>
             <div>
               <button id="btn-practice" type="button">Practise a conversation</button>

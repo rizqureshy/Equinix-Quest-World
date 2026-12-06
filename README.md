@@ -19,10 +19,14 @@ spend a small amount of connection capacity, watch what your choice changes, and
 looking at it all as a seller would. It is described [below](#quest-001-the-invisible-city).
 
 The world comes first. It is being built as a place where a lot is possible, and the Quests are
-practical demonstrations of that. To see the range in a couple of minutes, choose **See what is
-possible** on the title screen: Quinn shows you round the Atrium, where six plinths each carry
-one thing this place can do (a simulation, a film, files to take away, a practice conversation,
-a page shown inside the world, and a trail of your visit).
+practical demonstrations of that. To see the range, choose **Take the tour** on the title
+screen. Quinn drives, against a clock: a customer calls in ninety seconds, and in that time
+their business arrives around you, a payment goes out of sight, the Lens shows who was next
+door all along, one connection is made, a customer pushes back and is answered, and the film,
+the papers and your trail go past. Space holds it; Escape leaves it. It ends in the Atrium,
+where six plinths each carry one thing this place can do (a simulation, a film, files to take
+away, a practice conversation, a page shown inside the world, and a trail of your visit), and
+from there everything is yours to open at your own pace.
 
 ## If you are judging this as sales enablement
 
@@ -140,9 +144,10 @@ only click: the button on a card, the pill at the bottom that says the next step
 building to look at it. Which connection to make is still your choice. It ends without typing
 ("Finish the demo"), or press `T` to answer Quinn in your own words. About three minutes.
 
-**The tour of what is possible.** The title screen offers **See what is possible**, and inside
-you can ask Quinn for it ("show me what is possible", "give me the tour"). Six plinths stand in
-an arc. Click any of them, or use the pill at the bottom ("Start the tour", then "Next: ...")
+**The tour.** The title screen offers **Take the tour**: ninety seconds with Quinn driving and
+a clock counting down to a customer's call (Space holds it, Escape leaves it). It ends in the
+Atrium. Inside, you can also ask Quinn for the Atrium directly ("show me what is possible",
+"give me the tour"), which brings it without the run. Six plinths stand in an arc. Click any of them, or use the pill at the bottom ("Start the tour", then "Next: ...")
 and Quinn takes you round in order. The view turns to the one you chose; you are not walked
 anywhere. Each opens a sheet at the side that says in words whether it is **working** or a
 **sample**:
@@ -271,7 +276,7 @@ src/core/              Engine loop, input, player, interactions, quest runtime, 
 src/world/             The Canvas: floor, sky, light, reflection, the shared materialization effect
 src/programs/          What can be loaded: the program host, the Colonnade, the city simulation,
                        the Atrium, and the Invisible City (src/programs/meridian)
-src/tour/              The tour of the Atrium: its six stops and what each says
+src/tour/              The tour: the Run (Quinn driving, against a clock) and the Atrium's six stops
 src/practice/          The practice room: how a conversation runs and how a typed line is read
 src/debrief/           The debrief: the simulation set beside the portfolio
 src/learning/          What a learner did, and the SCORM reporter that tells a learning system

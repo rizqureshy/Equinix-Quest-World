@@ -32,6 +32,21 @@ Source: `src/quests/000-genesis/manifest.ts`. Role: Newcomer. What it is meant t
 | atrium-window | A window. A page can open here without you leaving. |
 | atrium-trail | And this is you. Where you've been, what you noticed. |
 | atrium-done | That's the tour. Ask me for any of it, whenever you like. |
+| run-start | A customer calls in ninety seconds. Stay close. |
+| run-city | This is their business. All of it, at once. |
+| run-payment | A payment leaves. Watch where it goes. |
+| run-lost | It arrives. Nobody can say which way it went. |
+| run-lens | Now look properly. |
+| run-next-door | Their processor. Same building. The whole time. |
+| run-connect | One connection. Same payment, in sight all the way. |
+| run-many | And they are one customer among many. |
+| run-talk | That was the easy part. Now someone has to say it. |
+| run-pushback | The customer pushes back. Stay with what they need. |
+| run-names | What you saw has names. Here they are. |
+| run-take | A film. Papers. A page. Your own trail. |
+| run-all | It all arrives when you ask, and leaves when you are done. |
+| run-ten | Ten seconds. |
+| run-go | They are on the line. You know what to ask. |
 | clearing | Clearing it away. |
 | cleared | Back to white. It never minds starting again. / Ask me for something else whenever you like. |
 | threads-cleared | Threads gone. Same city, silent again. |

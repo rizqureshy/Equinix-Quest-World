@@ -196,6 +196,9 @@ enablement. Each row is one answer, with what it does not answer.
 | 87 | A third way in on the title screen goes **straight to the practice room**, and a link can name a customer (`?go=practice&customer=calder-architect`). The link puts focus on the button and starts nothing by itself | Immersive training is used once. The part worth coming back to before a real call is five minutes with a customer, not a walk through a tour | Repeat use is measured in the pilot |
 | 88 | An automated accessibility audit (axe-core, WCAG 2.1 A and AA), a keyboard-only run and a touch run on a phone-sized screen are a command (`npm run check:access`). The first run found that the conversation's transcript could scroll but could not be reached by keyboard; fixed | A floor, so that regressions are caught. It is not a review by people who use assistive technology | An accessibility specialist reviews it |
 | 89 | **The world is authored, not generated on request.** Experiences are designed and built in advance, here in the development environment, and Quinn loads them. A learner asking for an arbitrary thing and having an AI form it live is not a goal | Decided by the owner on 6 December 2026: the platform's worth is refined, controlled experiences, not behaving like a generation tool. It also keeps product content reviewable before anyone sees it | The owner says otherwise |
+| 90 | **The tour is a run against a clock.** "Take the tour" on the title screen starts ninety seconds in which Quinn drives: the customer's business arrives, a payment goes out of sight, the Lens, one connection, the wider picture; then a practice conversation plays itself to its ending, the debrief opens, and the film, the papers, the page and the trail go past. A clock counts down "until the call", the world moves at one and a half times its usual speed, and it ends in the Atrium with everything free to explore. Everything it does is a call a visitor could make themselves, made sooner | The owner asked for "a high speed, high stakes demo where Quinn takes you on the tour". The first tour (decision 65) was a quiet gallery to click through: accurate, and not that. The stake is a seller's own: someone is about to call | The owner has watched it |
+| 91 | In the Run the view turns and changes height without the visitor doing it. It never walks them anywhere, turns slowly (under four degrees a second), can be held with Space or the Pause button and left with Escape or the Skip button at any moment, and with reduced motion on it does not turn at all and changes height at once | The Quest 001 brief says "no forced flying camera" and "never require an unskippable long cinematic". This is a tour the visitor chose from the title screen, not a Quest, and it keeps to the second of those to the letter | Anyone finds it uncomfortable |
+| 92 | Being shown is not doing. A conversation the Run plays, a debrief it opens and stops it passes are not written to the trail, the learning record or the browser, and Quinn says each stop afresh afterwards | Otherwise ninety seconds of watching would report a practice conversation as done to a learning system | Never |
 
 ## Not verified
 
@@ -216,6 +219,10 @@ enablement. Each row is one answer, with what it does not answer.
 - **The enablement branch on real devices.** One browser engine (Chromium), three window
   sizes, and a phone emulated with touch. Not Safari, not a phone in the hand, not a managed
   laptop behind a corporate proxy, not a screen reader.
+- **The Run, by eye.** It was played through in headless Chromium at a fixed step, its state
+  checked every few seconds and fifteen moments photographed and looked at. Nobody has watched
+  it at real speed on a real display, so whether ninety seconds feels urgent or merely fast,
+  and whether the turning is comfortable, is not known. It has no voice yet.
 - **Which of the two causes ended the owner's session.** Both were reproduced and closed
   (decisions 57 to 59); the owner has not yet said which they saw.
 
@@ -283,8 +290,9 @@ enablement. Each row is one answer, with what it does not answer.
     to stop a reload costing the owner their place while testing. It holds no words and
     nothing identifying, but it is progress, which decision 8 said would not be stored. Keep
     it, or have it removed.
-13. **Quinn's voice in the Atrium** (decision 73). About thirteen short lines are captions only
-    until the owner approves recording them.
+13. **Quinn's voice in the Atrium and in the Run** (decisions 73 and 90). Fourteen lines in the
+    Atrium and 15 in the Run (617 characters) are captions only until the owner approves
+    recording them. The Run is the place a voice would matter most: it is meant to be urgent.
 14. **The learning record** (decision 81). It reports completion to a learning system that
     launched the page. Built because the owner asked for it; a privacy review should confirm
     the fields, and the owner should confirm what "complete" means.

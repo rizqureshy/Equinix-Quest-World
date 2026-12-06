@@ -74,7 +74,7 @@ describe('Genesis manifest', () => {
       // The Atrium's lines are captions only until the owner approves recording them: generated
       // voice is a paid asset. They are named here so that no other line can go unrecorded unnoticed.
       const awaiting = Object.entries(manifest.lines)
-        .filter(([key]) => key === 'load-atrium' || key.startsWith('atrium-'))
+        .filter(([key]) => key === 'load-atrium' || key.startsWith('atrium-') || key.startsWith('run-'))
         .flatMap(([, lines]) => lines);
       if (manifest === genesisManifest) awaiting.push(ATRIUM_ALSO);
       expect(spoken.filter((text) => !own.has(text) && !home.has(text)).sort(), manifest.id).toEqual([...awaiting].sort());

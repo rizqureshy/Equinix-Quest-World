@@ -63,6 +63,10 @@ try {
   check('it says it is the enterprise build', (await qw(() => window.__qw.profile())) === 'enterprise');
   await page.click('#btn-tour');
   await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  // The tour opens at speed. Watch a little of it, then leave it for the Atrium.
+  await advance(12);
+  check('the tour at speed runs under the policy', (await qw(() => window.__qw.run.active())) && (await qw(() => window.__qw.program().ready)) === 'invisible-city');
+  await qw(() => window.__qw.run.skip());
   await advance(9);
   check('the tour opens', (await qw(() => window.__qw.program().ready)) === 'atrium');
   check('Quinn still speaks, in captions', ((await page.locator('#captions .text').textContent()) ?? '').length > 5);
@@ -116,7 +120,12 @@ console.log('\nWith no company name (VITE_BRAND empty)');
     check('the title carries no company name', !/equinix/i.test(seen[0]) && !/equinix/i.test(readFileSync(join(plain, 'index.html'), 'utf8')));
     await p.click('#btn-tour');
     await p.waitForFunction(() => window.__qw.phase() === 'playing');
-    await p.evaluate(() => window.__qw.advance(16));
+    // The whole of the tour at speed, reading the screen as it goes.
+    for (let s = 0; s < 92; s += 4) {
+      await p.evaluate(() => window.__qw.advance(4));
+      seen.push(await p.locator('body').innerText());
+    }
+    await p.evaluate(() => window.__qw.advance(6));
     for (const id of ['simulation', 'film', 'library', 'conversation', 'window', 'trail']) {
       await p.evaluate((stop) => window.__qw.tour.show(stop), id);
       await p.evaluate(() => window.__qw.advance(1));

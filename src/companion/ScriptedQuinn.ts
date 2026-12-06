@@ -125,7 +125,14 @@ export class ScriptedQuinn {
   }
 
   /** Queues the lines stored under `key` in the quest manifest. */
+  /**
+   * While set, only lines whose key passes are said. The Run uses it: for ninety seconds
+   * Quinn says the Run's lines and none of the lines of the places it passes through.
+   */
+  only: ((key: string) => boolean) | null = null;
+
   say(key: string, opts: { unprompted?: boolean } = {}): void {
+    if (this.only && !this.only(key)) return;
     const lines = this.quest.linesFor(key);
     if (!lines) return;
     if (opts.unprompted !== false && this.quiet && key !== 'dismissed') return;

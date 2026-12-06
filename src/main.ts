@@ -13,7 +13,7 @@ import { Settings, type StorageLike } from './core/Settings';
 import { Story } from './core/Story';
 import { Operator } from './operator/Operator';
 import { SpeechInput } from './operator/SpeechInput';
-import { Atrium, type StopId } from './programs/Atrium';
+import { Atrium, STOP_IDS, type StopId } from './programs/Atrium';
 import { Colonnade } from './programs/Colonnade';
 import { ProgramHost } from './programs/Program';
 import { CityProgram } from './programs/city/CityProgram';
@@ -26,6 +26,7 @@ import { Hud } from './ui/Hud';
 import { Overlay } from './ui/Overlay';
 import { DEBRIEF_VIEW, StopPanel } from './ui/StopPanel';
 import { AtriumTour, STOPS } from './tour/AtriumTour';
+import { Run, RUN_PACE, runScript, type RunAct } from './tour/Run';
 import { COMPANY, PLACE } from './brand';
 import { GENERATED_VOICE, PROFILE } from './profile';
 import { ACTIVITIES, ACTIVITY_WORDS, LearningRecord, REQUIRED } from './learning/LearningRecord';
@@ -225,7 +226,7 @@ function boot(): void {
       onEnter: () => void enter(null),
       onContinue: () => void enter(visits.load()),
       onDemo: () => void enter(null, true),
-      onTour: () => void enter(null, false, true),
+      onTour: () => void enter(null, false, true, true),
       onPractice: () => {
         straightTo = 'conversation';
         void enter(null, false, true);
@@ -297,6 +298,8 @@ function boot(): void {
       void host.load(meridian.id, player.position, player.yaw);
     },
     opened: (id) => {
+      // Stops the Run flicks through are Quinn's doing, not the visitor's.
+      if (run.active) return;
       trail(`Opened: ${STOPS[id].name}`);
       if (tour.visited.length === Object.keys(STOPS).length) learning.finish('tour');
     },
@@ -310,6 +313,139 @@ function boot(): void {
       player.guideTo({ x: player.position.x + dx - dz * past, z: player.position.z + dz + dx * past }, { standOff: 1e6, lookAtY: at.y });
     },
   });
+  // --- The Run: Quinn drives, against a clock (src/tour/Run.ts) --------------------
+  const hudEl = document.getElementById('hud')!;
+  const runEl = document.getElementById('run')!;
+  const runClock = runEl.querySelector<HTMLElement>('.run-time')!;
+  const runLabel = runEl.querySelector<HTMLElement>('.run-label')!;
+  const runWord = document.getElementById('run-word')!;
+  const runPause = document.getElementById('run-pause') as HTMLButtonElement;
+  /** How fast the view is turning, in radians a second. */
+  let runPan = 0;
+  let runSent = false;
+  /** True once a Run has been watched to its end: the tour on offer afterwards is the slow one. */
+  let runSeen = false;
+  const inSheet = (selector: string): HTMLElement | null => document.querySelector<HTMLElement>(`#stop ${selector}`);
+  // Each thing the Run does is something a visitor could do themselves: the same calls, sooner.
+  const runActs: Record<RunAct, () => void> = {
+    city: () => void host.load(meridian.id, player.position, player.yaw),
+    send: () => {
+      if (!runSent) story.inspect('meridian');
+      runSent = true;
+      story.sendPayment();
+    },
+    'look-out': () => void story.inspect('transit_a'),
+    lens: () => void story.setLens(true),
+    'next-door': () => {
+      story.inspect('payments');
+      story.inspect('cloud');
+    },
+    connect: () => void story.connect('payments'),
+    seller: () => void story.seeLikeSeller(),
+    atrium: () => void host.load(atrium.id, player.position, player.yaw),
+    practice: () => void tour.show('conversation'),
+    pick: () => {
+      if (!inSheet('.practice-summary')) inSheet('.talk-choices button')?.click();
+    },
+    debrief: () => openDebrief(),
+    offering: () => {
+      const next = inSheet('.debrief-part details:not([open]) summary');
+      next?.click();
+      next?.scrollIntoView({ block: 'nearest' });
+    },
+    'stop-film': () => {
+      closeDebrief();
+      tour.show('film');
+    },
+    'stop-library': () => void tour.show('library'),
+    'stop-window': () => void tour.show('window'),
+    'stop-trail': () => void tour.show('trail'),
+    close: () => {
+      closeDebrief();
+      tour.close();
+      // Turn back to face all six at once.
+      const middle = STOP_IDS.reduce((sum, id) => sum.add(atrium.anchor(id)), new THREE.Vector3()).divideScalar(STOP_IDS.length);
+      player.guideTo({ x: middle.x, z: middle.z }, { standOff: 1e6, lookAtY: middle.y });
+    },
+  };
+  const run = new Run({
+    act: (act) => runActs[act](),
+    // The visitor chose the tour, so Quinn speaks even if told to stay quiet elsewhere.
+    say: (key) => bus.emit('companion:cue', { key, interrupt: true, prompted: true }),
+    word: (text) => {
+      runWord.textContent = text;
+      runWord.classList.remove('is-on');
+      void runWord.offsetWidth;
+      runWord.classList.add('is-on');
+    },
+    lift: (height) => player.suggestLift(height, true),
+    pan: (rate) => (runPan = rate),
+    done: () => endRun(false),
+  });
+  const showRunClock = (): void => {
+    const last = run.remaining <= 10;
+    runClock.textContent = run.clock;
+    runLabel.textContent = last ? 'seconds left' : 'until the call';
+    runClock.parentElement!.classList.toggle('is-last', last);
+  };
+  function startRun(): void {
+    runSent = false;
+    runPan = 0;
+    input.setEnabled(false);
+    hudEl.classList.add('is-run');
+    runEl.hidden = false;
+    runEl.toggleAttribute('data-still', settings.get('reducedMotion'));
+    runPause.textContent = 'Pause';
+    runPause.setAttribute('aria-pressed', 'false');
+    quest.skipOpening();
+    tale.begin(0, false);
+    story.setGuided(false);
+    run.start(runScript(Boolean(COMPANY)));
+    showRunClock();
+  }
+  /** The Run is over, or was left. Either way the visitor ends in the Atrium, free to look round. */
+  function endRun(skipped: boolean): void {
+    run.stop();
+    runPan = 0;
+    director.only = null;
+    hudEl.classList.remove('is-run');
+    runEl.hidden = true;
+    runWord.classList.remove('is-on');
+    runWord.textContent = '';
+    closeDebrief();
+    player.cancelGuide();
+    if (host.loaded === atrium) {
+      tour.close();
+      tour.forget();
+    } else {
+      // Left part-way through: what was arriving goes at once, and the Atrium comes as usual.
+      host.reset();
+      story.reset();
+      void host.load(atrium.id, player.position, player.yaw);
+    }
+    player.suggestLift(0, true);
+    if (skipped) bus.emit('companion:cue', { key: '', interrupt: true });
+    else runSeen = true;
+    input.setEnabled(true);
+    focusWorld();
+    bus.emit('quest:changed', {});
+  }
+  function pauseRun(): void {
+    if (!run.active) return;
+    run.paused = !run.paused;
+    runPause.textContent = run.paused ? 'Go on' : 'Pause';
+    runPause.setAttribute('aria-pressed', String(run.paused));
+  }
+  runPause.addEventListener('click', pauseRun);
+  document.getElementById('run-skip')!.addEventListener('click', () => endRun(true));
+  window.addEventListener('keydown', (e) => {
+    // Space holds the Run and lets it go, unless a button has the key.
+    if (run.active && e.code === 'Space' && !(document.activeElement instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      pauseRun();
+    }
+  });
+
   const stopPanel = new StopPanel(document.getElementById('side')!, {
     onClose: () => void (closeDebrief() || tour.close()),
     onEnterSimulation: () => void tour.enterSimulation(),
@@ -326,6 +462,8 @@ function boot(): void {
     practice: {
       started: () => {},
       finished: (scenario, summary) => {
+        // A conversation the Run played is a demonstration, not the visitor's practice.
+        if (run.active) return;
         // What it touched is noted; what was said is not.
         trail(`Practised: ${scenario.title}. ${endingWords(summary)} Touched ${summary.covered.length} of 5.`);
         learning.practised(summary.covered);
@@ -359,9 +497,12 @@ function boot(): void {
     tour.close();
     story.closeCard();
     debriefOpen = true;
-    debriefRead = true;
-    trail('Read: the debrief');
-    learning.finish('debrief');
+    // Shown in passing by the Run, it has not been read.
+    if (!run.active) {
+      debriefRead = true;
+      trail('Read: the debrief');
+      learning.finish('debrief');
+    }
     bus.emit('quest:changed', {});
   }
   function closeDebrief(): boolean {
@@ -435,7 +576,7 @@ function boot(): void {
     }
   }
 
-  async function enter(back: SavedVisit | null, guided = false, tourFirst = false): Promise<void> {
+  async function enter(back: SavedVisit | null, guided = false, tourFirst = false, fast = false): Promise<void> {
     if (phase !== 'title') return;
     phase = 'transition';
     demo = guided;
@@ -463,6 +604,8 @@ function boot(): void {
     input.setEnabled(true);
     focusWorld();
     audio.play('arrive');
+    // For the length of the Run, Quinn says the Run's lines and no others.
+    if (fast) director.only = (key) => key.startsWith('run-');
     director.greet();
     if (back && back.quest === invisibleCityManifest.id && story.resumeWhenReady(back.data)) {
       // Straight back to where they were: no opening, and the city arrives as it did before.
@@ -470,6 +613,8 @@ function boot(): void {
       quest.skipOpening();
       tale.begin(0, false);
       void host.load(meridian.id, player.position, player.yaw);
+    } else if (fast) {
+      startRun();
     } else if (guided || tourFirst) {
       // Straight to the Invisible City or the Atrium, as if Quinn had already been asked for it.
       quest.skipOpening();
@@ -525,6 +670,7 @@ function boot(): void {
     demo = false;
     touring = false;
     straightTo = null;
+    runSeen = false;
     story.setGuided(false);
     tour.reset();
     debriefOpen = false;
@@ -565,6 +711,11 @@ function boot(): void {
 
   // --- Input ------------------------------------------------------------------
   input.onAction((action) => {
+    if (action === 'menu' && run.active) {
+      // Escape always gets out of the Run.
+      endRun(true);
+      return;
+    }
     if (action === 'menu') {
       if (hud.closeConfirm()) return;
       if (hud.actionsOpen) hud.toggleActions(false);
@@ -619,6 +770,8 @@ function boot(): void {
   // A beat of the story is seen and heard at the same instant.
   const beatLog: string[] = [];
   bus.on('story:beat', (b) => {
+    // The Run passes through places too fast for their title cards, and keeps no trail.
+    if (run.active) return;
     beatLog.push(`${b.kind}: ${b.title}`);
     // The Trail: what was reached and what was realized. No words of the visitor's are in it.
     if (b.kind === 'thought') trail(`Realized: "${b.title}"`);
@@ -693,6 +846,18 @@ function boot(): void {
     }
     if (phase === 'paused') return;
 
+    // The Run keeps its clock in real time and hurries the world along beside it.
+    const real = dt;
+    if (run.active) {
+      if (run.paused) return;
+      run.update(real);
+      showRunClock();
+      if (run.active) {
+        if (!reducedMotion && runPan !== 0 && !player.isGuided) player.yaw += runPan * real;
+        dt *= RUN_PACE;
+      }
+    }
+
     playTime += dt;
     player.update(dt, reducedMotion);
     const forward = player.forward();
@@ -701,8 +866,12 @@ function boot(): void {
     const focused = interactions.focused;
     // An open card carries its own action and the key for it; saying it twice is clutter.
     // In the demo nobody walks up to things, so the pill only ever carries the story's next step.
+    const offered = tour.active ? (tour.offer()?.prompt ?? null) : null;
     const wanted = tour.active
-      ? (tour.offer()?.prompt ?? null)
+      ? // After the Run, the tour still on offer is the same six stops, at the visitor's own pace.
+        runSeen && offered === 'Start the tour'
+        ? 'Go round again, slowly'
+        : offered
       : demo && story.active
         ? ((debriefOffer() ?? story.offer())?.prompt ?? null)
         : focused
@@ -718,13 +887,13 @@ function boot(): void {
     // A quest's recordings are held only while that quest is in force.
     audio.wantVoice(invisibleCityManifest.id, story.active);
     director.setWorking(host.busy);
-    director.update(dt);
+    director.update(real);
     quinn.update(dt, simTime, player.position, forward, reducedMotion);
     world.update(dt, player.position);
     marker.update(player.position, player.yaw, player.lift);
     hud.setView(player.viewName);
     // No card goes up while something is moving that the player is meant to watch.
-    hud.updateBeats(dt, host.busy || story.watching);
+    hud.updateBeats(real, host.busy || story.watching);
     // Keep the player's place in an unfinished quest, and let it go when there is none.
     if (visitDirty) {
       visitDirty = false;
@@ -895,6 +1064,16 @@ function boot(): void {
         start: () => enter(null, false, true),
       },
       startDemo: () => enter(null, true),
+      run: {
+        active: () => run.active,
+        paused: () => run.paused,
+        clock: () => run.clock,
+        left: () => run.remaining,
+        word: () => runWord.textContent,
+        start: () => enter(null, false, true, true),
+        pause: () => pauseRun(),
+        skip: () => endRun(true),
+      },
       profile: () => PROFILE,
       learning: () => ({ ...learning.state, reporting: reporter?.connected ?? false, standard: reporter?.version ?? null }),
       debrief: { open: () => openDebrief(), close: () => closeDebrief(), isOpen: () => debriefOpen, offered: () => debriefOffer() !== null },

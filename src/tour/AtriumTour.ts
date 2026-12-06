@@ -128,6 +128,13 @@ export class AtriumTour {
     this.said.clear();
   }
 
+  /** Puts the tour back to how it was on arrival, without leaving. The Run uses it when it ends. */
+  forget(): void {
+    this.clear();
+    this.seen.clear();
+    this.changed();
+  }
+
   /** Leaving altogether: the trail of what was seen goes too. */
   reset(): void {
     this.active = false;

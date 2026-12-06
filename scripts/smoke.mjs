@@ -685,9 +685,22 @@ try {
   await page.keyboard.press('Escape');
   await page.click('#btn-leave');
   await page.waitForFunction(() => window.__qw.phase() === 'title');
-  check('the title offers to show what is possible', await page.locator('#btn-tour').isVisible());
+  check('the title offers the tour', (await page.locator('#btn-tour').isVisible()) && /Take the tour/.test(await page.locator('#btn-tour').innerText()));
   await page.click('#btn-tour');
   await page.waitForFunction(() => window.__qw.phase() === 'playing');
+  const fast = () => qw(() => ({ active: window.__qw.run.active(), paused: window.__qw.run.paused(), clock: window.__qw.run.clock(), word: window.__qw.run.word() }));
+  check('it begins as a run against a clock, with a way to hold it and a way out', (await fast()).active && (await fast()).clock === '1:30' && (await page.locator('#run-skip').isVisible()) && (await page.locator('#run-pause').isVisible()) && !(await page.locator('#btn-menu').isVisible()), JSON.stringify(await fast()));
+  await advance(10);
+  check('Quinn brings the business in and sends a payment without being asked', (await program()).ready === 'invisible-city' && (await state()) === 'follow_data' && /payment/i.test((await caption()) ?? ''), `${await state()} ${await caption()}`);
+  check('the clock has counted the same ten seconds', (await fast()).clock === '1:20', (await fast()).clock);
+  await page.keyboard.press('Space');
+  await advance(4);
+  check('Space holds it: the clock and the world both stop', (await fast()).paused && (await fast()).clock === '1:20' && (await state()) === 'follow_data', JSON.stringify(await fast()));
+  await page.keyboard.press('Space');
+  await advance(6);
+  check('and lets it go again, on to the Lens', !(await fast()).paused && (await state()) === 'lens', await state());
+  await page.keyboard.press('Escape');
+  check('Escape leaves it at once, without opening the menu', !(await fast()).active && (await qw(() => window.__qw.phase())) === 'playing' && !(await page.locator('#run').isVisible()));
   await advance(9);
   const tour = () => qw(() => window.__qw.tour.snapshot());
   check('the tour opens in the Atrium', (await program()).ready === 'atrium' && (await tour()).active === true);
@@ -793,6 +806,46 @@ try {
   if (await page.locator('#btn-confirm-yes').isVisible()) await page.click('#btn-confirm-yes');
   await advance(10);
   check('and Quinn brings the Atrium back when asked', (await program()).ready === 'atrium' && (await tour()).active === true, JSON.stringify(await program()));
+
+  console.log('The tour at speed, watched to the end');
+  {
+    const show = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const showProblems = [];
+    show.on('pageerror', (e) => showProblems.push(e.message));
+    await show.goto(url);
+    await show.waitForFunction(() => window.__qw);
+    await show.click('#btn-tour');
+    await show.waitForFunction(() => window.__qw.phase() === 'playing');
+    const on = (s) => show.evaluate((sec) => window.__qw.advance(sec), s);
+    const seen = () => show.evaluate(() => ({ state: window.__qw.state(), program: window.__qw.program().ready, stop: window.__qw.tour.snapshot().open, debrief: window.__qw.debrief.isOpen(), clock: window.__qw.run.clock(), active: window.__qw.run.active(), word: window.__qw.run.word() }));
+    await on(24);
+    check('by a quarter of the way: the Lens has been used and one connection made', (await seen()).state === 'connect' && (await show.evaluate(() => window.__qw.story.snapshot().lens === true && window.__qw.story.snapshot().links.length === 1)), JSON.stringify(await seen()));
+    await on(5);
+    check('then the wider picture', (await seen()).state === 'seller', JSON.stringify(await seen()));
+    await on(20);
+    const midway = await show.locator('.practice-summary').innerText().catch(() => '');
+    check('halfway: the Atrium has arrived and a whole conversation has been played to its ending', (await seen()).program === 'atrium' && /The customer wants to go on/.test(midway) && /What must be verified · touched/.test(midway), JSON.stringify(await seen()));
+    await on(5);
+    check('then what it is all called', (await seen()).debrief === true && /Equinix Fabric/.test(await show.locator('#stop').innerText()), JSON.stringify(await seen()));
+    await on(6);
+    check('then the film', (await seen()).stop === 'film' && (await seen()).debrief === false, JSON.stringify(await seen()));
+    await on(10);
+    check('the papers and the page', ['window', 'trail'].includes((await seen()).stop), JSON.stringify(await seen()));
+    await on(12);
+    check('in the last ten seconds the clock says so in words as well as colour', /seconds left/.test(await show.locator('.run-label').innerText()) && (await seen()).word === 'Ten seconds', JSON.stringify(await seen()));
+    await on(9);
+    const ended = await seen();
+    check('at nothing, it ends in the Atrium with the visitor free to look round', !ended.active && ended.program === 'atrium' && ended.stop === null && !(await show.locator('#run').isVisible()) && (await show.locator('#btn-menu').isVisible()), JSON.stringify(ended));
+    check('what is offered next is the same tour, slowly', /Go round again, slowly/.test(await show.locator('#prompt').innerText()), await show.locator('#prompt').innerText());
+    const kept = await show.evaluate(() => ({ learning: window.__qw.learning(), trail: window.__qw.tour.trail(), visit: window.__qw.visit() }));
+    check('being shown is not doing: nothing is recorded as practised, read or finished', kept.learning.done.length === 0 && kept.learning.conversations === 0 && kept.trail.length === 0 && kept.visit === null, JSON.stringify(kept));
+    await show.click('#prompt button');
+    await on(2);
+    check('and Quinn then says each stop as if for the first time', (await seen()).stop === 'simulation' && /A whole business/.test((await show.locator('#captions .text').textContent()) ?? ''), await show.locator('#captions .text').textContent());
+    check('nothing broke on that page', showProblems.length === 0, showProblems.join(' | '));
+    await show.screenshot({ path: join(out, '22-after-run.png') });
+    await show.close();
+  }
 
   console.log('Launched from a learning system');
   {
