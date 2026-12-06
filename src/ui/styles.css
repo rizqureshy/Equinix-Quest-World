@@ -1845,3 +1845,20 @@ input[type='checkbox'] {
     bottom: 3.4rem;
   }
 }
+/* On a narrow screen a sheet fills the width, so during the Run it starts below the clock,
+   the word steps aside for it, and the key that means nothing on a touch screen is not shown. */
+@media (max-width: 640px) {
+  #hud.is-run #side {
+    top: 5.4rem;
+    max-height: calc(100vh - 5.4rem - 7.6rem);
+  }
+  #hud.is-run:has(#stop:not([hidden])) #run-word {
+    display: none;
+  }
+  .run-controls kbd {
+    display: none;
+  }
+  .run-time {
+    font-size: 2.2rem;
+  }
+}
